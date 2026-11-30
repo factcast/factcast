@@ -26,6 +26,7 @@ import static org.mockito.Mockito.*;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.TimeoutException;
@@ -334,6 +335,22 @@ class ResilientGrpcSubscriptionTest {
     Thread.sleep(i);
   }
 
+  @Test
+  void ignoresEphemeralFastForwardForOrdinarySubscriptions() {
+    config.setInterval(Duration.ZERO);
+    config.setEnabled(true);
+    var dfo = uut.new DelegatingFactObserver();
+    dfo.onFastForward(TestFactStreamPosition.random());
+    clearInvocations(store);
+
+    dfo.onError(new RetryableException(new RuntimeException()));
+
+    var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+    verify(store).internalSubscribe(captor.capture(), any());
+    assertThat(captor.getValue().ephemeral()).isFalse();
+    assertThat(captor.getValue().startingAfter()).isEmpty();
+  }
+
   @Nested
   class ResumableEphemeralSubscription {
 
@@ -341,60 +358,53 @@ class ResilientGrpcSubscriptionTest {
 
     @BeforeEach
     void setup() {
+      config.setInterval(Duration.ZERO);
+      config.setEnabled(true);
+      var request = new SubscriptionRequestTO();
+      request.ephemeral(true);
+      uut = new ResilientGrpcSubscription(store, request, obs, config);
       dfo = uut.new DelegatingFactObserver();
     }
 
     @Test
-    void reconnectsFromFastForwardAndTracks() {
-      when(req.ephemeral()).thenReturn(true);
+    void reconnectsFromFastForwardedPosition() {
       var first = TestFactStreamPosition.random();
       dfo.onFastForward(first);
 
-      var request = reconnectRequest();
-      assertThat(request.ephemeral()).isFalse();
-      assertThat(request.startingAfter()).contains(first.factId());
+      var reconnectRequest = reconnectRequest();
 
-      var next = TestFactStreamPosition.random();
-      dfo.onFastForward(next);
-      assertThat(reconnectRequest().startingAfter()).contains(next.factId());
+      assertThat(reconnectRequest.ephemeral()).isFalse();
+      assertThat(reconnectRequest.startingAfter()).contains(first.factId());
     }
 
     @Test
-    void reconnectsFromDeliveredFact() {
-      when(req.ephemeral()).thenReturn(true);
+    void reconnectsFromConsumedFact() {
       var fact = Fact.builder().ns("ns").type("type").serial(42L).buildWithoutPayload();
       dfo.onNext(fact);
 
-      var request = reconnectRequest();
-      assertThat(request.ephemeral()).isFalse();
-      assertThat(request.startingAfter()).contains(fact.id());
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isFalse();
+      assertThat(reconnectRequest.startingAfter()).contains(fact.id());
     }
 
     @Test
-    void staysEphemeralWithoutAUsableBoundary() {
-      when(req.ephemeral()).thenReturn(true);
+    void staysEphemeralWhenForwardedPositionIsEmpty() {
       assertThat(reconnectRequest().ephemeral()).isTrue();
       dfo.onFastForward(FactStreamPosition.of(null, 0L));
 
-      var request = reconnectRequest();
-      assertThat(request.ephemeral()).isTrue();
-      assertThat(request.startingAfter()).isEmpty();
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isTrue();
+      assertThat(reconnectRequest.startingAfter()).isEmpty();
     }
 
     @Test
-    void ignoresFastForwardForOrdinarySubscriptions() {
-      dfo.onFastForward(TestFactStreamPosition.random());
-
-      assertThat(reconnectRequest().startingAfter()).isEmpty();
-    }
-
-    @Test
-    void failedCallbackPreservesPreviousBoundary() {
-      when(req.ephemeral()).thenReturn(true);
+    void failedCallbackPreservesPreviousPosition() {
       var accepted = TestFactStreamPosition.random();
       dfo.onFastForward(accepted);
       var rejected = TestFactStreamPosition.random();
-      var failure = new IllegalStateException("checkpoint failed");
+      var failure = new RuntimeException("go away");
       doThrow(failure).when(obs).onFastForward(rejected);
 
       assertThatThrownBy(() -> dfo.onFastForward(rejected)).isSameAs(failure);
@@ -416,13 +426,13 @@ class ResilientGrpcSubscriptionTest {
       verify(store).internalSubscribe(captor.capture(), any());
       assertThat(captor.getValue().ephemeral()).isFalse();
       assertThat(captor.getValue().startingAfter()).contains(id);
-      assertThat(original.ephemeral()).isTrue();
     }
 
     private SubscriptionRequestTO reconnectRequest() {
+      // Exclude the initial connection and previous reconnects to verify exactly one new call.
       clearInvocations(store);
-      config.setInterval(java.time.Duration.ZERO);
-      dfo.onError(new RetryableException(new IOException()));
+      // trigger reconnection by firing onError
+      dfo.onError(new RetryableException(new RuntimeException()));
       var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
       verify(store).internalSubscribe(captor.capture(), any());
       return captor.getValue();

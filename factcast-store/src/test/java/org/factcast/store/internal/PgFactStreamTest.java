@@ -211,7 +211,7 @@ class PgFactStreamTest {
     }
 
     @Test
-    void ephemeralRequestOnEmptyStoreSignalsCatchupWithoutLookingUpBoundary() throws Exception {
+    void ephemeralRequestOnEmptyStore() throws Exception {
       when(reqTo.ephemeral()).thenReturn(true);
       when(horizonProvider.get()).thenReturn(FactStreamHorizon.empty());
 

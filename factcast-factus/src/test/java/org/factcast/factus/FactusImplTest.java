@@ -163,9 +163,7 @@ class FactusImplTest {
     private SubscriptionRequest subscribeRequest(SubscribedProjection projection) {
       when(projection.acquireWriteToken(any())).thenReturn(token);
       prepareSubscription(projection);
-
       underTest.subscribeAndBlock(projection);
-
       var request = capturedRequest();
       assertThat(request.continuous()).isTrue();
       return request;
@@ -173,9 +171,7 @@ class FactusImplTest {
 
     private SubscriptionRequest catchupRequest(Projection projection, UUID savedId) {
       prepareSubscription(projection);
-
       underTest.catchupProjection(projection, savedId, null);
-
       var request = capturedRequest();
       assertThat(request.continuous()).isFalse();
       return request;
