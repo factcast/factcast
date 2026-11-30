@@ -57,6 +57,7 @@ class NudgeNotificationHandlerTest {
   private NudgeNotificationHandler handler;
   private @Mock Timer timer;
   private @Mock Timer.Sample sample;
+  private @Mock java.util.Timer notificationTimer;
 
   @BeforeEach
   void setUp() {
@@ -69,7 +70,8 @@ class NudgeNotificationHandlerTest {
     lenient()
         .when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
         .thenReturn(200L);
-    handler = spy(new NudgeNotificationHandler(bus, jdbc, props, metrics, false));
+    handler =
+        spy(new NudgeNotificationHandler(bus, jdbc, props, metrics, false, notificationTimer));
   }
 
   @AfterEach
@@ -362,8 +364,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollDispatchesWithoutANudgeAndSkipsImmediateRepeat() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollDispatchesWithoutANudgeAndSkipsImmediateRepeat() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(60_000L);
     var task = handler.new CatchAllTask();
 
@@ -376,8 +377,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollSkipsAfterAnOrdinaryRefresh() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollSkipsAfterAnOrdinaryRefresh() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(60_000L);
     handler.fetchPairsAndDispatch();
     clearInvocations(jdbc, bus);
@@ -388,8 +388,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollResumesAfterConfiguredIdleInterval() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollResumesAfterConfiguredIdleInterval() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
     handler.fetchPairsAndDispatch();
     when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
@@ -412,8 +411,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollHandlesDatabaseFailureAndRetriesLater() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollHandlesDatabaseFailureAndRetriesLater() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
     when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
         .thenThrow(new DataAccessResourceFailureException("database unavailable"))
@@ -457,11 +455,6 @@ class NudgeNotificationHandlerTest {
 
     assertThat(dispatched.await(5, TimeUnit.SECONDS)).isTrue();
     verify(jdbc, never()).execute(anyString());
-  }
-
-  private void stopBackgroundTimer() throws InterruptedException {
-    awaitInitialTimerTasks();
-    handler.timer.cancel();
   }
 
   @Test
@@ -629,7 +622,7 @@ class NudgeNotificationHandlerTest {
         .thenReturn(200L);
 
     try (var ignored = requestRefreshDuringFirstUnlock()) {
-      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false);
+      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false, notificationTimer);
 
       assertThatCode(handler::fetchPairsAndDispatch).isSameAs(failure);
 
@@ -649,7 +642,7 @@ class NudgeNotificationHandlerTest {
         .thenThrow(secondFailure);
 
     try (var ignored = requestRefreshDuringFirstUnlock()) {
-      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false);
+      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false, notificationTimer);
 
       assertThatCode(handler::fetchPairsAndDispatch).isSameAs(firstFailure);
 
