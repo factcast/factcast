@@ -335,6 +335,101 @@ class ResilientGrpcSubscriptionTest {
   }
 
   @Nested
+  class ResumableEphemeralSubscription {
+
+    DelegatingFactObserver dfo;
+
+    @BeforeEach
+    void setup() {
+      dfo = uut.new DelegatingFactObserver();
+    }
+
+    @Test
+    void reconnectsFromFastForwardAndTracks() {
+      when(req.ephemeral()).thenReturn(true);
+      var first = TestFactStreamPosition.random();
+      dfo.onFastForward(first);
+
+      var request = reconnectRequest();
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).contains(first.factId());
+
+      var next = TestFactStreamPosition.random();
+      dfo.onFastForward(next);
+      assertThat(reconnectRequest().startingAfter()).contains(next.factId());
+    }
+
+    @Test
+    void reconnectsFromDeliveredFact() {
+      when(req.ephemeral()).thenReturn(true);
+      var fact = Fact.builder().ns("ns").type("type").serial(42L).buildWithoutPayload();
+      dfo.onNext(fact);
+
+      var request = reconnectRequest();
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).contains(fact.id());
+    }
+
+    @Test
+    void staysEphemeralWithoutAUsableBoundary() {
+      when(req.ephemeral()).thenReturn(true);
+      assertThat(reconnectRequest().ephemeral()).isTrue();
+      dfo.onFastForward(FactStreamPosition.of(null, 0L));
+
+      var request = reconnectRequest();
+      assertThat(request.ephemeral()).isTrue();
+      assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void ignoresFastForwardForOrdinarySubscriptions() {
+      dfo.onFastForward(TestFactStreamPosition.random());
+
+      assertThat(reconnectRequest().startingAfter()).isEmpty();
+    }
+
+    @Test
+    void failedCallbackPreservesPreviousBoundary() {
+      when(req.ephemeral()).thenReturn(true);
+      var accepted = TestFactStreamPosition.random();
+      dfo.onFastForward(accepted);
+      var rejected = TestFactStreamPosition.random();
+      var failure = new IllegalStateException("checkpoint failed");
+      doThrow(failure).when(obs).onFastForward(rejected);
+
+      assertThatThrownBy(() -> dfo.onFastForward(rejected)).isSameAs(failure);
+
+      assertThat(reconnectRequest().startingAfter()).contains(accepted.factId());
+    }
+
+    @Test
+    void explicitStartingUuidOverridesEphemeralOnInitialConnect() {
+      var original = new SubscriptionRequestTO();
+      var id = java.util.UUID.randomUUID();
+      original.ephemeral(true);
+      original.startingAfter(id);
+      clearInvocations(store);
+
+      uut = new ResilientGrpcSubscription(store, original, obs, config);
+
+      var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+      verify(store).internalSubscribe(captor.capture(), any());
+      assertThat(captor.getValue().ephemeral()).isFalse();
+      assertThat(captor.getValue().startingAfter()).contains(id);
+      assertThat(original.ephemeral()).isTrue();
+    }
+
+    private SubscriptionRequestTO reconnectRequest() {
+      clearInvocations(store);
+      config.setInterval(java.time.Duration.ZERO);
+      dfo.onError(new RetryableException(new IOException()));
+      var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+      verify(store).internalSubscribe(captor.capture(), any());
+      return captor.getValue();
+    }
+  }
+
+  @Nested
   class DelegatingFactObserverTest {
 
     DelegatingFactObserver dfo;

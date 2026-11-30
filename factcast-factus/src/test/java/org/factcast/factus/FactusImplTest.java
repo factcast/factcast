@@ -90,6 +90,113 @@ class FactusImplTest {
   }
 
   @Nested
+  class InitialProjectionPosition {
+    @Test
+    void subscribedProjectionDefaultsToScratch() {
+      var projection = mock(SubscribedProjection.class);
+      when(projection.initialPosition()).thenCallRealMethod();
+
+      var request = subscribeRequest(projection);
+
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void subscribedProjectionCanStartFromNow() {
+      var projection = mock(SubscribedProjection.class);
+      when(projection.initialPosition()).thenReturn(Projection.InitialPosition.FROM_NOW);
+
+      var request = subscribeRequest(projection);
+
+      assertThat(request.ephemeral()).isTrue();
+      assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void subscribedProjectionResumesWithoutEvaluatingInitialPosition() {
+      var projection = mock(SubscribedProjection.class);
+      var position = TestFactStreamPosition.random();
+      when(projection.factStreamPosition()).thenReturn(position);
+
+      var request = subscribeRequest(projection);
+
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).contains(position.factId());
+      verify(projection, never()).initialPosition();
+    }
+
+    @Test
+    void catchupDefaultsToScratch() {
+      var projection = mock(Projection.class);
+      when(projection.initialPosition()).thenCallRealMethod();
+
+      var request = catchupRequest(projection, null);
+
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void catchupCanStartFromNow() {
+      var projection = mock(Projection.class);
+      when(projection.initialPosition()).thenReturn(Projection.InitialPosition.FROM_NOW);
+
+      var request = catchupRequest(projection, null);
+
+      assertThat(request.ephemeral()).isTrue();
+      assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void catchupResumesWithoutEvaluatingInitialPosition() {
+      var projection = mock(Projection.class);
+      var savedId = randomUUID();
+
+      var request = catchupRequest(projection, savedId);
+
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).contains(savedId);
+      verify(projection, never()).initialPosition();
+    }
+
+    private SubscriptionRequest subscribeRequest(SubscribedProjection projection) {
+      when(projection.acquireWriteToken(any())).thenReturn(token);
+      prepareSubscription(projection);
+
+      underTest.subscribeAndBlock(projection);
+
+      var request = capturedRequest();
+      assertThat(request.continuous()).isTrue();
+      return request;
+    }
+
+    private SubscriptionRequest catchupRequest(Projection projection, UUID savedId) {
+      prepareSubscription(projection);
+
+      underTest.catchupProjection(projection, savedId, null);
+
+      var request = capturedRequest();
+      assertThat(request.continuous()).isFalse();
+      return request;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void prepareSubscription(Projection projection) {
+      Projector<Projection> projector = mock(Projector.class);
+      when(ehFactory.create(projection)).thenReturn(projector);
+      when(projector.createFactSpecs()).thenReturn(specs);
+      when(fc.subscribe(any(), any())).thenReturn(mock(Subscription.class));
+    }
+
+    private SubscriptionRequest capturedRequest() {
+      var captor = ArgumentCaptor.forClass(SubscriptionRequest.class);
+      verify(fc).subscribe(captor.capture(), any());
+      return captor.getValue();
+    }
+  }
+
+  @Nested
   class ProjectionAccessorDefaults {
 
     final UUID ID = randomUUID();
