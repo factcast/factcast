@@ -221,8 +221,8 @@ class PgFactStreamTest {
         assertThat(templates.constructed()).isEmpty();
         assertThat(uut.serial()).hasValue(0L);
         verify(pipeline, never()).process(any(Signal.FastForwardSignal.class));
-        verify(pipeline).process(Signal.catchup());
-        verify(pipeline).process(Signal.complete());
+        verify(pipeline).process(any(Signal.CatchupSignal.class));
+        verify(pipeline).process(any(Signal.CompleteSignal.class));
         verify(uut, never()).doCatchup();
       }
     }
