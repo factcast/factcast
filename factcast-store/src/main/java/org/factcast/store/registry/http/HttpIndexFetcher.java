@@ -24,7 +24,6 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
-import okhttp3.Request.Builder;
 import okhttp3.Response;
 import org.factcast.store.registry.IndexFetcher;
 import org.factcast.store.registry.RegistryIndex;
@@ -33,11 +32,6 @@ import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.springframework.retry.support.RetryTemplate;
 import org.springframework.retry.support.RetryTemplateBuilder;
 
-/**
- * fetches the index (using if-modified-since)
- *
- * @author uwe
- */
 @Slf4j
 public class HttpIndexFetcher implements IndexFetcher {
 
@@ -68,13 +62,6 @@ public class HttpIndexFetcher implements IndexFetcher {
 
   private final URL schemaRegistryUrl;
 
-  private String since;
-
-  private String etag;
-
-  /**
-   * @return future for empty, if index is unchanged, otherwise the updated index.
-   */
   @Override
   public Optional<RegistryIndex> fetchIndex() {
     return retry.execute(
@@ -82,46 +69,23 @@ public class HttpIndexFetcher implements IndexFetcher {
           try {
             URL indexUrl = createIndexUrl(schemaRegistryUrl);
 
-            Builder req = new Request.Builder().url(indexUrl);
-            if (since != null) {
-              req.addHeader(ValidationConstants.HTTPHEADER_IF_MODIFIED_SINCE, since);
-            }
-            if (etag != null) {
-              req.addHeader(ValidationConstants.HTTPHEADER_IF_NONE_MATCH, etag);
-            }
-
-            Request request = req.build();
+            // Fetch every time so failed processing is retried even when the index is unchanged.
+            Request request = new Request.Builder().url(indexUrl).build();
             log.debug("Fetching index from {}", request.url());
             try (Response response = client.newCall(request).execute()) {
 
-              String responseBodyAsText = response.body().string();
+              if (response.code() != ValidationConstants.HTTP_OK) {
+                registryMetrics.count(
+                    RegistryMetrics.EVENT.SCHEMA_REGISTRY_UNAVAILABLE,
+                    Tags.of(RegistryMetrics.TAG_STATUS_CODE_KEY, String.valueOf(response.code())));
 
-              if (response.code() == ValidationConstants.HTTP_NOT_MODIFIED) {
-                // we're done here.
-                return Optional.empty();
-              } else {
-                if (response.code() == ValidationConstants.HTTP_OK) {
-
-                  Optional<RegistryIndex> index =
-                      Optional.of(
-                          ValidationConstants.JACKSON.readValue(
-                              responseBodyAsText, RegistryIndex.class));
-
-                  // Parsing must succeed before retries can use these validators.
-                  etag = response.header(ValidationConstants.HTTPHEADER_E_TAG);
-                  since = response.header(ValidationConstants.HTTPHEADER_LAST_MODIFIED);
-                  return index;
-
-                } else {
-                  registryMetrics.count(
-                      RegistryMetrics.EVENT.SCHEMA_REGISTRY_UNAVAILABLE,
-                      Tags.of(
-                          RegistryMetrics.TAG_STATUS_CODE_KEY, String.valueOf(response.code())));
-
-                  throw new SchemaRegistryUnavailableException(
-                      request.url().toString(), response.code(), response.message());
-                }
+                throw new SchemaRegistryUnavailableException(
+                    request.url().toString(), response.code(), response.message());
               }
+
+              return Optional.of(
+                  ValidationConstants.JACKSON.readValue(
+                      response.body().string(), RegistryIndex.class));
             }
 
           } catch (Exception e) {
@@ -129,12 +93,6 @@ public class HttpIndexFetcher implements IndexFetcher {
             throw new SchemaRegistryUnavailableException(e);
           }
         });
-  }
-
-  @Override
-  public void invalidate() {
-    etag = null;
-    since = null;
   }
 
   private URL createIndexUrl(URL url) throws MalformedURLException {

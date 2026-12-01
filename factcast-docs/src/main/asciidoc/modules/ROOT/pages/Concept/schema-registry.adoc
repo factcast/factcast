@@ -15,7 +15,8 @@ database), an HTTP(S) registry downloads this ZIP and reads its schemas and tran
 If the ZIP is missing or invalid, FactCast falls back to fetching the index and files separately.
 
 Otherwise, FactCast fetches the index and downloads only the schemas and transformations that are not
-yet in the store or whose hash has changed. Scheduled refreshes work the same way.
+yet in the store or whose hash has changed. Scheduled refreshes work the same way, downloading
+`index.json` on every refresh without HTTP conditional requests.
 
 For that to work, the schema registry must follow a certain structure and naming convention. To make validating and
 building this static website easier and convenient, there is a

@@ -124,7 +124,7 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
       Stopwatch sw = Stopwatch.createStarted();
       log.info("Registry update started");
       try {
-        fetchAndProcessIndex();
+        indexFetcher.fetchIndex().ifPresent(this::process);
         log.info("Registry update finished in {}ms", sw.stop().elapsed(TimeUnit.MILLISECONDS));
       } catch (Throwable e) {
         log.warn("While fetching initial state of registry", e);
@@ -147,28 +147,13 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
           RegistryMetrics.OP.REFRESH_REGISTRY,
           () -> {
             try {
-              fetchAndProcessIndex();
+              indexFetcher.fetchIndex().ifPresent(this::process);
             } catch (Throwable e) {
               registryMetrics.count(RegistryMetrics.EVENT.SCHEMA_UPDATE_FAILURE);
               throw e;
             }
           });
     }
-  }
-
-  private void fetchAndProcessIndex() {
-    indexFetcher
-        .fetchIndex()
-        .ifPresent(
-            index -> {
-              try {
-                process(index);
-              } catch (RuntimeException | Error e) {
-                // A 304 must not hide an index that has only been partially applied.
-                indexFetcher.invalidate();
-                throw e;
-              }
-            });
   }
 
   protected void process(RegistryIndex index) {

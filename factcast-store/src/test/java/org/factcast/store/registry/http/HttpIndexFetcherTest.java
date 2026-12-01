@@ -16,15 +16,13 @@
 package org.factcast.store.registry.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import io.micrometer.core.instrument.Tags;
-import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
 import java.net.URL;
-import java.util.Date;
-import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import lombok.SneakyThrows;
 import okhttp3.*;
 import okhttp3.MediaType;
@@ -33,13 +31,15 @@ import org.factcast.store.registry.NOPRegistryMetrics;
 import org.factcast.store.registry.SchemaRegistryUnavailableException;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 public class HttpIndexFetcherTest {
   private HttpIndexFetcher uut;
 
   @Test
-  void retriesMalformedIndexWithoutCachingItsValidators() throws Exception {
+  void retriesMalformedIndexWithoutConditionalHeaders() throws Exception {
     OkHttpClient client = mock(OkHttpClient.class);
     Call call = mock(Call.class);
     when(client.newCall(any())).thenReturn(call);
@@ -63,7 +63,7 @@ public class HttpIndexFetcherTest {
   }
 
   @Test
-  void keepsPreviousValidatorsWhenParsingAnUpdatedIndexFails() throws Exception {
+  void retriesMalformedUpdatedIndexWithoutConditionalHeaders() throws Exception {
     OkHttpClient client = mock(OkHttpClient.class);
     Call call = mock(Call.class);
     when(client.newCall(any())).thenReturn(call);
@@ -81,8 +81,11 @@ public class HttpIndexFetcherTest {
 
     ArgumentCaptor<Request> requests = ArgumentCaptor.forClass(Request.class);
     verify(client, times(3)).newCall(requests.capture());
-    assertThat(requests.getAllValues().get(2).headers())
-        .isEqualTo(requests.getAllValues().get(1).headers());
+    assertThat(requests.getAllValues())
+        .allSatisfy(
+            sent ->
+                assertThat(sent.headers().names())
+                    .doesNotContain("If-None-Match", "If-Modified-Since"));
   }
 
   private static Response indexResponse(Request request, String body, String validator) {
@@ -98,10 +101,8 @@ public class HttpIndexFetcherTest {
   }
 
   @Test
-  void testFetchUsesIfModifiedSince() throws Exception {
-
-    String etag = "123";
-    String since = new Date().toString();
+  void fetchesIndexOnEveryRequestWithoutConditionalHeaders() throws Exception {
+    AtomicInteger requests = new AtomicInteger();
 
     try (TestHttpServer s =
         new TestHttpServer(
@@ -109,49 +110,42 @@ public class HttpIndexFetcherTest {
                 config.routes.get(
                     "/registry/index.json",
                     ctx -> {
-                      Map<String, String> headers = ctx.headerMap();
-                      String etagHeader = headers.get(ValidationConstants.HTTPHEADER_IF_NONE_MATCH);
-                      String sinceHeader =
-                          headers.get(ValidationConstants.HTTPHEADER_IF_MODIFIED_SINCE);
-
-                      if (etag.equals(etagHeader) && since.equals(sinceHeader)) {
-                        ctx.res().setStatus(304);
+                      requests.incrementAndGet();
+                      if (ctx.header("If-None-Match") != null
+                          || ctx.header("If-Modified-Since") != null) {
+                        ctx.status(304);
                       } else {
-                        HttpServletResponse res = ctx.res();
-                        res.setStatus(200);
-                        res.getOutputStream()
-                            .write(
-                                ("\n"
-                                        + "{\"schemes\":[{\"id\":\"namespaceA/eventA/1/schema.json\",\"ns\":\"namespaceA\",\"type\":\"eventA\",\"version\":1,\"hash\":\"84e69a2d3e3d195abb986aad22b95ffd\"},{\"id\":\"namespaceA/eventA/2/schema.json\",\"ns\":\"namespaceA\",\"type\":\"eventA\",\"version\":2,\"hash\":\"24d48268356e3cb7ac2f148850e4aac1\"}]}")
-                                    .getBytes());
-                        res.addHeader(ValidationConstants.HTTPHEADER_E_TAG, etag);
-                        res.addHeader(ValidationConstants.HTTPHEADER_LAST_MODIFIED, since);
+                        ctx.header("ETag", "\"revision-1\"");
+                        ctx.header("Last-Modified", "Tue, 01 Dec 2026 10:00:00 GMT");
+                        ctx.result("{}");
                       }
                     }))) {
       URL baseUrl = URI.create("http://localhost:" + s.port() + "/registry").toURL();
       uut = new HttpIndexFetcher(baseUrl, new NOPRegistryMetrics());
-      assertTrue(uut.fetchIndex().isPresent());
-      assertFalse(uut.fetchIndex().isPresent());
-      assertFalse(uut.fetchIndex().isPresent());
+      assertThat(uut.fetchIndex()).isPresent();
+      assertThat(uut.fetchIndex()).isPresent();
+      assertThat(uut.fetchIndex()).isPresent();
+      assertThat(requests.get()).isEqualTo(3);
     }
   }
 
-  @Test
-  void testThrowsExceptionOn404() throws Exception {
+  @ParameterizedTest
+  @ValueSource(ints = {304, 404})
+  void rejectsUnexpectedStatusInsteadOfSkippingIndex(int status) throws Exception {
     var registryMetrics = mock(RegistryMetrics.class);
 
     try (TestHttpServer s =
         new TestHttpServer(
-            config -> config.routes.get("/registry/index.json", ctx -> ctx.res().setStatus(404)))) {
+            config -> config.routes.get("/registry/index.json", ctx -> ctx.status(status)))) {
       URL baseUrl = URI.create("http://localhost:" + s.port() + "/registry").toURL();
       uut = new HttpIndexFetcher(baseUrl, registryMetrics);
 
-      assertThrows(SchemaRegistryUnavailableException.class, () -> uut.fetchIndex());
+      assertThatThrownBy(uut::fetchIndex).isInstanceOf(SchemaRegistryUnavailableException.class);
 
       verify(registryMetrics, atLeastOnce())
           .count(
               RegistryMetrics.EVENT.SCHEMA_REGISTRY_UNAVAILABLE,
-              Tags.of(RegistryMetrics.TAG_STATUS_CODE_KEY, "404"));
+              Tags.of(RegistryMetrics.TAG_STATUS_CODE_KEY, String.valueOf(status)));
     }
   }
 

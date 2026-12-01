@@ -39,28 +39,14 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class HttpSchemaRegistryRetryTest {
   @ParameterizedTest
-  @CsvSource({
-    "false, false, ETag, If-None-Match",
-    "false, true, ETag, If-None-Match",
-    "true, false, ETag, If-None-Match",
-    "true, true, ETag, If-None-Match",
-    "false, false, Last-Modified, If-Modified-Since",
-    "false, true, Last-Modified, If-Modified-Since",
-    "true, false, Last-Modified, If-Modified-Since",
-    "true, true, Last-Modified, If-Modified-Since"
-  })
+  @CsvSource({"false, false", "false, true", "true, false", "true, true"})
   void retriesFailedSchemaDownloadEvenWhenIndexIsUnchanged(
-      boolean useArchiveFetcher,
-      boolean initialFailure,
-      String responseHeader,
-      String requestHeader)
-      throws Exception {
-    String validator =
-        responseHeader.equals("ETag") ? "\"revision-1\"" : "Tue, 01 Dec 2026 10:00:00 GMT";
+      boolean useArchiveFetcher, boolean initialFailure) throws Exception {
     String index =
         "{\"schemes\":[{\"id\":\"ns/type/1/schema.json\",\"ns\":\"ns\",\"type\":\"type\",\"version\":1,\"hash\":\"abc\"}]}";
     AtomicBoolean schemaAvailable = new AtomicBoolean();
     AtomicInteger schemaRequests = new AtomicInteger();
+    AtomicInteger indexRequests = new AtomicInteger();
     AtomicInteger conditionalIndexRequests = new AtomicInteger();
 
     try (TestHttpServer server =
@@ -70,11 +56,14 @@ class HttpSchemaRegistryRetryTest {
               config.routes.get(
                   "/registry/index.json",
                   ctx -> {
-                    if (validator.equals(ctx.header(requestHeader))) {
+                    indexRequests.incrementAndGet();
+                    if (ctx.header("If-None-Match") != null
+                        || ctx.header("If-Modified-Since") != null) {
                       conditionalIndexRequests.incrementAndGet();
                       ctx.status(304);
                     } else {
-                      ctx.header(responseHeader, validator);
+                      ctx.header("ETag", "\"revision-1\"");
+                      ctx.header("Last-Modified", "Tue, 01 Dec 2026 10:00:00 GMT");
                       ctx.res().getOutputStream().write(index.getBytes(StandardCharsets.UTF_8));
                     }
                   });
@@ -124,12 +113,13 @@ class HttpSchemaRegistryRetryTest {
       registry.refresh();
 
       assertThat(schemaStore.get(key)).hasValue("{}");
-      assertThat(conditionalIndexRequests.get()).isZero();
+      assertThat(indexRequests.get()).isEqualTo(2);
       int requestsAfterRecovery = schemaRequests.get();
 
       registry.refresh();
 
-      assertThat(conditionalIndexRequests.get()).isEqualTo(1);
+      assertThat(indexRequests.get()).isEqualTo(3);
+      assertThat(conditionalIndexRequests.get()).isZero();
       assertThat(schemaRequests.get()).isEqualTo(requestsAfterRecovery);
     }
   }
