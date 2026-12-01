@@ -42,6 +42,7 @@ import org.factcast.core.subscription.SubscriptionRequest;
 import org.factcast.core.subscription.observer.FactObserver;
 import org.factcast.factus.Factus;
 import org.factcast.factus.HandlerFor;
+import org.factcast.factus.projection.InitialPosition;
 import org.factcast.factus.projection.LocalSubscribedProjection;
 import org.factcast.itests.TestFactusApplication;
 import org.factcast.test.AbstractFactCastIntegrationTest;
@@ -228,7 +229,7 @@ class SubscriptionReconnectionITest extends AbstractFactCastIntegrationTest {
     @NonNull
     public InitialPosition initialPosition() {
       initialPositionCalls.incrementAndGet();
-      return InitialPosition.FROM_NOW;
+      return InitialPosition.fromNow();
     }
 
     @HandlerFor(ns = "ns", type = "type")

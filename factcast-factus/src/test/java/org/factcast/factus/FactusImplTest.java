@@ -105,12 +105,24 @@ class FactusImplTest {
     @Test
     void subscribedProjectionCanStartFromNow() {
       var projection = mock(SubscribedProjection.class);
-      when(projection.initialPosition()).thenReturn(Projection.InitialPosition.FROM_NOW);
+      when(projection.initialPosition()).thenReturn(InitialPosition.fromNow());
 
       var request = subscribeRequest(projection);
 
       assertThat(request.ephemeral()).isTrue();
       assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void subscribedProjectionCanStartAfterFact() {
+      var projection = mock(SubscribedProjection.class);
+      var factId = randomUUID();
+      when(projection.initialPosition()).thenReturn(InitialPosition.from(factId));
+
+      var request = subscribeRequest(projection);
+
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).contains(factId);
     }
 
     @Test
@@ -140,12 +152,24 @@ class FactusImplTest {
     @Test
     void catchupCanStartFromNow() {
       var projection = mock(Projection.class);
-      when(projection.initialPosition()).thenReturn(Projection.InitialPosition.FROM_NOW);
+      when(projection.initialPosition()).thenReturn(InitialPosition.fromNow());
 
       var request = catchupRequest(projection, null);
 
       assertThat(request.ephemeral()).isTrue();
       assertThat(request.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void catchupCanStartAfterFact() {
+      var projection = mock(Projection.class);
+      var factId = randomUUID();
+      when(projection.initialPosition()).thenReturn(InitialPosition.from(factId));
+
+      var request = catchupRequest(projection, null);
+
+      assertThat(request.ephemeral()).isFalse();
+      assertThat(request.startingAfter()).contains(factId);
     }
 
     @Test

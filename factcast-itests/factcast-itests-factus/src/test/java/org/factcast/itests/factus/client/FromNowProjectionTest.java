@@ -65,6 +65,7 @@ class FromNowProjectionTest extends AbstractFactCastIntegrationTest {
 
     // after initial ffwd the position should not be null
     assertThat(proj.factStreamPosition()).isNotNull();
+    assertThat(proj.userNames()).isEmpty();
   }
 
   @SneakyThrows

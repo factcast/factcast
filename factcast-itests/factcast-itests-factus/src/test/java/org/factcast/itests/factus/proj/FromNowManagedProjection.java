@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.NonNull;
+import org.factcast.factus.projection.InitialPosition;
 import org.factcast.factus.projection.LocalManagedProjection;
 import org.factcast.factus.serializer.ProjectionMetaData;
 
@@ -30,7 +31,7 @@ public class FromNowManagedProjection extends LocalManagedProjection implements 
   @Override
   @NonNull
   public InitialPosition initialPosition() {
-    return InitialPosition.FROM_NOW;
+    return InitialPosition.fromNow();
   }
 
   @Override

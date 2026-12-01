@@ -413,9 +413,11 @@ public class FactusImpl implements Factus {
     if (savedPosition != null) {
       return builder.from(savedPosition);
     }
-    return switch (projection.initialPosition()) {
+    InitialPosition initialPosition = projection.initialPosition();
+    return switch (initialPosition.mode()) {
       case FROM_SCRATCH -> builder.fromScratch();
       case FROM_NOW -> builder.fromNowOn();
+      case FROM_FACT_ID -> builder.from(Objects.requireNonNull(initialPosition.factId()));
     };
   }
 
