@@ -109,7 +109,8 @@ public class StoreMetrics {
     PUBLICATION_BATCH_ENTRIES("publicationBatchEntries"),
     PUBLICATION_BATCH_FACTS("publicationBatchFacts"),
     CATCHUP_TRANSFORMATION_RATIO("catchupTransformationRatio"),
-    TAIL_INDICES("tailIndices");
+    TAIL_INDICES("tailIndices"),
+    NOTIFICATIONS_PER_FETCH("notificationsPerFetch");
 
     @NonNull final String name;
 
