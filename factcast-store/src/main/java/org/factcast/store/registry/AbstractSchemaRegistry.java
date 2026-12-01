@@ -77,7 +77,7 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
   private final LoadingCache<SchemaKey, Optional<Schema>> schemaNearCache =
       CacheBuilder.newBuilder().maximumSize(10000).build(schemaLoader);
 
-  public AbstractSchemaRegistry(
+  protected AbstractSchemaRegistry(
       @NonNull IndexFetcher indexFetcher,
       @NonNull RegistryFileFetcher registryFileFetcher,
       @NonNull SchemaStore schemaStore,

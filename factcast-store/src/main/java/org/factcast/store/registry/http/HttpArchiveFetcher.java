@@ -16,6 +16,7 @@
 package org.factcast.store.registry.http;
 
 import com.google.common.annotations.VisibleForTesting;
+import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.*;
@@ -107,15 +108,15 @@ final class HttpArchiveFetcher implements IndexFetcher, RegistryFileFetcher {
     URL archiveUrl = createArchiveUrl(baseUrl);
     Request.Builder request = new Request.Builder().url(archiveUrl);
     if (lastModified != null) {
-      request.header("If-Modified-Since", lastModified);
+      request.header(HttpHeaders.IF_MODIFIED_SINCE, lastModified);
     }
     Path root;
     String modified;
     try (Response response = client.newCall(request.build()).execute()) {
-      if (response.code() == 304 && lastModified != null) {
+      if (response.code() == HttpURLConnection.HTTP_NOT_MODIFIED && lastModified != null) {
         return Optional.empty();
       }
-      if (response.code() != ValidationConstants.HTTP_OK) {
+      if (response.code() != HttpURLConnection.HTTP_OK) {
         throw new IOException("Could not download " + archiveUrl + ": HTTP " + response.code());
       }
       root = Files.createTempDirectory("factcast-registry-");
@@ -134,7 +135,7 @@ final class HttpArchiveFetcher implements IndexFetcher, RegistryFileFetcher {
           archive.closeEntry();
         }
       }
-      modified = response.header("Last-Modified");
+      modified = response.header(HttpHeaders.LAST_MODIFIED);
     }
 
     RegistryIndex index =

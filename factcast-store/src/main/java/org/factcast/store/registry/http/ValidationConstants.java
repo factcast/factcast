@@ -30,8 +30,6 @@ public class ValidationConstants {
 
   public static final OkHttpClient OK_HTTP = new OkHttpClient();
 
-  public static final int HTTP_OK = 200;
-
   public static Function<String, Schema> jsonString2SchemaV7() {
     return s -> {
       try {
