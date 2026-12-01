@@ -30,15 +30,26 @@ public class InitialPosition {
     this.factId = factId;
   }
 
-  public static InitialPosition fromNow() {
-    return new InitialPosition(Mode.FROM_NOW, null);
-  }
-
+  /** Consume all matching events from scratch, when no saved FactStreamPosition exists. */
   public static InitialPosition fromScratch() {
     return new InitialPosition(Mode.FROM_SCRATCH, null);
   }
 
-  public static InitialPosition from(@NonNull UUID factId) {
+  /**
+   * Consume after the approximate current latest serial and stores the initial FactStreamPosition
+   * up to it (if supported). Without a saved FactStreamPosition, each new initialization starts
+   * from the new latest serial and can skip intervening events.
+   */
+  public static InitialPosition fromNow() {
+    return new InitialPosition(Mode.FROM_NOW, null);
+  }
+
+  /**
+   * Consume starting from the exclusive serial of the given factId, when no saved
+   * FactStreamPosition exists. Note that if the given factId does not exist in the event store, the
+   * subscription will start from scratch instead.
+   */
+  public static InitialPosition fromExclusive(@NonNull UUID factId) {
     return new InitialPosition(Mode.FROM_FACT_ID, factId);
   }
 

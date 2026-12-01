@@ -19,19 +19,24 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.factcast.factus.projection.InitialPosition;
-import org.factcast.factus.projection.LocalManagedProjection;
+import org.factcast.factus.projection.LocalSubscribedProjection;
 import org.factcast.factus.serializer.ProjectionMetaData;
 
+@RequiredArgsConstructor
 @ProjectionMetaData(revisionId = "1")
-public class FromNowManagedProjection extends LocalManagedProjection implements UserNames {
+public class InitialPositionSubscribedProjection extends LocalSubscribedProjection
+    implements UserNames {
+
+  private final InitialPosition position;
 
   private final Map<UUID, String> userNames = new HashMap<>();
 
   @Override
   @NonNull
   public InitialPosition initialPosition() {
-    return InitialPosition.fromNow();
+    return position;
   }
 
   @Override
