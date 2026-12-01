@@ -102,13 +102,15 @@ public class HttpIndexFetcher implements IndexFetcher {
               } else {
                 if (response.code() == ValidationConstants.HTTP_OK) {
 
+                  Optional<RegistryIndex> index =
+                      Optional.of(
+                          ValidationConstants.JACKSON.readValue(
+                              responseBodyAsText, RegistryIndex.class));
+
+                  // Parsing must succeed before retries can use these validators.
                   etag = response.header(ValidationConstants.HTTPHEADER_E_TAG);
                   since = response.header(ValidationConstants.HTTPHEADER_LAST_MODIFIED);
-
-                  RegistryIndex readValue =
-                      ValidationConstants.JACKSON.readValue(
-                          responseBodyAsText, RegistryIndex.class);
-                  return Optional.of(readValue);
+                  return index;
 
                 } else {
                   registryMetrics.count(
@@ -127,6 +129,12 @@ public class HttpIndexFetcher implements IndexFetcher {
             throw new SchemaRegistryUnavailableException(e);
           }
         });
+  }
+
+  @Override
+  public void invalidate() {
+    etag = null;
+    since = null;
   }
 
   private URL createIndexUrl(URL url) throws MalformedURLException {

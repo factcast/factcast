@@ -19,4 +19,8 @@ import java.util.Optional;
 
 public interface IndexFetcher {
   Optional<RegistryIndex> fetchIndex();
+
+  default void invalidate() {
+    // Fetchers without validators have nothing to reset after a failed update.
+  }
 }

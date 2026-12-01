@@ -15,6 +15,7 @@
  */
 package org.factcast.store.registry.http;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -32,9 +33,69 @@ import org.factcast.store.registry.NOPRegistryMetrics;
 import org.factcast.store.registry.SchemaRegistryUnavailableException;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.junit.jupiter.api.*;
+import org.mockito.ArgumentCaptor;
 
 public class HttpIndexFetcherTest {
   private HttpIndexFetcher uut;
+
+  @Test
+  void retriesMalformedIndexWithoutCachingItsValidators() throws Exception {
+    OkHttpClient client = mock(OkHttpClient.class);
+    Call call = mock(Call.class);
+    when(client.newCall(any())).thenReturn(call);
+    Request request = new Request.Builder().url("http://example.com/registry/index.json").build();
+    when(call.execute())
+        .thenReturn(indexResponse(request, "{", "new"))
+        .thenReturn(indexResponse(request, "{}", "new"));
+    uut =
+        new HttpIndexFetcher(
+            URI.create("http://example.com/registry/").toURL(), client, new NOPRegistryMetrics());
+
+    assertThat(uut.fetchIndex()).isPresent();
+
+    ArgumentCaptor<Request> requests = ArgumentCaptor.forClass(Request.class);
+    verify(client, times(2)).newCall(requests.capture());
+    assertThat(requests.getAllValues())
+        .allSatisfy(
+            sent ->
+                assertThat(sent.headers().names())
+                    .doesNotContain("If-None-Match", "If-Modified-Since"));
+  }
+
+  @Test
+  void keepsPreviousValidatorsWhenParsingAnUpdatedIndexFails() throws Exception {
+    OkHttpClient client = mock(OkHttpClient.class);
+    Call call = mock(Call.class);
+    when(client.newCall(any())).thenReturn(call);
+    Request request = new Request.Builder().url("http://example.com/registry/index.json").build();
+    when(call.execute())
+        .thenReturn(indexResponse(request, "{}", "old"))
+        .thenReturn(indexResponse(request, "{", "new"))
+        .thenReturn(indexResponse(request, "{}", "new"));
+    uut =
+        new HttpIndexFetcher(
+            URI.create("http://example.com/registry/").toURL(), client, new NOPRegistryMetrics());
+
+    assertThat(uut.fetchIndex()).isPresent();
+    assertThat(uut.fetchIndex()).isPresent();
+
+    ArgumentCaptor<Request> requests = ArgumentCaptor.forClass(Request.class);
+    verify(client, times(3)).newCall(requests.capture());
+    assertThat(requests.getAllValues().get(2).headers())
+        .isEqualTo(requests.getAllValues().get(1).headers());
+  }
+
+  private static Response indexResponse(Request request, String body, String validator) {
+    return new Response.Builder()
+        .request(request)
+        .protocol(Protocol.HTTP_1_1)
+        .code(200)
+        .message("OK")
+        .header("ETag", validator)
+        .header("Last-Modified", validator)
+        .body(ResponseBody.create(MediaType.parse("application/json"), body))
+        .build();
+  }
 
   @Test
   void testFetchUsesIfModifiedSince() throws Exception {

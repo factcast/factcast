@@ -103,6 +103,11 @@ final class HttpStartupArchiveFetcher implements IndexFetcher, RegistryFileFetch
   }
 
   @Override
+  public void invalidate() {
+    httpIndexFetcher.invalidate();
+  }
+
+  @Override
   public String fetchSchema(SchemaSource key) throws IOException {
     if (archiveRoot != null) {
       return Files.readString(resolveEntry(archiveRoot, key.id()), StandardCharsets.UTF_8);
