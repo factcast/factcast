@@ -142,7 +142,7 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
       var u3 = new UserCreated(UUID.randomUUID(), "beverly.goodman");
       var factIds = factus.publish(List.of(u1, u2), l -> l.stream().map(Fact::id).toList());
       blockUntilVisible(factIds.getLast());
-      // starts from the first published event (exclusive)
+      // uses a random fact id, default from scratch
       var proj =
           new InitialPositionSubscribedProjection(InitialPosition.fromExclusive(UUID.randomUUID()));
 
@@ -150,7 +150,8 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
 
       var e3Id = factus.publish(u3, Fact::id);
       factus.waitFor(proj, e3Id, Duration.ofSeconds(5));
-      assertThat(proj.userNames()).containsOnlyKeys(u2.aggregateId(), u3.aggregateId());
+      assertThat(proj.userNames())
+          .containsOnlyKeys(u1.aggregateId(), u2.aggregateId(), u3.aggregateId());
     }
 
     @SneakyThrows
