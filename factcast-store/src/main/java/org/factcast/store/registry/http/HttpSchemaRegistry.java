@@ -22,6 +22,9 @@ import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockProvider;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.registry.AbstractSchemaRegistry;
+import org.factcast.store.registry.IndexFetcher;
+import org.factcast.store.registry.RegistryFileFetcher;
+import org.factcast.store.registry.RegistryIndex;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.transformation.TransformationStore;
 import org.factcast.store.registry.validation.schema.SchemaStore;
@@ -29,7 +32,7 @@ import org.factcast.store.registry.validation.schema.SchemaStore;
 @Slf4j
 public class HttpSchemaRegistry extends AbstractSchemaRegistry {
 
-  private final HttpStartupArchiveFetcher startupArchiveFetcher;
+  private final HttpArchiveFetcher archiveFetcher;
 
   public HttpSchemaRegistry(
       @NonNull URL baseUrl,
@@ -44,10 +47,7 @@ public class HttpSchemaRegistry extends AbstractSchemaRegistry {
         registryMetrics,
         storeConfigurationProperties,
         lockProvider,
-        // the archive only pays off if the store is empty (in-memory or wiped persistent store),
-        // otherwise fetching just the changed files is cheaper.
-        new HttpStartupArchiveFetcher(
-            baseUrl, registryMetrics, () -> schemaStore.getAllSchemaKeys().isEmpty()));
+        new HttpArchiveFetcher(baseUrl, registryMetrics));
   }
 
   private HttpSchemaRegistry(
@@ -56,24 +56,24 @@ public class HttpSchemaRegistry extends AbstractSchemaRegistry {
       RegistryMetrics registryMetrics,
       StoreConfigurationProperties storeConfigurationProperties,
       LockProvider lockProvider,
-      HttpStartupArchiveFetcher startupArchiveFetcher) {
+      HttpArchiveFetcher archiveFetcher) {
     super(
-        startupArchiveFetcher,
-        startupArchiveFetcher,
+        archiveFetcher,
+        archiveFetcher,
         schemaStore,
         transformationStore,
         registryMetrics,
         storeConfigurationProperties,
         lockProvider);
-    this.startupArchiveFetcher = startupArchiveFetcher;
+    this.archiveFetcher = archiveFetcher;
   }
 
   @VisibleForTesting
   protected HttpSchemaRegistry(
       @NonNull SchemaStore schemaStore,
       @NonNull TransformationStore transformationStore,
-      @NonNull HttpIndexFetcher indexFetcher,
-      @NonNull HttpRegistryFileFetcher registryFileFetcher,
+      @NonNull IndexFetcher indexFetcher,
+      @NonNull RegistryFileFetcher registryFileFetcher,
       @NonNull RegistryMetrics registryMetrics,
       @NonNull StoreConfigurationProperties storeConfigurationProperties,
       @NonNull LockProvider lockProvider) {
@@ -85,20 +85,34 @@ public class HttpSchemaRegistry extends AbstractSchemaRegistry {
         registryMetrics,
         storeConfigurationProperties,
         lockProvider);
-    this.startupArchiveFetcher = null;
+    this.archiveFetcher = null;
   }
 
   @Override
   public void fetchInitial() {
-    if (startupArchiveFetcher == null) {
-      super.fetchInitial();
-    } else {
-      synchronized (mutex) {
-        startupArchiveFetcher.beginInitialFetch();
-        try {
-          super.fetchInitial();
-        } finally {
-          startupArchiveFetcher.endInitialFetch();
+    withArchive(super::fetchInitial);
+  }
+
+  @Override
+  public void refresh() {
+    withArchive(super::refresh);
+  }
+
+  @Override
+  protected void process(RegistryIndex index) {
+    super.process(index);
+    if (archiveFetcher != null) {
+      archiveFetcher.archiveApplied();
+    }
+  }
+
+  private void withArchive(Runnable fetch) {
+    synchronized (mutex) {
+      try {
+        fetch.run();
+      } finally {
+        if (archiveFetcher != null) {
+          archiveFetcher.endFetch();
         }
       }
     }

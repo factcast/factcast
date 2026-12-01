@@ -24,7 +24,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Optional;
-import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -36,98 +35,91 @@ import okhttp3.Response;
 import org.factcast.store.registry.IndexFetcher;
 import org.factcast.store.registry.RegistryFileFetcher;
 import org.factcast.store.registry.RegistryIndex;
+import org.factcast.store.registry.SchemaRegistryUnavailableException;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.transformation.TransformationSource;
 import org.factcast.store.registry.validation.schema.SchemaSource;
 import org.springframework.core.io.FileSystemResource;
 
-/**
- * Uses a downloaded registry archive during the initial HTTP registry fetch, if the local store is
- * still empty. Otherwise (and for all later refreshes) the index and individual files are used, so
- * that only changed files are transferred.
- */
 @Slf4j
-final class HttpStartupArchiveFetcher implements IndexFetcher, RegistryFileFetcher {
+final class HttpArchiveFetcher implements IndexFetcher, RegistryFileFetcher {
   private final URL baseUrl;
   private final OkHttpClient client;
-  private final HttpIndexFetcher httpIndexFetcher;
-  private final HttpRegistryFileFetcher httpFileFetcher;
-  private final BooleanSupplier storeIsEmpty;
-
-  private boolean initialFetch;
+  private final RegistryMetrics registryMetrics;
+  private String lastModified;
+  private String fetchedLastModified;
   private Path archiveRoot;
 
-  HttpStartupArchiveFetcher(
-      @NonNull URL baseUrl,
-      @NonNull RegistryMetrics metrics,
-      @NonNull BooleanSupplier storeIsEmpty) {
-    this(baseUrl, ValidationConstants.OK_HTTP, metrics, storeIsEmpty);
+  HttpArchiveFetcher(@NonNull URL baseUrl, @NonNull RegistryMetrics metrics) {
+    this(baseUrl, ValidationConstants.OK_HTTP, metrics);
   }
 
   @VisibleForTesting
   @SuppressWarnings("java:S5803")
-  HttpStartupArchiveFetcher(
-      @NonNull URL baseUrl,
-      @NonNull OkHttpClient client,
-      @NonNull RegistryMetrics metrics,
-      @NonNull BooleanSupplier storeIsEmpty) {
+  HttpArchiveFetcher(
+      @NonNull URL baseUrl, @NonNull OkHttpClient client, @NonNull RegistryMetrics metrics) {
     this.baseUrl = baseUrl;
-    this.storeIsEmpty = storeIsEmpty;
     this.client = client;
-    this.httpIndexFetcher = new HttpIndexFetcher(baseUrl, client, metrics);
-    this.httpFileFetcher = new HttpRegistryFileFetcher(baseUrl, client, metrics);
+    this.registryMetrics = metrics;
   }
 
-  void beginInitialFetch() {
-    initialFetch = true;
+  void archiveApplied() {
+    // Only a fully applied archive may suppress processing on a later refresh.
+    lastModified = fetchedLastModified;
   }
 
-  void endInitialFetch() {
-    initialFetch = false;
+  void endFetch() {
     discardArchive();
+    fetchedLastModified = null;
   }
 
   @Override
   public Optional<RegistryIndex> fetchIndex() {
-    // checked lazily, so that it is evaluated while holding the registry lock
-    if (initialFetch && storeIsEmpty.getAsBoolean()) {
-      try {
-        return Optional.of(downloadAndValidateArchive());
-      } catch (Exception e) {
-        log.warn(
-            "Could not load schema registry archive; falling back to individual HTTP files", e);
-        discardArchive();
-      }
+    fetchedLastModified = null;
+    try {
+      return downloadAndValidateArchive();
+    } catch (Exception e) {
+      discardArchive();
+      registryMetrics.count(RegistryMetrics.EVENT.SCHEMA_REGISTRY_UNAVAILABLE);
+      throw new SchemaRegistryUnavailableException(e);
     }
-    return httpIndexFetcher.fetchIndex();
   }
 
   @Override
   public String fetchSchema(SchemaSource key) throws IOException {
-    if (archiveRoot != null) {
-      return Files.readString(resolveEntry(archiveRoot, key.id()), StandardCharsets.UTF_8);
-    }
-    return httpFileFetcher.fetchSchema(key);
+    return readArchiveFile(key.id());
   }
 
   @Override
   public String fetchTransformation(TransformationSource key) throws IOException {
-    if (archiveRoot != null) {
-      return Files.readString(resolveEntry(archiveRoot, key.id()), StandardCharsets.UTF_8);
+    return readArchiveFile(key.id());
+  }
+
+  private String readArchiveFile(String id) throws IOException {
+    if (archiveRoot == null) {
+      throw new IOException("No registry archive is loaded");
     }
-    return httpFileFetcher.fetchTransformation(key);
+    return Files.readString(resolveEntry(archiveRoot, id), StandardCharsets.UTF_8);
   }
 
   @SuppressWarnings("java:S5443")
-  private RegistryIndex downloadAndValidateArchive() throws IOException {
-    Path root = Files.createTempDirectory("factcast-registry-");
-    archiveRoot = root;
+  private Optional<RegistryIndex> downloadAndValidateArchive() throws IOException {
     URL archiveUrl = createArchiveUrl(baseUrl);
-    Request request = new Request.Builder().url(archiveUrl).build();
-    try (Response response = client.newCall(request).execute()) {
+    Request.Builder request = new Request.Builder().url(archiveUrl);
+    if (lastModified != null) {
+      request.header("If-Modified-Since", lastModified);
+    }
+    Path root;
+    String modified;
+    try (Response response = client.newCall(request.build()).execute()) {
+      if (response.code() == 304 && lastModified != null) {
+        return Optional.empty();
+      }
       if (response.code() != ValidationConstants.HTTP_OK) {
         throw new IOException("Could not download " + archiveUrl + ": HTTP " + response.code());
       }
+      root = Files.createTempDirectory("factcast-registry-");
+      archiveRoot = root;
       try (InputStream stream = response.body().byteStream();
           ZipInputStream archive = new ZipInputStream(stream)) {
         ZipEntry entry;
@@ -142,6 +134,7 @@ final class HttpStartupArchiveFetcher implements IndexFetcher, RegistryFileFetch
           archive.closeEntry();
         }
       }
+      modified = response.header("Last-Modified");
     }
 
     RegistryIndex index =
@@ -155,7 +148,8 @@ final class HttpStartupArchiveFetcher implements IndexFetcher, RegistryFileFetch
         requireFile(root, transformation.id());
       }
     }
-    return index;
+    fetchedLastModified = modified;
+    return Optional.of(index);
   }
 
   private static void requireFile(Path root, String id) throws IOException {

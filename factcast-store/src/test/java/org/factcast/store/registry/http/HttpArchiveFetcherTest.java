@@ -16,12 +16,17 @@
 package org.factcast.store.registry.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
@@ -29,8 +34,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,6 +47,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import okhttp3.Call;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -48,7 +56,9 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.factcast.store.StoreConfigurationProperties;
+import org.factcast.store.registry.InitialRegistryFetchFailed;
 import org.factcast.store.registry.NOPRegistryMetrics;
+import org.factcast.store.registry.SchemaRegistryUnavailableException;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.transformation.TransformationKey;
 import org.factcast.store.registry.transformation.store.InMemTransformationStoreImpl;
@@ -61,7 +71,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
-class HttpStartupArchiveFetcherTest {
+class HttpArchiveFetcherTest {
+  private static final String LAST_MODIFIED = "Tue, 01 Dec 2026 10:00:00 GMT";
   private static final String INDEX =
       "{\"schemes\":[{\"id\":\"ns/type/1/schema.json\",\"ns\":\"ns\",\"type\":\"type\",\"version\":1,\"hash\":\"abc\"}],\"transformations\":[{\"id\":\"ns/type/1-2/transform.js\",\"ns\":\"ns\",\"type\":\"type\",\"from\":1,\"to\":2,\"hash\":\"def\"}]}";
   private static final String SCHEMA = "{}";
@@ -95,11 +106,9 @@ class HttpStartupArchiveFetcherTest {
                         MediaType.parse("application/zip"),
                         zip(Map.of("index.json", "{\"schemes\":[],\"transformations\":[]}"))))
                 .build());
-    HttpStartupArchiveFetcher fetcher =
-        new HttpStartupArchiveFetcher(
-            URI.create(base).toURL(), client, new NOPRegistryMetrics(), () -> true);
+    HttpArchiveFetcher fetcher =
+        new HttpArchiveFetcher(URI.create(base).toURL(), client, new NOPRegistryMetrics());
 
-    fetcher.beginInitialFetch();
     try {
       assertThat(fetcher.fetchIndex()).isPresent();
 
@@ -107,12 +116,12 @@ class HttpStartupArchiveFetcherTest {
       verify(client).newCall(request.capture());
       assertThat(request.getValue().url().toString()).isEqualTo(expected);
     } finally {
-      fetcher.endInitialFetch();
+      fetcher.endFetch();
     }
   }
 
   @Test
-  void loadsArchiveAtStartupAndOnlyFetchesIndexOnRefresh() throws Exception {
+  void skipsStoresOnRefreshWhenArchiveHasNotChanged() throws Exception {
     AtomicInteger archiveRequests = new AtomicInteger();
     AtomicInteger indexRequests = new AtomicInteger();
     AtomicInteger schemaRequests = new AtomicInteger();
@@ -127,7 +136,17 @@ class HttpStartupArchiveFetcherTest {
     try (TestHttpServer server =
         server(
             archive, 200, archiveRequests, indexRequests, schemaRequests, transformationRequests)) {
-      HttpSchemaRegistry registry = registry(server);
+      var metrics = new NOPRegistryMetrics();
+      var schemaStore = spy(new InMemSchemaStoreImpl(metrics));
+      var transformationStore = spy(new InMemTransformationStoreImpl(metrics));
+      HttpSchemaRegistry registry =
+          new HttpSchemaRegistry(
+              URI.create("http://localhost:" + server.port() + "/registry/").toURL(),
+              schemaStore,
+              transformationStore,
+              metrics,
+              new StoreConfigurationProperties().setPersistentRegistry(false),
+              mock(LockProvider.class));
       registry.fetchInitial();
 
       assertEquals(1, archiveRequests.get());
@@ -137,12 +156,13 @@ class HttpStartupArchiveFetcherTest {
       assertTrue(registry.get(SchemaKey.of("ns", "type", 1)).isPresent());
       assertEquals(1, registry.get(TransformationKey.of("ns", "type")).size());
 
+      clearInvocations(schemaStore, transformationStore);
       registry.refresh();
-      assertEquals(1, archiveRequests.get());
-      assertEquals(1, indexRequests.get());
-      // unchanged files are already in the store and must not be fetched again
+      assertEquals(2, archiveRequests.get());
+      assertEquals(0, indexRequests.get());
       assertEquals(0, schemaRequests.get());
       assertEquals(0, transformationRequests.get());
+      verifyNoInteractions(schemaStore, transformationStore);
     }
   }
 
@@ -165,7 +185,17 @@ class HttpStartupArchiveFetcherTest {
     AtomicInteger transformationRequests = new AtomicInteger();
     ExecutorService executor = Executors.newFixedThreadPool(2);
     try (TestHttpServer server =
-        server(null, 404, archiveRequests, indexRequests, schemaRequests, transformationRequests)) {
+        server(
+            zip(
+                Map.of(
+                    "index.json", INDEX,
+                    "ns/type/1/schema.json", SCHEMA,
+                    "ns/type/1-2/transform.js", TRANSFORMATION)),
+            200,
+            archiveRequests,
+            indexRequests,
+            schemaRequests,
+            transformationRequests)) {
       RegistryMetrics metrics = new NOPRegistryMetrics();
       HttpSchemaRegistry registry =
           new HttpSchemaRegistry(
@@ -179,8 +209,7 @@ class HttpStartupArchiveFetcherTest {
       var initialFetch = executor.submit(registry::fetchInitial);
       assertThat(initialFetchAcquiringLock.await(5, TimeUnit.SECONDS)).isTrue();
 
-      // Pause before the base class takes the mutex so only the startup fetcher's lock can block
-      // the scheduled refresh.
+      // The HTTP registry must hold the mutex while acquiring the initial fetch lock too.
       AtomicReference<Thread> refreshThread = new AtomicReference<>();
       var refresh =
           executor.submit(
@@ -204,11 +233,11 @@ class HttpStartupArchiveFetcherTest {
       initialFetch.get(5, TimeUnit.SECONDS);
       refresh.get(5, TimeUnit.SECONDS);
 
-      // The refresh must run after startup mode ends and use the individual HTTP files.
-      assertThat(archiveRequests.get()).isZero();
-      assertThat(indexRequests.get()).isEqualTo(1);
-      assertThat(schemaRequests.get()).isEqualTo(1);
-      assertThat(transformationRequests.get()).isEqualTo(1);
+      // The refresh must run after the initial fetch releases the mutex.
+      assertThat(archiveRequests.get()).isEqualTo(1);
+      assertThat(indexRequests.get()).isZero();
+      assertThat(schemaRequests.get()).isZero();
+      assertThat(transformationRequests.get()).isZero();
     } finally {
       releaseInitialFetch.countDown();
       executor.shutdownNow();
@@ -217,15 +246,16 @@ class HttpStartupArchiveFetcherTest {
   }
 
   @Test
-  void fallsBackWhenArchiveIsMissingOrInvalid() throws Exception {
-    assertFallback(null, 404);
-    assertFallback("not a zip".getBytes(StandardCharsets.UTF_8), 200);
-    assertFallback(zip(Map.of("index.json", INDEX)), 200);
-    assertFallback(zip(Map.of("../outside", "unsafe", "index.json", INDEX)), 200);
+  void rejectsMissingOrInvalidArchiveWithoutFetchingIndividualFiles() throws Exception {
+    assertArchiveFailure(null, 404);
+    assertArchiveFailure(null, 304);
+    assertArchiveFailure("not a zip".getBytes(StandardCharsets.UTF_8), 200);
+    assertArchiveFailure(zip(Map.of("index.json", INDEX)), 200);
+    assertArchiveFailure(zip(Map.of("../outside", "unsafe", "index.json", INDEX)), 200);
   }
 
   @Test
-  void skipsArchiveAndUnchangedFilesWhenStoreIsNotEmpty() throws Exception {
+  void newRegistryFetchesArchiveEvenWhenStoreIsNotEmpty() throws Exception {
     AtomicInteger archiveRequests = new AtomicInteger();
     AtomicInteger indexRequests = new AtomicInteger();
     AtomicInteger schemaRequests = new AtomicInteger();
@@ -246,16 +276,212 @@ class HttpStartupArchiveFetcherTest {
           new SchemaSource("ns/type/1/schema.json", "abc", "ns", "type", 1), SCHEMA);
 
       registry(server, schemaStore, metrics).fetchInitial();
+      registry(server, schemaStore, metrics).fetchInitial();
 
-      assertEquals(0, archiveRequests.get());
-      assertEquals(1, indexRequests.get());
+      assertEquals(2, archiveRequests.get());
+      assertEquals(0, indexRequests.get());
       assertEquals(0, schemaRequests.get());
-      // the transformation is not in the store yet
-      assertEquals(1, transformationRequests.get());
+      assertEquals(0, transformationRequests.get());
     }
   }
 
-  private static void assertFallback(byte[] archive, int status) throws Exception {
+  @Test
+  void fetchesEveryTimeWhenServerDoesNotProvideLastModified() throws Exception {
+    byte[] archive = zip(Map.of("index.json", "{}"));
+    List<String> conditions = new CopyOnWriteArrayList<>();
+    try (TestHttpServer server =
+        new TestHttpServer(
+            config ->
+                config.routes.get(
+                    "/registry/registry.zip",
+                    ctx -> {
+                      conditions.add(ctx.header("If-Modified-Since"));
+                      ctx.res().getOutputStream().write(archive);
+                    }))) {
+      HttpSchemaRegistry registry = registry(server);
+
+      registry.fetchInitial();
+      registry.refresh();
+
+      assertThat(conditions).containsExactly(null, null);
+    }
+  }
+
+  @Test
+  void dropsPreviousCheckpointWhenNewArchiveHasNoLastModified() throws Exception {
+    byte[] archive = zip(Map.of("index.json", "{}"));
+    List<String> conditions = new CopyOnWriteArrayList<>();
+    try (TestHttpServer server =
+        new TestHttpServer(
+            config ->
+                config.routes.get(
+                    "/registry/registry.zip",
+                    ctx -> {
+                      conditions.add(ctx.header("If-Modified-Since"));
+                      if (conditions.size() == 1) {
+                        ctx.header("Last-Modified", LAST_MODIFIED);
+                      }
+                      ctx.res().getOutputStream().write(archive);
+                    }))) {
+      HttpSchemaRegistry registry = registry(server);
+
+      registry.fetchInitial();
+      registry.refresh();
+      registry.refresh();
+
+      assertThat(conditions).containsExactly(null, LAST_MODIFIED, null);
+    }
+  }
+
+  @Test
+  void retriesMissingArchiveAndCheckpointsOnlyAfterRecovery() throws Exception {
+    AtomicReference<byte[]> archive = new AtomicReference<>();
+    List<String> conditions = new CopyOnWriteArrayList<>();
+    try (TestHttpServer server =
+        new TestHttpServer(
+            config ->
+                config.routes.get(
+                    "/registry/registry.zip",
+                    ctx -> {
+                      String condition = ctx.header("If-Modified-Since");
+                      conditions.add(condition);
+                      ctx.header("Last-Modified", LAST_MODIFIED);
+                      if (archive.get() == null) {
+                        ctx.status(404);
+                      } else if (LAST_MODIFIED.equals(condition)) {
+                        ctx.status(304);
+                      } else {
+                        ctx.res().getOutputStream().write(archive.get());
+                      }
+                    }))) {
+      HttpSchemaRegistry registry = registry(server);
+
+      assertThatThrownBy(registry::fetchInitial).isInstanceOf(InitialRegistryFetchFailed.class);
+
+      archive.set(
+          zip(
+              Map.of(
+                  "index.json", INDEX,
+                  "ns/type/1/schema.json", SCHEMA,
+                  "ns/type/1-2/transform.js", TRANSFORMATION)));
+      registry.refresh();
+      registry.refresh();
+
+      assertThat(conditions).containsExactly(null, null, LAST_MODIFIED);
+      assertThat(registry.get(SchemaKey.of("ns", "type", 1))).isPresent();
+      assertThat(registry.get(TransformationKey.of("ns", "type"))).hasSize(1);
+    }
+  }
+
+  @Test
+  void retainsAppliedCheckpointWhenNewArchiveIsInvalid() throws Exception {
+    String updated = "Tue, 01 Dec 2026 11:00:00 GMT";
+    AtomicReference<String> modified = new AtomicReference<>(LAST_MODIFIED);
+    AtomicReference<byte[]> archive = new AtomicReference<>(zip(Map.of("index.json", "{}")));
+    List<String> conditions = new CopyOnWriteArrayList<>();
+    try (TestHttpServer server =
+        new TestHttpServer(
+            config ->
+                config.routes.get(
+                    "/registry/registry.zip",
+                    ctx -> {
+                      String condition = ctx.header("If-Modified-Since");
+                      conditions.add(condition);
+                      if (modified.get().equals(condition)) {
+                        ctx.status(304);
+                      } else {
+                        ctx.header("Last-Modified", modified.get());
+                        ctx.res().getOutputStream().write(archive.get());
+                      }
+                    }))) {
+      HttpSchemaRegistry registry = registry(server);
+      registry.refresh();
+      modified.set(updated);
+      archive.set("not a zip".getBytes(StandardCharsets.UTF_8));
+
+      assertThatThrownBy(registry::refresh).isInstanceOf(SchemaRegistryUnavailableException.class);
+
+      archive.set(zip(Map.of("index.json", "{}")));
+      registry.refresh();
+      registry.refresh();
+
+      assertThat(conditions).containsExactly(null, LAST_MODIFIED, LAST_MODIFIED, updated);
+    }
+  }
+
+  @ParameterizedTest
+  @CsvSource({"false", "true"})
+  void advancesCheckpointOnlyAfterUpdatedArchiveIsFullyApplied(boolean initialFailure)
+      throws Exception {
+    String updated = "Tue, 01 Dec 2026 11:00:00 GMT";
+    AtomicReference<String> modified = new AtomicReference<>(LAST_MODIFIED);
+    AtomicReference<byte[]> archive = new AtomicReference<>(zip(Map.of("index.json", "{}")));
+    List<String> conditions = new CopyOnWriteArrayList<>();
+    AtomicInteger downloads = new AtomicInteger();
+    try (TestHttpServer server =
+        new TestHttpServer(
+            config ->
+                config.routes.get(
+                    "/registry/registry.zip",
+                    ctx -> {
+                      String condition = ctx.header("If-Modified-Since");
+                      conditions.add(condition);
+                      if (modified.get().equals(condition)) {
+                        ctx.status(304);
+                      } else {
+                        downloads.incrementAndGet();
+                        ctx.header("Last-Modified", modified.get());
+                        ctx.res().getOutputStream().write(archive.get());
+                      }
+                    }))) {
+      var metrics = new NOPRegistryMetrics();
+      var schemaStore = new InMemSchemaStoreImpl(metrics);
+      var transformationStore = spy(new InMemTransformationStoreImpl(metrics));
+      doThrow(new IllegalStateException("store unavailable"))
+          .doCallRealMethod()
+          .when(transformationStore)
+          .store(any(), any());
+      var lockProvider = mock(LockProvider.class);
+      if (initialFailure) {
+        when(lockProvider.lock(any())).thenReturn(Optional.of(mock(SimpleLock.class)));
+      }
+      var registry =
+          new HttpSchemaRegistry(
+              URI.create("http://localhost:" + server.port() + "/registry/").toURL(),
+              schemaStore,
+              transformationStore,
+              metrics,
+              new StoreConfigurationProperties().setPersistentRegistry(true),
+              lockProvider);
+      registry.refresh();
+      modified.set(updated);
+      archive.set(
+          zip(
+              Map.of(
+                  "index.json", INDEX,
+                  "ns/type/1/schema.json", SCHEMA,
+                  "ns/type/1-2/transform.js", TRANSFORMATION)));
+
+      if (initialFailure) {
+        registry.fetchInitial();
+      } else {
+        assertThatThrownBy(registry::refresh)
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("store unavailable");
+      }
+      assertThat(schemaStore.get(SchemaKey.of("ns", "type", 1))).hasValue(SCHEMA);
+      assertThat(transformationStore.get(TransformationKey.of("ns", "type"))).isEmpty();
+
+      registry.refresh();
+      registry.refresh();
+
+      assertThat(transformationStore.get(TransformationKey.of("ns", "type"))).hasSize(1);
+      assertThat(conditions).containsExactly(null, LAST_MODIFIED, LAST_MODIFIED, updated);
+      assertThat(downloads.get()).isEqualTo(3);
+    }
+  }
+
+  private static void assertArchiveFailure(byte[] archive, int status) throws Exception {
     AtomicInteger archiveRequests = new AtomicInteger();
     AtomicInteger indexRequests = new AtomicInteger();
     AtomicInteger schemaRequests = new AtomicInteger();
@@ -269,12 +495,16 @@ class HttpStartupArchiveFetcherTest {
             schemaRequests,
             transformationRequests)) {
       HttpSchemaRegistry registry = registry(server);
-      registry.fetchInitial();
-      assertTrue(registry.get(SchemaKey.of("ns", "type", 1)).isPresent());
-      assertEquals(1, archiveRequests.get());
-      assertEquals(1, indexRequests.get());
-      assertEquals(1, schemaRequests.get());
-      assertEquals(1, transformationRequests.get());
+
+      assertThatThrownBy(registry::fetchInitial).isInstanceOf(InitialRegistryFetchFailed.class);
+      assertThatThrownBy(registry::refresh).isInstanceOf(SchemaRegistryUnavailableException.class);
+
+      assertThat(archiveRequests.get()).isEqualTo(2);
+      assertThat(indexRequests.get()).isZero();
+      assertThat(schemaRequests.get()).isZero();
+      assertThat(transformationRequests.get()).isZero();
+      assertThat(registry.get(SchemaKey.of("ns", "type", 1))).isEmpty();
+      assertThat(registry.get(TransformationKey.of("ns", "type"))).isEmpty();
     }
   }
 
@@ -309,7 +539,12 @@ class HttpStartupArchiveFetcherTest {
               "/registry/registry.zip",
               ctx -> {
                 archiveRequests.incrementAndGet();
+                if (archiveStatus == 200 && LAST_MODIFIED.equals(ctx.header("If-Modified-Since"))) {
+                  ctx.status(304);
+                  return;
+                }
                 ctx.res().setStatus(archiveStatus);
+                ctx.header("Last-Modified", LAST_MODIFIED);
                 if (archive != null) {
                   ctx.res().getOutputStream().write(archive);
                 }

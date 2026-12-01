@@ -9,14 +9,18 @@ URL is provided, validation is skipped and FactCast behaves just like before.
 Given, there is a `SchemaRegistry` configured, FactCast will (on startup, and regularly) fetch an index and crawl updated
 information.
 
-The CLI and Maven plugin also build `registry.zip` beside `index.json` in `static/registry`. If the
-local schema store is empty on startup (an in-memory registry, or a persistent registry with an empty
-database), an HTTP(S) registry downloads this ZIP and reads its schemas and transformations locally.
-If the ZIP is missing or invalid, FactCast falls back to fetching the index and files separately.
+The CLI and Maven plugin also build `registry.zip` beside `index.json` in `static/registry`.
+An HTTP(S) registry fetches this ZIP on startup and on scheduled refreshes, reading its schemas and
+transformations locally. Only missing or changed entries are written to the stores.
 
-Otherwise, FactCast fetches the index and downloads only the schemas and transformations that are not
-yet in the store or whose hash has changed. Scheduled refreshes work the same way, downloading
-`index.json` on every refresh without HTTP conditional requests.
+After successfully applying an archive, FactCast remembers its `Last-Modified` value in memory and
+uses `If-Modified-Since` on subsequent archive requests. A `304 Not Modified` response skips registry
+processing. Failed updates do not advance this checkpoint and are retried on the next refresh.
+The checkpoint is not persisted, so each new registry instance downloads the archive again.
+Servers without `Last-Modified` cause the archive to be downloaded on every refresh.
+
+HTTP(S) registries must provide `registry.zip`. A missing or invalid ZIP fails the update, which is
+retried on the next scheduled refresh. FactCast does not fetch individual registry files over HTTP.
 
 For that to work, the schema registry must follow a certain structure and naming convention. To make validating and
 building this static website easier and convenient, there is a

@@ -29,7 +29,9 @@ import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
 import org.factcast.core.Fact;
 import org.factcast.store.StoreConfigurationProperties;
+import org.factcast.store.registry.IndexFetcher;
 import org.factcast.store.registry.NOPRegistryMetrics;
+import org.factcast.store.registry.RegistryFileFetcher;
 import org.factcast.store.registry.RegistryIndex;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.transformation.TransformationConflictException;
@@ -56,9 +58,9 @@ import org.mockito.quality.Strictness;
 public class HttpSchemaRegistryTest {
   @Spy final RegistryMetrics registryMetrics = new NOPRegistryMetrics();
 
-  final HttpIndexFetcher indexFetcher = mock(HttpIndexFetcher.class);
+  final IndexFetcher indexFetcher = mock(IndexFetcher.class);
 
-  final HttpRegistryFileFetcher fileFetcher = mock(HttpRegistryFileFetcher.class);
+  final RegistryFileFetcher fileFetcher = mock(RegistryFileFetcher.class);
 
   final RegistryIndex index = new RegistryIndex();
 
