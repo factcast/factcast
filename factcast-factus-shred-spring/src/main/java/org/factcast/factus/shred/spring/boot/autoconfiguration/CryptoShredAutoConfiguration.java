@@ -18,6 +18,7 @@ package org.factcast.factus.shred.spring.boot.autoconfiguration;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Import;
 
-@AutoConfiguration
+@AutoConfiguration(
+    afterName = "org.factcast.spring.boot.autoconfigure.client.grpc.GrpcFactStoreAutoConfiguration")
 @Import(CryptoShredConfiguration.class)
 public class CryptoShredAutoConfiguration {}

@@ -17,18 +17,28 @@ package org.factcast.factus.shred.spring.boot.autoconfiguration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.NonNull;
+import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.factus.shred.*;
 import org.factcast.factus.shred.keys.CryptoKeyRepository;
 import org.factcast.factus.shred.keys.CryptoKeySize;
+import org.factcast.factus.shred.keys.FactStoreCryptoKeyRepository;
 import org.factcast.factus.shred.metrics.CryptoMetrics;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class CryptoShredConfiguration {
+
+  @Bean
+  @ConditionalOnBean(CryptoKeyStore.class)
+  @ConditionalOnMissingBean(CryptoKeyRepository.class)
+  public CryptoKeyRepository cryptoKeyRepository(CryptoKeyStore store) {
+    return new FactStoreCryptoKeyRepository(store);
+  }
 
   @Bean
   @ConditionalOnMissingBean
