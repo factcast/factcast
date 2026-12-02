@@ -35,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.factcast.core.DuplicateFactException;
 import org.factcast.core.Fact;
 import org.factcast.core.spec.FactSpec;
+import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.core.store.FactStore;
 import org.factcast.core.store.StateToken;
 import org.factcast.core.subscription.InternalSubscription;
@@ -60,7 +61,7 @@ import org.springframework.beans.factory.annotation.Value;
  */
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 @Slf4j
-public class GrpcFactStore implements FactStore {
+public class GrpcFactStore implements FactStore, CryptoKeyStore {
   public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 8, 0);
 
   private final CompressionCodecs codecs;
@@ -232,6 +233,42 @@ public class GrpcFactStore implements FactStore {
           responseMessage = stubs.blocking().serialOf(protoMessage);
           return converter.fromProto(responseMessage);
         });
+  }
+
+  @Override
+  public Optional<byte[]> findKeyFor(
+      @NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits) {
+    var request = keyRequest(subjectId, algorithm, keySizeBits);
+    return callAndHandle(
+        () -> {
+          var result = stubs.blocking().findKeyFor(request);
+          return result.hasKey() ? Optional.of(keyBytes(result.getKey())) : Optional.empty();
+        });
+  }
+
+  @Override
+  public byte[] getOrCreateKeyFor(
+      @NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits) {
+    var request = keyRequest(subjectId, algorithm, keySizeBits);
+    return callAndHandle(() -> keyBytes(stubs.blocking().getOrCreateKeyFor(request)));
+  }
+
+  private MSG_CryptoKeyRequest keyRequest(UUID subjectId, String algorithm, int keySizeBits) {
+    if (keySizeBits < 1) {
+      throw new IllegalArgumentException("Key size must be positive");
+    }
+    return MSG_CryptoKeyRequest.newBuilder()
+        .setSubjectId(converter.toProto(subjectId))
+        .setAlgorithm(algorithm)
+        .setKeySizeBits(keySizeBits)
+        .build();
+  }
+
+  private static byte[] keyBytes(MSG_CryptoKey key) {
+    if (key.getKey().isEmpty()) {
+      throw new IllegalStateException("Key repository returned an empty key");
+    }
+    return key.getKey().toByteArray();
   }
 
   @PostConstruct
