@@ -1,0 +1,105 @@
+= Initial Position
+:icons: font
+
+By default, a projection without a saved fact stream position processes all matching historical facts.
+Override `Projection.initialPosition()` to choose a different starting point, for example when maintaining a cache or counting activity only from startup onward.
+
+== Choosing a Starting Point
+
+The factories are available on `org.factcast.factus.projection.InitialPosition`:
+
+[cols="1,2", options="header"]
+|===
+|Factory |Behavior when no saved fact UUID exists
+|`InitialPosition.fromScratch()` |Processes all matching facts from the beginning. This is the default.
+|`InitialPosition.fromNow()` |Skips history up to the server's approximate current stream horizon and consumes matching facts after it.
+|`InitialPosition.fromExclusive(factId)` |Consumes matching facts after the supplied UUID. The referenced fact itself is excluded. If the UUID does not exist in the event store, consumption starts from scratch.
+|===
+
+A stored fact stream position takes precedence over this setting.
+Factus resumes after that UUID/serial without calling `initialPosition()`.
+Changing the override therefore does not reposition an existing projection with a saved position.
+The position refers to the global fact stream; the projection's fact specifications still determine which facts it handles.
+
+== Subscribed Projection Example
+
+This local projection counts matching events published after its initial boundary:
+
+[source,java]
+----
+import java.util.concurrent.atomic.AtomicInteger;
+import lombok.NonNull;
+import org.factcast.core.Fact;
+import org.factcast.factus.HandlerFor;
+import org.factcast.factus.projection.InitialPosition;
+import org.factcast.factus.projection.LocalSubscribedProjection;
+
+public class RecentActivity extends LocalSubscribedProjection {
+    private final AtomicInteger count = new AtomicInteger();
+
+    @Override
+    public @NonNull InitialPosition initialPosition() {
+        return InitialPosition.fromNow();
+    }
+
+    @HandlerFor(ns = "myapp", type = "ActivityRecorded")
+    void apply(Fact fact) {
+        count.incrementAndGet();
+    }
+
+    public int count() {
+        return count.get();
+    }
+}
+----
+
+Subscribe as usual:
+
+[source,java]
+----
+RecentActivity projection = new RecentActivity();
+var subscription = factus.subscribeAndBlock(projection);
+subscription.awaitCatchup();
+// The initial boundary is established. Matching events now update the count.
+----
+
+The server sends the initial position as a fast-forward notification when supported and the stream is nonempty.
+Factus records it even if no matching fact has been delivered yet.
+After a retryable connection failure, the resilient gRPC client resumes from its last recorded position and catches up on matching facts published during the interruption before continuing to follow.
+See xref:ROOT:Setup/gRPC Client/grpc-resilience.adoc#ephemeral-subscriptions[gRPC resilience] for the recovery sequence and its limits.
+
+== Managed Projections
+
+The same override works in a `LocalManagedProjection` or an externalized managed projection.
+For `fromNow()`, the first `factus.update(projection)` establishes the initial boundary without replaying the earlier history.
+When that position is recorded, later updates consume matching facts after it, including facts published between updates.
+
+For example, given a managed projection with the override above:
+
+[source,java]
+----
+factus.update(projection); // Establish the initial position.
+// Matching facts are published while the projection is idle.
+factus.update(projection); // Consume facts after the saved position.
+----
+
+To start after a known fact instead, return `InitialPosition.fromExclusive(factId)` from the override.
+The same saved-position precedence applies to subsequent updates.
+
+== Position Lifetime and Support
+
+`fromNow()` selects the latest visible fact as a boundary (aka horizon), when the server initializes the subscription.
+It is not a wall-clock timestamp captured when the projection object is constructed.
+In particular, this mode intentionally omits history, so the resulting projection represents only events after that boundary.
+
+Recording the initial boundary over gRPC requires a server that sends the ephemeral fast-forward notification and a client with fast-forward support enabled (`factcast.grpc.client.enable-fast-forward=true`, the default).
+An empty event store produces no initial fast-forward cursor.
+If the client has neither a valid fast-forward cursor nor a successfully consumed fact, a reconnect remains ephemeral and selects a new current boundary.
+
+Externalized projections can resume across process restarts when their position and corresponding model state have been persisted.
+Note that whenever re-subscription (e.g. during a deployment) occurs without a stored fact stream position, `fromNow()` re-selects the current horizon as initial boundary and can potentially skip intervening events.
+
+The initial-position setting also applies to the shared catch-up path used by snapshot projections and aggregates when no saved snapshot fact UUID exists.
+However, an initial fast-forward alone does not create a snapshot checkpoint.
+A later fetch without a saved checkpoint evaluates the initial position again.
+Use the default `fromScratch()` when rebuilding a model requires its complete event history.
