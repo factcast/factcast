@@ -17,6 +17,7 @@ package org.factcast.factus.shred.keys.dynamo;
 
 import java.util.*;
 import lombok.*;
+import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.factus.shred.*;
 import org.factcast.factus.shred.keys.*;
 import org.factcast.factus.shred.metrics.CryptoMetrics;
@@ -30,7 +31,7 @@ import software.amazon.awssdk.services.dynamodb.model.*;
  * @author otbe
  */
 @RequiredArgsConstructor
-public class DynamoDBCryptoKeyRepository implements CryptoKeyRepository {
+public class DynamoDBCryptoKeyStore implements CryptoKeyStore {
   @NonNull private final CryptoEngine engine;
 
   @NonNull private final DynamoDbClient dynamoDB;
@@ -40,10 +41,7 @@ public class DynamoDBCryptoKeyRepository implements CryptoKeyRepository {
   @NonNull private final String tableName;
 
   @Override
-  public Optional<CryptoKey> findKeyFor(
-      @NonNull CryptoSubjectId subjectId,
-      @NonNull CryptoAlgorithm algorithm,
-      @NonNull CryptoKeySize size) {
+  public Optional<byte[]> findKeyFor(@NonNull UUID subjectId, @NonNull String algorithm, int size) {
     metrics.notifyKeyLookUp();
 
     final GetCryptoKeyRequest getRequest =
@@ -60,26 +58,22 @@ public class DynamoDBCryptoKeyRepository implements CryptoKeyRepository {
   }
 
   @Override
-  public CryptoKey getOrCreateKeyFor(
-      @NonNull CryptoSubjectId subjectId,
-      @NonNull CryptoAlgorithm algorithm,
-      @NonNull CryptoKeySize size)
-      throws CryptoKeyNotFoundAfterCreatingException {
+  public byte[] getOrCreateKeyFor(@NonNull UUID subjectId, @NonNull String algorithm, int size) {
+
     return findKeyFor(subjectId, algorithm, size)
         .orElseGet(() -> createCryptoKey(subjectId, algorithm, size));
   }
 
-  protected CryptoKey createCryptoKey(
-      CryptoSubjectId subjectId, CryptoAlgorithm algorithm, CryptoKeySize size) {
-    final CryptoKey key = engine.generateKey(algorithm, size);
+  protected byte[] createCryptoKey(UUID subjectId, String algorithm, int size) {
+    final CryptoKey key = engine.generateKey(CryptoAlgorithm.of(algorithm), CryptoKeySize.of(size));
     final CreateCryptoKeyRequest createRequest =
-        CreateCryptoKeyRequest.of(subjectId, algorithm, size, key, tableName);
+        CreateCryptoKeyRequest.of(subjectId, algorithm, size, key.getBytes(), tableName);
 
     try {
       final UpdateItemResponse result =
           metrics.timedCreateKey(() -> dynamoDB.updateItem(createRequest.toDynamoRequest()));
 
-      final Optional<CryptoKey> resultKey =
+      final Optional<byte[]> resultKey =
           Utils.extractCryptoKeyFromItem(algorithm, size, result.attributes());
 
       if (!resultKey.isPresent()) {
@@ -97,7 +91,7 @@ public class DynamoDBCryptoKeyRepository implements CryptoKeyRepository {
       // one in the meantime the updateItem call checks that the key for algorithm
       // and size does not exist before updating/creating the item
       // so we can safely (consistent) read from the table and get our key
-      final Optional<CryptoKey> item = findKeyFor(subjectId, algorithm, size);
+      final Optional<byte[]> item = findKeyFor(subjectId, algorithm, size);
 
       if (!item.isPresent()) {
         throw new IllegalStateException("DynamoDB consistent read failed.");

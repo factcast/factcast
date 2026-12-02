@@ -15,19 +15,19 @@
  */
 package org.factcast.factus.shred.keys.dynamo;
 
+import java.util.UUID;
 import lombok.NonNull;
 import lombok.Value;
 import org.factcast.factus.shred.*;
-import org.factcast.factus.shred.keys.CryptoKeySize;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 
 @Value(staticConstructor = "of")
 class GetCryptoKeyRequest {
-  @NonNull private final CryptoSubjectId subjectId;
+  @NonNull private final UUID subjectId;
 
-  @NonNull private final CryptoAlgorithm algorithm;
+  @NonNull private final String algorithm;
 
-  @NonNull private final CryptoKeySize size;
+  @NonNull private final int size;
 
   @NonNull private final String tableName;
 

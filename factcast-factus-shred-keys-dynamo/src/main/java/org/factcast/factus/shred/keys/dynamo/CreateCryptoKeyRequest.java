@@ -15,6 +15,7 @@
  */
 package org.factcast.factus.shred.keys.dynamo;
 
+import java.util.UUID;
 import lombok.NonNull;
 import lombok.Value;
 import org.factcast.factus.shred.*;
@@ -26,13 +27,13 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 @Value(staticConstructor = "of")
 class CreateCryptoKeyRequest {
-  @NonNull private final CryptoSubjectId subjectId;
+  @NonNull private final UUID subjectId;
 
-  @NonNull private final CryptoAlgorithm algorithm;
+  @NonNull private final String algorithm;
 
-  @NonNull private final CryptoKeySize size;
+  @NonNull private final int size;
 
-  @NonNull private final CryptoKey key;
+  @NonNull private final byte[] key;
 
   @NonNull private final String tableName;
 
@@ -44,8 +45,7 @@ class CreateCryptoKeyRequest {
         .updateExpression("SET #k = :v")
         .expressionAttributeNames(Maps.of("#k", Utils.generateKeyPropertyName(algorithm, size)))
         .returnValues(ReturnValue.ALL_NEW)
-        .expressionAttributeValues(
-            Maps.of(":v", AttributeValue.fromB(SdkBytes.fromByteArray(key.getBytes()))))
+        .expressionAttributeValues(Maps.of(":v", AttributeValue.fromB(SdkBytes.fromByteArray(key))))
         .build();
   }
 }

@@ -57,6 +57,7 @@
     <module>factcast-factus-shred-micrometer</module>
     <module>factcast-factus-shred-spring</module>
     <module>factcast-factus-shred-keys-dynamo</module>
+    <module>factcast-factus-shred-keys-test</module>
     <module>factcast-factus-spring-tx</module>
     <module>factcast-factus-dynamo</module>
     <module>factcast-factus-mongodb</module>

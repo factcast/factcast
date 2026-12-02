@@ -15,24 +15,21 @@
  */
 package org.factcast.factus.shred.keys.dynamo;
 
-import java.util.Map;
-import java.util.Optional;
-import org.factcast.factus.shred.*;
-import org.factcast.factus.shred.keys.*;
+import java.util.*;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 class Utils {
-  static Map<String, AttributeValue> subjectIdToKeyAttributeMap(CryptoSubjectId subjectId) {
-    return Maps.of("subjectId", AttributeValue.fromS(subjectId.getId().toString()));
+  static Map<String, AttributeValue> subjectIdToKeyAttributeMap(UUID subjectId) {
+    return Maps.of("subjectId", AttributeValue.fromS(subjectId.toString()));
   }
 
-  static String generateKeyPropertyName(CryptoAlgorithm algorithm, CryptoKeySize size) {
-    return algorithm.getId() + size.asInt();
+  static String generateKeyPropertyName(String algorithm, int size) {
+    return algorithm + size;
   }
 
-  static Optional<CryptoKey> extractCryptoKeyFromItem(
-      CryptoAlgorithm algorithm, CryptoKeySize size, Map<String, AttributeValue> item) {
+  static Optional<byte[]> extractCryptoKeyFromItem(
+      String algorithm, int size, Map<String, AttributeValue> item) {
     String keyAttributePath = Utils.generateKeyPropertyName(algorithm, size);
     AttributeValue keyAttributeValue = item.get(keyAttributePath);
 
@@ -44,8 +41,6 @@ class Utils {
 
     if (bytes == null) {
       return Optional.empty();
-    }
-
-    return Optional.of(CryptoKey.fromBytes(bytes.asByteArray()));
+    } else return Optional.of(bytes.asByteArray());
   }
 }
