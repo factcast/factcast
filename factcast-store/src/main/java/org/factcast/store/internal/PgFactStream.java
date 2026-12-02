@@ -140,7 +140,7 @@ public class PgFactStream {
     try {
       if (request.ephemeral()) {
         // just fast forward to the latest event published by now
-        serial.set(horizonProvider.get().factSerial());
+        ephemeralFastForward();
       } else {
         doCatchup();
       }
@@ -248,6 +248,25 @@ public class PgFactStream {
         // this is basically an internal ffwd:
         serial.compareAndSet(currentSerial, targetSer);
       }
+    }
+  }
+
+  @VisibleForTesting
+  void ephemeralFastForward() {
+    if (isConnected()) {
+
+      long horizonSer = horizonProvider.get().factSerial();
+      if (horizonSer == 0) return;
+
+      UUID targetId =
+          new JdbcTemplate(connectionSupplier.dataSource())
+              .queryForObject(
+                  "SELECT (header->>'id')::uuid FROM fact WHERE ser=?", UUID.class, horizonSer);
+      log.debug("{} sending ephemeral ffwd to horizon (serial {})", request, horizonSer);
+      pipeline.process(Signal.of(FactStreamPosition.of(targetId, horizonSer)));
+
+      // this is basically an internal ffwd:
+      serial.set(horizonSer);
     }
   }
 
