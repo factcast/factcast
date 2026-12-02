@@ -40,10 +40,10 @@ class InitialPositionTest {
   }
 
   @Test
-  void fromExclusive() {
+  void fromExclusiveFactId() {
     UUID factId = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
-    InitialPosition position = InitialPosition.fromExclusive(factId);
+    InitialPosition position = InitialPosition.from(factId);
 
     assertThat(position.mode()).isEqualTo(InitialPosition.Mode.FROM_FACT_ID);
     assertThat(position.factId()).isEqualTo(factId);
@@ -51,6 +51,6 @@ class InitialPositionTest {
 
   @Test
   void fromExclusiveRejectsNullFactId() {
-    assertThatNullPointerException().isThrownBy(() -> InitialPosition.fromExclusive(null));
+    assertThatNullPointerException().isThrownBy(() -> InitialPosition.from(null));
   }
 }

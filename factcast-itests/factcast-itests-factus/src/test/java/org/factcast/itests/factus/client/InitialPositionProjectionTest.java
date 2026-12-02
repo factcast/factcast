@@ -102,9 +102,7 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
       var factIds = factus.publish(List.of(u1, u2), l -> l.stream().map(Fact::id).toList());
       blockUntilVisible(factIds.getLast());
       // starts from the first published event (exclusive)
-      var proj =
-          new InitialPositionSubscribedProjection(
-              InitialPosition.fromExclusive(factIds.getFirst()));
+      var proj = new InitialPositionSubscribedProjection(InitialPosition.from(factIds.getFirst()));
 
       factus.subscribeAndBlock(proj).awaitCatchup();
 
@@ -123,9 +121,7 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
               l -> l.stream().map(Fact::id).toList());
       blockUntilVisible(factIds.getLast());
       // start from u1 event (exclusive)
-      var proj =
-          new InitialPositionSubscribedProjection(
-              InitialPosition.fromExclusive(factIds.getFirst()));
+      var proj = new InitialPositionSubscribedProjection(InitialPosition.from(factIds.getFirst()));
 
       factus.subscribeAndBlock(proj).awaitCatchup();
 
@@ -143,8 +139,7 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
       var factIds = factus.publish(List.of(u1, u2), l -> l.stream().map(Fact::id).toList());
       blockUntilVisible(factIds.getLast());
       // uses a random fact id, default from scratch
-      var proj =
-          new InitialPositionSubscribedProjection(InitialPosition.fromExclusive(UUID.randomUUID()));
+      var proj = new InitialPositionSubscribedProjection(InitialPosition.from(UUID.randomUUID()));
 
       factus.subscribeAndBlock(proj).awaitCatchup();
 
@@ -162,7 +157,7 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
       var e1Id = factus.publish(u1, Fact::id);
       blockUntilVisible(e1Id);
       // start from u1 event (exclusive)
-      var proj = new InitialPositionManagedProjection(InitialPosition.fromExclusive(e1Id));
+      var proj = new InitialPositionManagedProjection(InitialPosition.from(e1Id));
       factus.update(proj);
       // this new event should then be consumed on the next update
       var e2Id = factus.publish(u2, Fact::id);

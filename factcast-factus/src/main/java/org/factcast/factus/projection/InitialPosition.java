@@ -45,12 +45,12 @@ public class InitialPosition {
   }
 
   /**
-   * Consume starting from the exclusive serial of the given factId, when no saved
+   * Consume starting from the <b>exclusive</b> serial of the given factId, when no saved
    * FactStreamPosition exists. Note that if the given factId does not exist in the event store, the
    * subscription will start from scratch instead.
    */
-  public static InitialPosition fromExclusive(@NonNull UUID factId) {
-    return new InitialPosition(Mode.FROM_FACT_ID, factId);
+  public static InitialPosition from(@NonNull UUID factIdExclusive) {
+    return new InitialPosition(Mode.FROM_FACT_ID, factIdExclusive);
   }
 
   public enum Mode {

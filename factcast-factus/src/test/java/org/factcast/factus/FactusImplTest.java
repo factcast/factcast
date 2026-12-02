@@ -117,7 +117,7 @@ class FactusImplTest {
     void subscribedProjectionCanStartAfterFact() {
       var projection = mock(SubscribedProjection.class);
       var factId = randomUUID();
-      when(projection.initialPosition()).thenReturn(InitialPosition.fromExclusive(factId));
+      when(projection.initialPosition()).thenReturn(InitialPosition.from(factId));
 
       var request = subscribeRequest(projection);
 
@@ -164,7 +164,7 @@ class FactusImplTest {
     void catchupCanStartAfterFact() {
       var projection = mock(Projection.class);
       var factId = randomUUID();
-      when(projection.initialPosition()).thenReturn(InitialPosition.fromExclusive(factId));
+      when(projection.initialPosition()).thenReturn(InitialPosition.from(factId));
 
       var request = catchupRequest(projection, null);
 

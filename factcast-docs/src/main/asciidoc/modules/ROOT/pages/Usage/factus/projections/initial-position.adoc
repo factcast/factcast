@@ -13,7 +13,7 @@ The factories are available on `org.factcast.factus.projection.InitialPosition`:
 |Factory |Behavior when no saved fact UUID exists
 |`InitialPosition.fromScratch()` |Processes all matching facts from the beginning. This is the default.
 |`InitialPosition.fromNow()` |Skips history up to the server's approximate current stream horizon and consumes matching facts after it.
-|`InitialPosition.fromExclusive(factId)` |Consumes matching facts after the supplied UUID. The referenced fact itself is excluded. If the UUID does not exist in the event store, consumption starts from scratch.
+|`InitialPosition.from(factIdExclusive)` |Consumes matching facts after the supplied UUID. The referenced fact itself is excluded. If the UUID does not exist in the event store, consumption starts from scratch.
 |===
 
 A saved fact stream position takes precedence over this setting.
@@ -54,7 +54,7 @@ factus.update(projection);
 
 With `fromNow()`, the starting point is chosen when consumption begins, rather than when the projection object is constructed.
 Historical events before that point are intentionally skipped.
-Use `fromScratch()` when the model requires its complete event history, or `fromExclusive(factId)` when it should start after a known fact.
+Use `fromScratch()` when the model requires its complete event history, or `from(factIdExclusive)` when it should start after a known fact.
 
 == Projections That Retain a Fact Stream Position
 
@@ -69,5 +69,5 @@ Whether this also works across deployments depends on how the position is stored
 
 Implementing `FactStreamPositionAware` alone does not make the position persistent across restarts.
 
-Automatic recovery of an existing subscription after a temporary connection failure can resume from its recorded position.
+Automatic recovery of an existing subscription after a temporary connection failure will resume from its recorded position.
 See xref:ROOT:Setup/gRPC Client/grpc-resilience.adoc#ephemeral-subscriptions[gRPC resilience] for the conditions and limits of that recovery.
