@@ -127,7 +127,7 @@
     <micronaut.version>4.7.5</micronaut.version>
     <kotlin.version>2.4.21</kotlin.version>
     <kotlin.compiler.jvmTarget>11</kotlin.compiler.jvmTarget>
-    <mockk.version>1.14.12</mockk.version>
+    <mockk.version>1.14.13</mockk.version>
     <graaljs.version>25.6.5.1</graaljs.version>
     <redisson.version>4.8.0</redisson.version>
     <aws-sdk.version>2.59.15</aws-sdk.version>
