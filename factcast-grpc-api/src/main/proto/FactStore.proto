@@ -237,8 +237,8 @@ service RemoteFactStore {
   // 1.7 we added support for event explorer until filter
   rpc firstSerialAfter(MSG_Date) returns (MSG_Serial) {}
 
-  // 1.8 add shred key lookups
-  
+  // 1.9 add shred key lookups
+
   // Looks up the key without creating one.
   rpc findKeyFor (MSG_CryptoKeyRequest) returns (MSG_OptionalCryptoKey) {}
   // Concurrent calls for the same subject, algorithm and size return the same stored key.
