@@ -39,7 +39,7 @@ import org.factcast.store.internal.catchup.PgCatchupFactory;
 import org.factcast.store.internal.check.IndexCheck;
 import org.factcast.store.internal.filter.blacklist.*;
 import org.factcast.store.internal.horizon.*;
-import org.factcast.store.internal.jdbc.PgBatchInsertRewriteVerifier;
+import org.factcast.store.internal.jdbc.PgBatchInsertRewriteConfigurer;
 import org.factcast.store.internal.listen.*;
 import org.factcast.store.internal.lock.*;
 import org.factcast.store.internal.logsuppression.*;
@@ -80,7 +80,8 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @Import({
   SchemaRegistryConfiguration.class,
   PGTailIndexingConfiguration.class,
-  PgFactStoreInternalConfiguration.OffloadConfiguration.class
+  PgFactStoreInternalConfiguration.OffloadConfiguration.class,
+  PgFactStoreInternalConfiguration.BlacklistProviderConfiguration.class
 })
 public class PgFactStoreInternalConfiguration {
 
@@ -120,9 +121,8 @@ public class PgFactStoreInternalConfiguration {
 
   @Bean
   @IsReadAndWriteEnv
-  @SuppressWarnings("java:S2440") // it's a configuration class, damnit
-  public PgBatchInsertRewriteVerifier pgBatchInsertRewriteVerifier(DataSource dataSource) {
-    return new PgBatchInsertRewriteVerifier(dataSource);
+  public static PgBatchInsertRewriteConfigurer pgBatchInsertRewriteConfigurer() {
+    return new PgBatchInsertRewriteConfigurer();
   }
 
   @Bean
@@ -232,20 +232,15 @@ public class PgFactStoreInternalConfiguration {
   @IsReadAndWriteEnv
   @DependsOnDatabaseInitialization
   public FactStreamHorizonProvider factStreamHorizonProvider(
-      DataSource dataSource,
-      JdbcTemplate jdbcTemplate,
-      FactTableWriteLock factTableWriteLock,
-      PgMetrics metrics,
-      PlatformTransactionManager transactionManager) {
-    return new PgFactStreamHorizonProvider(
-        dataSource, jdbcTemplate, factTableWriteLock, metrics, transactionManager);
+      DataSource dataSource, JdbcTemplate jdbcTemplate) {
+    return new PgFactStreamHorizonProvider(dataSource);
   }
 
   @Bean
   @IsReadOnlyEnv
   @DependsOnDatabaseInitialization
   public FactStreamHorizonProvider readOnlyFactStreamHorizonProvider(DataSource dataSource) {
-    return new ReadOnlyPgFactStreamHorizonProvider(dataSource);
+    return new PgFactStreamHorizonProvider(dataSource);
   }
 
   @Bean
@@ -294,29 +289,6 @@ public class PgFactStoreInternalConfiguration {
   @Bean
   public Blacklist blacklist() {
     return new Blacklist();
-  }
-
-  @Bean
-  // should better be factcast.store.blacklist.type, but will be removed soon anyway.
-  @ConditionalOnProperty(value = "factcast.blacklist.type", matchIfMissing = true)
-  public BlacklistDataProvider blacklistProvider(
-      ResourceLoader resourceLoader,
-      Blacklist blacklist,
-      EventBus eventBus,
-      JdbcTemplate jdbc,
-      BlacklistConfigurationProperties blacklistConfiguration) {
-    switch (blacklistConfiguration.getType()) {
-      case POSTGRES:
-        return new PgBlacklistDataProvider(eventBus, jdbc, blacklist);
-      case RESOURCE:
-        return new ResourceBasedBlacklistDataProvider(
-            resourceLoader, blacklistConfiguration, blacklist);
-      default:
-        log.warn(
-            "No Provider found for blacklist type {}. Using default postgres provider.",
-            blacklistConfiguration.getType());
-        return new PgBlacklistDataProvider(eventBus, jdbc, blacklist);
-    }
   }
 
   @Bean
@@ -372,9 +344,8 @@ public class PgFactStoreInternalConfiguration {
       EventBus bus,
       JdbcTemplate jdbcTemplate,
       StoreConfigurationProperties props,
-      PgMetrics metrics,
-      FactStreamHorizonProvider horizonProvider) {
-    return new NudgeNotificationHandler(bus, jdbcTemplate, props, metrics, horizonProvider);
+      PgMetrics metrics) {
+    return new NudgeNotificationHandler(bus, jdbcTemplate, props, metrics);
   }
 
   @Bean
@@ -413,6 +384,38 @@ public class PgFactStoreInternalConfiguration {
               + StoreConfigurationProperties.PROPERTIES_PREFIX
               + ".offload.enabled=true");
       return new OffloadDataSource(offload.initializeDataSourceBuilder().build());
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class BlacklistProviderConfiguration {
+
+    @Bean
+    // should better be factcast.store.blacklist.type, but will be removed soon anyway.
+    @ConditionalOnProperty(value = "factcast.blacklist.type", matchIfMissing = true)
+    @ConditionalOnProperty(
+        prefix = StoreConfigurationProperties.PROPERTIES_PREFIX,
+        name = "internal-exclusion-enabled",
+        havingValue = "false",
+        matchIfMissing = true)
+    BlacklistDataProvider blacklistProvider(
+        ResourceLoader resourceLoader,
+        Blacklist blacklist,
+        EventBus eventBus,
+        JdbcTemplate jdbc,
+        BlacklistConfigurationProperties blacklistConfiguration) {
+      switch (blacklistConfiguration.getType()) {
+        case POSTGRES:
+          return new PgBlacklistDataProvider(eventBus, jdbc, blacklist);
+        case RESOURCE:
+          return new ResourceBasedBlacklistDataProvider(
+              resourceLoader, blacklistConfiguration, blacklist);
+        default:
+          log.warn(
+              "No Provider found for blacklist type {}. Using default postgres provider.",
+              blacklistConfiguration.getType());
+          return new PgBlacklistDataProvider(eventBus, jdbc, blacklist);
+      }
     }
   }
 

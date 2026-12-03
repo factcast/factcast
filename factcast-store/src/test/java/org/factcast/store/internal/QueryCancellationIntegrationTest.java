@@ -145,9 +145,9 @@ class QueryCancellationIntegrationTest {
 
             @Override
             protected PgQueryBuilder createPgQueryBuilder(List<FactSpec> specs) {
-              return new PgQueryBuilder(specs) {
-                public String createBoundedSQL() {
-                  var sql = super.createBoundedSQL();
+              return new PgQueryBuilder(specs, false) {
+                public String createSQL() {
+                  var sql = super.createSQL();
 
                   // slow down the query
                   int insertionPoint = sql.indexOf("WHERE");

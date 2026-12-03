@@ -16,6 +16,7 @@
 package org.factcast.client.grpc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,9 +26,11 @@ import static org.mockito.Mockito.*;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import lombok.NonNull;
 import lombok.SneakyThrows;
@@ -40,6 +43,7 @@ import org.factcast.core.store.RetryableException;
 import org.factcast.core.subscription.FactStreamInfo;
 import org.factcast.core.subscription.Subscription;
 import org.factcast.core.subscription.SubscriptionClosedException;
+import org.factcast.core.subscription.SubscriptionImpl;
 import org.factcast.core.subscription.SubscriptionRequestTO;
 import org.factcast.core.subscription.observer.FactObserver;
 import org.junit.jupiter.api.BeforeEach;
@@ -248,16 +252,77 @@ class ResilientGrpcSubscriptionTest {
   }
 
   @Test
-  void testFail() {
+  void testFail() throws Exception {
     IOException ex = new IOException();
 
-    // see issue4904
-    assertThatThrownBy(
-            () -> {
-              uut.fail(ex);
-            })
-        .isInstanceOf(RuntimeException.class);
+    assertThatNoException().isThrownBy(() -> uut.fail(ex));
+
+    assertThat(uut.isSubscriptionClosed()).isTrue();
+    verify(subscription).close();
     verify(obs).onError(ex);
+    assertThatThrownBy(uut::awaitCatchup).isSameAs(ex);
+    assertThatThrownBy(() -> uut.awaitCatchup(1L)).isSameAs(ex);
+    assertThatThrownBy(uut::awaitComplete).isSameAs(ex);
+    assertThatThrownBy(() -> uut.awaitComplete(1L)).isSameAs(ex);
+  }
+
+  @Test
+  void initialConnectionFailureStillThrows() {
+    RuntimeException ex = new IllegalStateException("Cannot initialize connection");
+    doThrow(ex).when(store).initializeIfNecessary();
+
+    assertThatThrownBy(() -> new ResilientGrpcSubscription(store, req, obs, config)).isSameAs(ex);
+    verify(obs).onError(ex);
+  }
+
+  @Test
+  void initialSubscribeFailureNotifiesObserverOnlyOnce() {
+    RuntimeException ex = new IllegalStateException("Cannot subscribe");
+    when(store.internalSubscribe(any(), any())).thenThrow(ex);
+
+    assertThatThrownBy(() -> new ResilientGrpcSubscription(store, req, obs, config)).isSameAs(ex);
+    verify(obs).onError(ex);
+  }
+
+  @Test
+  void reconnectFailureDoesNotThrow() throws Exception {
+    RuntimeException ex = new IllegalStateException("Cannot reinitialize connection");
+    doThrow(ex).when(store).initializeIfNecessary();
+
+    assertThatNoException().isThrownBy(uut::reConnect);
+
+    assertThat(uut.isSubscriptionClosed()).isTrue();
+    verify(subscription).close();
+    verify(obs).onError(ex);
+    assertThatThrownBy(uut::awaitComplete).isSameAs(ex);
+  }
+
+  @Test
+  void streamFailureDoesNotEscapeGrpcCallback() {
+    AtomicReference<SubscriptionImpl> plainSubscription = new AtomicReference<>();
+    when(store.internalSubscribe(any(), any()))
+        .thenAnswer(
+            invocation -> {
+              SubscriptionImpl plain = SubscriptionImpl.on(invocation.getArgument(1));
+              plainSubscription.set(plain);
+              return plain;
+            });
+    uut = new ResilientGrpcSubscription(store, req, obs, config);
+    SubscriptionImpl plain = plainSubscription.get();
+    ClientStreamObserver stream = new ClientStreamObserver(plain, 0);
+    StatusRuntimeException ex = Status.PERMISSION_DENIED.asRuntimeException();
+
+    try {
+      assertThatNoException().isThrownBy(() -> stream.onError(ex));
+
+      verify(obs).onError(ex);
+      assertThat(uut.isSubscriptionClosed()).isTrue();
+      assertThat(plain.isSubscriptionClosed()).isTrue();
+      assertThat(stream.clientBoundExecutor().isShutdown()).isTrue();
+      assertThatThrownBy(uut::awaitComplete).isSameAs(ex);
+    } finally {
+      plain.close();
+    }
   }
 
   @Test
@@ -268,6 +333,110 @@ class ResilientGrpcSubscriptionTest {
   @SneakyThrows
   private void sleep(int i) {
     Thread.sleep(i);
+  }
+
+  @Test
+  void ignoresEphemeralFastForwardForOrdinarySubscriptions() {
+    config.setInterval(Duration.ZERO);
+    config.setEnabled(true);
+    var dfo = uut.new DelegatingFactObserver();
+    dfo.onFastForward(TestFactStreamPosition.random());
+    clearInvocations(store);
+
+    dfo.onError(new RetryableException(new RuntimeException()));
+
+    var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+    verify(store).internalSubscribe(captor.capture(), any());
+    assertThat(captor.getValue().ephemeral()).isFalse();
+    assertThat(captor.getValue().startingAfter()).isEmpty();
+  }
+
+  @Nested
+  class ResumableEphemeralSubscription {
+
+    DelegatingFactObserver dfo;
+
+    @BeforeEach
+    void setup() {
+      config.setInterval(Duration.ZERO);
+      config.setEnabled(true);
+      var request = new SubscriptionRequestTO();
+      request.ephemeral(true);
+      uut = new ResilientGrpcSubscription(store, request, obs, config);
+      dfo = uut.new DelegatingFactObserver();
+    }
+
+    @Test
+    void reconnectsFromFastForwardedPosition() {
+      var first = TestFactStreamPosition.random();
+      dfo.onFastForward(first);
+
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isFalse();
+      assertThat(reconnectRequest.startingAfter()).contains(first.factId());
+    }
+
+    @Test
+    void reconnectsFromConsumedFact() {
+      var fact = Fact.builder().ns("ns").type("type").serial(42L).buildWithoutPayload();
+      dfo.onNext(fact);
+
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isFalse();
+      assertThat(reconnectRequest.startingAfter()).contains(fact.id());
+    }
+
+    @Test
+    void staysEphemeralWhenForwardedPositionIsEmpty() {
+      assertThat(reconnectRequest().ephemeral()).isTrue();
+      dfo.onFastForward(FactStreamPosition.of(null, 0L));
+
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isTrue();
+      assertThat(reconnectRequest.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void failedCallbackPreservesPreviousPosition() {
+      var accepted = TestFactStreamPosition.random();
+      dfo.onFastForward(accepted);
+      var rejected = TestFactStreamPosition.random();
+      var failure = new RuntimeException("go away");
+      doThrow(failure).when(obs).onFastForward(rejected);
+
+      assertThatThrownBy(() -> dfo.onFastForward(rejected)).isSameAs(failure);
+
+      assertThat(reconnectRequest().startingAfter()).contains(accepted.factId());
+    }
+
+    @Test
+    void explicitStartingUuidOverridesEphemeralOnInitialConnect() {
+      var original = new SubscriptionRequestTO();
+      var id = java.util.UUID.randomUUID();
+      original.ephemeral(true);
+      original.startingAfter(id);
+      clearInvocations(store);
+
+      uut = new ResilientGrpcSubscription(store, original, obs, config);
+
+      var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+      verify(store).internalSubscribe(captor.capture(), any());
+      assertThat(captor.getValue().ephemeral()).isFalse();
+      assertThat(captor.getValue().startingAfter()).contains(id);
+    }
+
+    private SubscriptionRequestTO reconnectRequest() {
+      // Exclude the initial connection and previous reconnects to verify exactly one new call.
+      clearInvocations(store);
+      // trigger reconnection by firing onError
+      dfo.onError(new RetryableException(new RuntimeException()));
+      var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+      verify(store).internalSubscribe(captor.capture(), any());
+      return captor.getValue();
+    }
   }
 
   @Nested
@@ -328,14 +497,12 @@ class ResilientGrpcSubscriptionTest {
     @SneakyThrows
     @Test
     void onErrorFailing() {
-
-      try {
-        dfo.onError(new IOException());
-      } catch (Exception ignore) {
-        // ignore
-      }
+      IOException ex = new IOException();
+      dfo.onError(ex);
 
       verify(subscription).close();
+      verify(obs).onError(ex);
+      assertThat(uut.isSubscriptionClosed()).isTrue();
       assertThat(uut.resilience().numberOfAttemptsInWindow()).isEqualTo(1);
     }
 
@@ -343,11 +510,7 @@ class ResilientGrpcSubscriptionTest {
     void remembersOnErrorCause() {
       IOException exception = new IOException();
 
-      try {
-        dfo.onError(exception);
-      } catch (Exception ignore) {
-        // ignore
-      }
+      dfo.onError(exception);
 
       assertThat(uut.onErrorCause().get()).isSameAs(exception);
     }
@@ -355,11 +518,7 @@ class ResilientGrpcSubscriptionTest {
     @SneakyThrows
     @Test
     void successfulReConnectWipesSavedOnErrorCause() {
-      try {
-        dfo.onError(new RetryableException(new IOException()));
-      } catch (Exception ignore) {
-        // ignore
-      }
+      dfo.onError(new RetryableException(new IOException()));
 
       verify(uut).reConnect();
       verify(uut).doConnect();
@@ -371,13 +530,22 @@ class ResilientGrpcSubscriptionTest {
       Consumer<Subscription> consumer = mock(Consumer.class);
       Throwable t = new RuntimeException();
 
-      try {
-        dfo.onError(t);
-      } catch (Exception ignore) {
-        // ignore
-      }
+      dfo.onError(t);
 
       assertThatThrownBy(() -> uut.delegate(consumer)).isSameAs(t);
+    }
+
+    @Test
+    void exhaustedRetriesNotifyObserverWithoutThrowing() {
+      config.setAttempts(1);
+      RetryableException ex = new RetryableException(new IOException());
+
+      assertThatNoException().isThrownBy(() -> dfo.onError(ex));
+
+      verify(obs).onError(ex);
+      verify(uut, never()).reConnect();
+      assertThat(uut.isSubscriptionClosed()).isTrue();
+      assertThatThrownBy(uut::awaitCatchup).isSameAs(ex);
     }
 
     @SneakyThrows

@@ -21,16 +21,18 @@ import static org.mockito.Mockito.*;
 import java.sql.PreparedStatement;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 import lombok.NonNull;
 import lombok.SneakyThrows;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import org.assertj.core.util.Lists;
 import org.factcast.core.spec.FactSpec;
-import org.factcast.core.subscription.FactStreamHorizon;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -43,50 +45,95 @@ class PgQueryBuilderTest {
     @Mock private @NonNull AtomicLong serial;
 
     @SneakyThrows
+    @ParameterizedTest
+    @MethodSource("headerCriteria")
+    void bindsOneContainmentParameterForHeaderCriteria(FactSpec spec, String expectedJson) {
+      var underTest = new PgQueryBuilder(List.of(spec), false);
+      var ps = mock(PreparedStatement.class);
+
+      var expectedPredicate = expectedJson == null ? "(true)" : "(true AND header @> ?::jsonb)";
+      assertThat(normalized(underTest.createSQL()))
+          .contains("WHERE (" + expectedPredicate + ") AND ser > ?");
+      underTest.createStatementSetter(new AtomicLong(42)).setValues(ps);
+
+      int index = 0;
+      if (expectedJson != null) {
+        verify(ps).setString(++index, expectedJson);
+      }
+      verify(ps).setLong(++index, 42L);
+      verifyNoMoreInteractions(ps);
+    }
+
+    static Stream<Arguments> headerCriteria() {
+      return Stream.of(
+          Arguments.of(FactSpec.ns("ns"), "{\"ns\":\"ns\"}"),
+          Arguments.of(FactSpec.ns("ns").type("*"), "{\"ns\":\"ns\"}"),
+          Arguments.of(FactSpec.ns("*").type("type"), "{\"type\":\"type\"}"),
+          Arguments.of(FactSpec.ns("*"), null),
+          Arguments.of(FactSpec.ns("*").type("*"), null),
+          Arguments.of(FactSpec.ns("*").version(7), null),
+          Arguments.of(
+              FactSpec.ns("ns").type("type").version(7).aggId(new UUID(0, 1), new UUID(0, 2)),
+              "{\"ns\":\"ns\",\"type\":\"type\",\"aggIds\":[\"00000000-0000-0000-0000-000000000001\",\"00000000-0000-0000-0000-000000000002\"]}"),
+          Arguments.of(
+              FactSpec.ns("*").aggId(new UUID(0, 1)),
+              "{\"aggIds\":[\"00000000-0000-0000-0000-000000000001\"]}"),
+          Arguments.of(
+              FactSpec.ns("ns\"quoted").type("type\\slash"),
+              "{\"ns\":\"ns\\\"quoted\",\"type\":\"type\\\\slash\"}"));
+    }
+
+    @SneakyThrows
     @Test
     void happyPath() {
       when(serial.get()).thenReturn(120L);
-      var spec1 = FactSpec.ns("ns1").type("t1").meta("foo", "bar").aggId(new UUID(0, 1));
+      var spec1 =
+          FactSpec.ns("ns1")
+              .type("t1")
+              .meta("foo", "bar")
+              .aggIdProperty("myId", new UUID(0, 1))
+              .version(1);
       var spec2 =
           FactSpec.ns("ns2").type("t2").meta("foo", "bar").metaExists("e").metaDoesNotExist("!e");
       var spec3 = FactSpec.ns("ns3");
       var spec4 = FactSpec.ns("ns4").aggId(new UUID(0, 1), new UUID(0, 2));
       var spec5 = FactSpec.ns("*").type("t3");
       var specs = Lists.newArrayList(spec1, spec2, spec3, spec4, spec5);
-      var underTest = new PgQueryBuilder(specs);
-      var setter = underTest.createUnboundedStatementSetter(serial);
+      var underTest = new PgQueryBuilder(specs, false);
+      var setter = underTest.createStatementSetter(serial);
       var ps = mock(PreparedStatement.class);
 
       setter.setValues(ps);
 
       int index = 0;
       // first spec
-      verify(ps).setString(++index, "{\"ns\": \"ns1\"}");
-      verify(ps).setString(++index, "{\"type\": \"t1\"}");
-      verify(ps).setString(++index, "{\"aggIds\": [\"00000000-0000-0000-0000-000000000001\"]}");
+      verify(ps)
+          .setString(
+              ++index,
+              "{\"ns\":\"ns1\",\"type\":\"t1\",\"aggIds\":[\"00000000-0000-0000-0000-000000000001\"]}");
+      verify(ps).setInt(++index, 1);
+      verify(ps).setObject(++index, new UUID(0, 1));
       verify(ps).setString(++index, "{\"meta\":{\"foo\":\"bar\"}}");
       verify(ps).setString(++index, "{\"meta\":{\"foo\":[\"bar\"]}}");
 
       // 2nd spec
-      verify(ps).setString(++index, "{\"ns\": \"ns2\"}");
-      verify(ps).setString(++index, "{\"type\": \"t2\"}");
+      verify(ps).setString(++index, "{\"ns\":\"ns2\",\"type\":\"t2\"}");
       verify(ps).setString(++index, "{\"meta\":{\"foo\":\"bar\"}}");
       verify(ps).setString(++index, "{\"meta\":{\"foo\":[\"bar\"]}}");
       verify(ps).setString(++index, "$.\"meta\".\"e\"");
       verify(ps).setString(++index, "$.\"meta\".\"!e\""); // NOT is added in WHERE clause
       // before
       // 3rd spec
-      verify(ps).setString(++index, "{\"ns\": \"ns3\"}");
+      verify(ps).setString(++index, "{\"ns\":\"ns3\"}");
 
       // 4th spec
-      verify(ps).setString(++index, "{\"ns\": \"ns4\"}");
       verify(ps)
           .setString(
               ++index,
-              "{\"aggIds\": [\"00000000-0000-0000-0000-000000000001\",\"00000000-0000-0000-0000-000000000002\"]}");
+              "{\"ns\":\"ns4\",\"aggIds\":[\"00000000-0000-0000-0000-000000000001\",\"00000000-0000-0000-0000-000000000002\"]}");
 
       // 5th spec - wildcard ns
-      verify(ps).setString(++index, "{\"type\": \"t3\"}");
+      verify(ps).setString(++index, "{\"type\":\"t3\"}");
 
       // ser>?
       verify(ps).setLong(++index, serial.get());
@@ -107,29 +154,6 @@ class PgQueryBuilderTest {
             .isEqualTo(reference.getArgument(1, Object.class));
       }
     }
-
-    @SneakyThrows
-    @Test
-    void boundedSetterAppendsImmutableHorizonSerial() {
-      when(serial.get()).thenReturn(12L);
-      var underTest = new PgQueryBuilder(Lists.newArrayList(FactSpec.ns("*")));
-      var ps = mock(PreparedStatement.class);
-
-      FactStreamHorizon horizon = new FactStreamHorizon(null, 42L, 7L);
-      underTest.createBoundedStatementSetter(serial, horizon).setValues(ps);
-
-      verify(ps).setLong(1, 12L);
-      verify(ps).setLong(2, 42L);
-      verifyNoMoreInteractions(ps);
-
-      var stateStatement = mock(PreparedStatement.class);
-      underTest.createStateStatementSetter(12L, Optional.of(horizon)).setValues(stateStatement);
-      verify(stateStatement).setLong(1, 12L);
-      verify(stateStatement).setLong(2, 42L);
-      verify(stateStatement).setLong(3, 12L);
-      verify(stateStatement).setLong(4, 42L);
-      verifyNoMoreInteractions(stateStatement);
-    }
   }
 
   @Nested
@@ -137,44 +161,53 @@ class PgQueryBuilderTest {
 
     @SneakyThrows
     @Test
-    void boundedQueryIncludesInclusiveHorizonSerial() {
-      var underTest = new PgQueryBuilder(Lists.newArrayList(FactSpec.ns("*")));
+    void combinesHeaderCriteriaForEachSpec() {
+      var underTest =
+          new PgQueryBuilder(
+              List.of(FactSpec.ns("x").type("y"), FactSpec.ns("a").type("b")), false);
+      var ps = mock(PreparedStatement.class);
 
-      assertThat(normalized(underTest.createBoundedSQL()))
-          .isEqualTo(
-              normalized(
-                  "SELECT "
-                      + org.factcast.store.internal.PgConstants.PROJECTION_FACT
-                      + " FROM fact WHERE ((true)) AND ser>? AND ser<=? ORDER BY ser ASC"));
+      assertThat(normalized(underTest.createSQL()))
+          .contains("WHERE ((true AND header @> ?::jsonb) OR (true AND header @> ?::jsonb))");
+      underTest.createStatementSetter(new AtomicLong(42)).setValues(ps);
+
+      verify(ps).setString(1, "{\"ns\":\"x\",\"type\":\"y\"}");
+      verify(ps).setString(2, "{\"ns\":\"a\",\"type\":\"b\"}");
+      verify(ps).setLong(3, 42L);
+      verifyNoMoreInteractions(ps);
     }
 
     @SneakyThrows
-    @Test
-    void happyPath() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void happyPath(boolean internalExclusionEnabled) {
       var spec1 = FactSpec.ns("ns1").type("t1").meta("foo", "bar").aggId(new UUID(0, 1));
       var spec2 = FactSpec.ns("ns2").type("t2").meta("foo", "bar");
       var specs = Lists.newArrayList(spec1, spec2);
-      var underTest = new PgQueryBuilder(specs);
-      var sql = normalized(underTest.createUnboundedSQL());
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
+      var sql = normalized(underTest.createSQL());
 
       var expected =
-          """
+          String.format(
+              """
 SELECT ser, header, payload,
   header->>'id' AS id, header->>'aggIds' AS aggIds,
   header->>'ns' AS ns, header->>'type' AS type,
   header->>'version' AS version
   FROM fact
   WHERE (
-  (true AND header @> ?::jsonb AND header @> ?::jsonb AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) OR
-  (true AND header @> ?::jsonb AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)))
-  AND ser>?
+  (true AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) OR
+  (true AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)))
+  AND ser>?%s
   ORDER BY ser ASC
-""";
+""",
+              addExclusionStatement(internalExclusionEnabled));
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
 
-    @Test
-    void withAggIdProperties() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void withAggIdProperties(boolean internalExclusionEnabled) {
       UUID id1 = new UUID(0, 1);
       var spec1 =
           FactSpec.ns("ns1")
@@ -184,11 +217,12 @@ SELECT ser, header, payload,
               .aggIdProperty("myId", id1)
               .version(1);
       var specs = Lists.newArrayList(spec1);
-      var underTest = new PgQueryBuilder(specs);
-      var sql = underTest.createUnboundedSQL();
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
+      var sql = underTest.createSQL();
 
       var expected =
-          """
+          String.format(
+              """
 SELECT ser, header, payload,
   header->>'id' AS id,
   header->>'aggIds' AS aggIds,
@@ -199,20 +233,20 @@ FROM fact
 WHERE (
     (true
     AND header @> ?::jsonb
-    AND header @> ?::jsonb
-    AND header @> ?::jsonb
     AND ((header ->> 'version')::int != ? OR (true AND ((payload ->> 'myId')::UUID = ?)))
     AND (header @> ?::jsonb OR header @> ?::jsonb)
     )
   )
-  AND ser>? ORDER BY ser ASC
-""";
+  AND ser>?%s ORDER BY ser ASC
+""",
+              addExclusionStatement(internalExclusionEnabled));
 
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
 
-    @Test
-    void withAggIdMultiplePropertiesWithoutVersionInformation() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void withAggIdMultiplePropertiesWithoutVersionInformation(boolean internalExclusionEnabled) {
       UUID id1 = new UUID(0, 1);
       UUID id2 = new UUID(0, 2);
       var spec1 =
@@ -223,12 +257,13 @@ WHERE (
               .aggIdProperty("myId", id1)
               .aggIdProperty("schnick.schnack.schnuck.orgId", id2);
       var specs = Lists.newArrayList(spec1);
-      var underTest = new PgQueryBuilder(specs);
-      var sql = underTest.createUnboundedSQL();
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
+      var sql = underTest.createSQL();
 
       // note that filtering cannot be done in the database, as the version is not defined.
       var expected =
-          """
+          String.format(
+              """
 SELECT
   ser,
   header,
@@ -245,24 +280,24 @@ WHERE
     (
       true
       AND header @> ? :: jsonb
-      AND header @> ? :: jsonb
-      AND header @> ? :: jsonb
       AND (
         header @> ? :: jsonb
         OR header @> ? :: jsonb
       )
     )
   )
-  AND ser > ?
+  AND ser>?%s
 ORDER BY
   ser ASC
 
-            """;
+            """,
+              addExclusionStatement(internalExclusionEnabled));
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
 
-    @Test
-    void withAggIdMultipleProperties() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void withAggIdMultipleProperties(boolean internalExclusionEnabled) {
       UUID id1 = new UUID(0, 1);
       UUID id2 = new UUID(0, 2);
       var spec1 =
@@ -274,11 +309,12 @@ ORDER BY
               .aggIdProperty("myId", id1)
               .aggIdProperty("schnick.schnack.schnuck.orgId", id2);
       var specs = Lists.newArrayList(spec1);
-      var underTest = new PgQueryBuilder(specs);
-      var sql = underTest.createUnboundedSQL();
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
+      var sql = underTest.createSQL();
 
       var expected =
-          """
+          String.format(
+              """
 SELECT
   ser,
   header,
@@ -294,8 +330,6 @@ WHERE
   (
     (
       true
-      AND header @> ? :: jsonb
-      AND header @> ? :: jsonb
       AND header @> ? :: jsonb
       AND (
         (header ->> 'version'):: int != ?
@@ -317,15 +351,17 @@ WHERE
       )
     )
   )
-  AND ser > ?
+  AND ser>?%s
 ORDER BY
   ser ASC
-                    """;
+                    """,
+              addExclusionStatement(internalExclusionEnabled));
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
 
-    @Test
-    void happyPathWithMetaExists() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void happyPathWithMetaExists(boolean internalExclusionEnabled) {
       var spec1 =
           FactSpec.ns("ns1")
               .type("t1")
@@ -335,10 +371,11 @@ ORDER BY
               .metaDoesNotExist("mustNotExist");
       var spec2 = FactSpec.ns("ns2").type("t2").meta("foo", "bar");
       var specs = Lists.newArrayList(spec1, spec2);
-      var underTest = new PgQueryBuilder(specs);
-      var sql = underTest.createUnboundedSQL();
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
+      var sql = underTest.createSQL();
       var expected =
-          """
+          String.format(
+              """
 SELECT ser, header, payload,
  header->>'id' AS id,
  header->>'aggIds' AS aggIds,
@@ -347,25 +384,28 @@ SELECT ser, header, payload,
  header->>'version' AS version
  FROM fact
  WHERE (
- (true AND header @> ?::jsonb AND header @> ?::jsonb AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb) AND jsonb_path_exists(header, ?::jsonpath) AND NOT jsonb_path_exists(header, ?::jsonpath)) OR
- (true AND header @> ?::jsonb AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) )
- AND ser>?
+ (true AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb) AND jsonb_path_exists(header, ?::jsonpath) AND NOT jsonb_path_exists(header, ?::jsonpath)) OR
+ (true AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) )
+ AND ser>?%s
  ORDER BY ser ASC
-""";
+""",
+              addExclusionStatement(internalExclusionEnabled));
 
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
 
-    @Test
-    void nsWildcardAndType() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void nsWildcardAndType(boolean internalExclusionEnabled) {
       var spec1 = FactSpec.ns("foo").type("bar");
       var spec2 = FactSpec.ns("foo").type("*");
       var spec3 = FactSpec.ns("*").type("*");
       var specs = Lists.newArrayList(spec1, spec2, spec3);
-      var underTest = new PgQueryBuilder(specs);
-      var sql = underTest.createUnboundedSQL();
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
+      var sql = underTest.createSQL();
       var expected =
-          """
+          String.format(
+              """
 SELECT ser, header, payload,
  header->>'id' AS id,
  header->>'aggIds' AS aggIds,
@@ -374,12 +414,13 @@ SELECT ser, header, payload,
  header->>'version' AS version
  FROM fact
  WHERE (
- (true AND header @> ?::jsonb AND header @> ?::jsonb) OR
+ (true AND header @> ?::jsonb) OR
  (true AND header @> ?::jsonb) OR
  (true) )
- AND ser>?
+ AND ser>?%s
  ORDER BY ser ASC
-""";
+""",
+              addExclusionStatement(internalExclusionEnabled));
 
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
@@ -387,25 +428,27 @@ SELECT ser, header, payload,
 
   @Nested
   class WhenCreatingStateSQL {
-
     @SneakyThrows
-    @Test
-    void happyPath() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void happyPath(boolean internalExclusionEnabled) {
       var spec1 = FactSpec.ns("ns1").type("t1").meta("foo", "bar").aggId(new UUID(0, 1));
       var spec2 = FactSpec.ns("ns2").type("t2").meta("foo", "bar");
       var spec3 = FactSpec.ns("ns3").type("t3").aggId(new UUID(0, 1), new UUID(0, 2));
       var specs = Lists.newArrayList(spec1, spec2, spec3);
-      var underTest = new PgQueryBuilder(specs);
+      var underTest = new PgQueryBuilder(specs, internalExclusionEnabled);
       var sql = underTest.createStateSQL(512);
       var matchingSerials =
-          """
+          String.format(
+              """
   SELECT ser FROM fact
   WHERE (
-  (true AND header @> ?::jsonb AND header @> ?::jsonb AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) OR
-  (true AND header @> ?::jsonb AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) OR
-  (true AND header @> ?::jsonb AND header @> ?::jsonb AND header @> ?::jsonb))
-  AND ser > ?
-""";
+  (true AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) OR
+  (true AND header @> ?::jsonb AND (header @> ?::jsonb OR header @> ?::jsonb)) OR
+  (true AND header @> ?::jsonb))
+  AND ser > ?%s
+""",
+              addExclusionStatement(internalExclusionEnabled));
 
       var expected =
           """
@@ -425,47 +468,32 @@ SELECT COALESCE(
     @ValueSource(longs = {0, 512, 2147483648L})
     void singleSpec(long backwardScanWindow) {
       var spec1 = FactSpec.ns("ns1").type("t1");
-      var underTest = new PgQueryBuilder(Lists.newArrayList(spec1));
+      var underTest = new PgQueryBuilder(Lists.newArrayList(spec1), false);
       var sql = underTest.createStateSQL(backwardScanWindow);
       var expected =
           """
 WITH boundary AS MATERIALIZED (SELECT MAX(ser) - %d AS cutoff FROM fact)
 SELECT COALESCE(
   (SELECT ser FROM fact
-   WHERE ((true AND header @> ?::jsonb AND header @> ?::jsonb)) AND ser > ?
+   WHERE ((true AND header @> ?::jsonb)) AND ser > ?
    AND ser > (SELECT cutoff FROM boundary) ORDER BY ser DESC LIMIT 1),
   (WITH subq AS MATERIALIZED (
      SELECT ser FROM fact
-     WHERE ((true AND header @> ?::jsonb AND header @> ?::jsonb)) AND ser > ?
+     WHERE ((true AND header @> ?::jsonb)) AND ser > ?
    ) SELECT MAX(ser) FROM subq),
   0)
 """
               .formatted(backwardScanWindow);
       assertThat(normalized(sql)).isEqualTo(normalized(expected));
     }
-
-    @SneakyThrows
-    @Test
-    void boundedStateSqlIncludesHorizon() {
-      var underTest = new PgQueryBuilder(List.of(FactSpec.ns("ns1").type("t1")));
-
-      var sql = underTest.createStateSQL(512, true);
-
-      assertThat(normalized(sql))
-          .isEqualTo(
-              normalized(
-                  "WITH boundary AS MATERIALIZED (SELECT MAX(ser) - 512 AS cutoff FROM fact) "
-                      + "SELECT COALESCE((SELECT ser FROM fact WHERE ((true AND header @> ?::jsonb "
-                      + "AND header @> ?::jsonb)) AND ser > ? AND ser <= ? "
-                      + "AND ser > (SELECT cutoff FROM boundary) ORDER BY ser DESC LIMIT 1), "
-                      + "(WITH subq AS MATERIALIZED (SELECT ser FROM fact WHERE "
-                      + "((true AND header @> ?::jsonb AND header @> ?::jsonb)) "
-                      + "AND ser > ? AND ser <= ?) SELECT MAX(ser) FROM subq), 0)"));
-    }
   }
 
   @SneakyThrows
   private String normalized(String query) {
     return CCJSqlParserUtil.parse(query).toString();
+  }
+
+  private String addExclusionStatement(boolean enabled) {
+    return enabled ? "AND exclusion_reason IS NULL " : "";
   }
 }

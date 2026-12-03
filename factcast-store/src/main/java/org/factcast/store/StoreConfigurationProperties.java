@@ -73,6 +73,12 @@ public class StoreConfigurationProperties implements InitializingBean {
   String schemaRegistryUrl;
 
   /**
+   * Load an HTTP schema registry from registry.zip during startup, falling back to individual
+   * files.
+   */
+  boolean schemaRegistryZipEnabled;
+
+  /**
    * If a schemaRegistryUrl is set, you can still decide to enable or disable validation based on
    * the definitions there. This is mostly useful for batch insertions during a bigger migration for
    * example where your facts are already validated, and you want to reduce load on the FactCast
@@ -150,7 +156,7 @@ public class StoreConfigurationProperties implements InitializingBean {
   boolean tailIndexingEnabled = true;
 
   /** defines, if tail indexes should enable the fastUpdate feature */
-  boolean tailIndexingFastUpdateEnabled;
+  boolean tailIndexingFastUpdateEnabled = true;
 
   /** parameter will only be used, if fastUpdate is enabled */
   int tailIndexingPendingListLimit = 4096;
@@ -223,6 +229,13 @@ public class StoreConfigurationProperties implements InitializingBean {
 
   @Valid LogSuppressionProperties logSuppression = new LogSuppressionProperties();
 
+  /**
+   * When true, fact queries ignore excluded facts via the migrated {@code exclusion_reason} column
+   * on the fact table instead of relying on post query filtering based on a separate blacklist
+   * table. Defaults to false.
+   */
+  boolean internalExclusionEnabled = false;
+
   public boolean isSchemaRegistryConfigured() {
     return schemaRegistryUrl != null;
   }
@@ -245,9 +258,14 @@ public class StoreConfigurationProperties implements InitializingBean {
     @Min(10)
     @Max(10000)
     int maxBatchSize = 500;
+
+    // Allow nearby publications to share a transaction; zero disables the batching wait.
+    @Min(0)
+    @Max(10)
+    long flushDelayMillis = 0;
   }
 
-  @Valid public PublishBatch publishBatch = new PublishBatch();
+  @Valid public PublishBatch publishBatched = new PublishBatch();
 
   /**
    * When catching up, if production of a full notification of facts takes longer than this (10
@@ -263,7 +281,12 @@ public class StoreConfigurationProperties implements InitializingBean {
   @Positive
   @Min(5)
   @Max(50)
-  long maxNotificationPollLatencyInMillis = 25;
+  long factNotificationPollLatencyInMillis = 25;
+
+  @Positive
+  @Min(500)
+  @Max(60000)
+  long factNotificationSafetyPollLatencyInMillis = 1000;
 
   @Getter
   @Setter

@@ -71,6 +71,24 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
   }
 
   @Test
+  void mainGinIndexUsesFastUpdatesWithBoundedPendingList() {
+    assertThat(
+            jdbcTemplate.queryForList(
+                "SELECT unnest(reloptions) FROM pg_class WHERE oid = 'idx_fact_header'::regclass",
+                String.class))
+        .contains("fastupdate=on", "gin_pending_list_limit=65536");
+  }
+
+  @Test
+  void factTableVacuumsBasedOnInsertCountRegardlessOfTableSize() {
+    assertThat(
+            jdbcTemplate.queryForList(
+                "SELECT unnest(reloptions) FROM pg_class WHERE oid = 'fact'::regclass",
+                String.class))
+        .contains("autovacuum_analyze_threshold=1000", "autovacuum_analyze_scale_factor=0");
+  }
+
+  @Test
   void batchPublishCreatesOneNotificationPerNamespaceAndType() {
     var facts =
         List.of(
@@ -270,7 +288,7 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
   }
 
   @Test
-  void getStateForMatchingFactsReturnsMaxSerial() {
+  void getStateForMatchingFactsReturnsLatestSerial() {
     Fact fact1 = Fact.builder().ns("ns1").type("t1").buildWithoutPayload();
     Fact fact2 = Fact.builder().ns("unrelated").type("t2").buildWithoutPayload();
     Fact fact3 = Fact.builder().ns("ns1").type("t1").buildWithoutPayload();
@@ -286,7 +304,8 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
 
     Optional<State> state = tokenStore.get(token);
     assertThat(state).isNotEmpty();
-    assertThat(state.get().serialOfLastMatchingFact()).isEqualTo(ser3);
+    assertThat(state.get().serialOfLastMatchingFact())
+        .isEqualTo(store.serialOf(fact4.id()).orElseThrow());
 
     // Verify doGetState with serial threshold
     PgFactStore pgFactStore = AopTestUtils.getUltimateTargetObject(fs);
@@ -368,7 +387,7 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
   @Test
   void hybridStateQueryDoesNotExecuteFallbackOnRecentHit() {
     fs.publish(List.of(Fact.builder().ns("recent").buildWithoutPayload()));
-    var builder = new PgQueryBuilder(List.of(FactSpec.ns("recent")));
+    var builder = new PgQueryBuilder(List.of(FactSpec.ns("recent")), false);
     var plan =
         jdbcTemplate.query(
             "EXPLAIN (ANALYZE, BUFFERS) " + builder.createStateSQL(512),
@@ -379,7 +398,7 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
   }
 
   @Test
-  void getStateForNonMatchingSpecsWithPopulatedFactsReturns0() {
+  void getStateForNonMatchingSpecsWithPopulatedFactsReturnsLatestSerial() {
     Fact fact1 = Fact.builder().ns("ns1").type("t1").buildWithoutPayload();
     Fact fact2 = Fact.builder().ns("ns2").type("t2").buildWithoutPayload();
     store.publish(Lists.newArrayList(fact1, fact2));
@@ -390,7 +409,8 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
 
     Optional<State> state = tokenStore.get(token);
     assertThat(state).isNotEmpty();
-    assertThat(state.get().serialOfLastMatchingFact()).isZero();
+    assertThat(state.get().serialOfLastMatchingFact())
+        .isEqualTo(store.serialOf(fact2.id()).orElseThrow());
   }
 
   @Test
@@ -411,7 +431,8 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
 
     Optional<State> state = tokenStore.get(token);
     assertThat(state).isNotEmpty();
-    assertThat(state.get().serialOfLastMatchingFact()).isEqualTo(ser2);
+    assertThat(state.get().serialOfLastMatchingFact())
+        .isEqualTo(store.serialOf(fact3.id()).orElseThrow());
   }
 
   @Test
@@ -507,18 +528,24 @@ class PgFactStoreIntegrationTest extends AbstractFactStoreTest {
 
     @Test
     void testLastSerialBeforePastDate() {
+      store.publish(
+          List.of(
+              Fact.builder().ns("foo").type("bar").buildWithoutPayload(),
+              Fact.builder().ns("foo").type("bar").buildWithoutPayload()));
+      long latestSerial = fs.latestSerial();
 
+      // Model historical date boundaries using committed facts.
       jdbcTemplate.update(
-          "INSERT INTO " + PgConstants.TABLE_DATE2SERIAL + "(factdate,firstser) VALUES (?, ?)",
-          LocalDate.now().minusWeeks(1),
-          100L);
+          "UPDATE " + PgConstants.TABLE_DATE2SERIAL + " SET factdate = ?",
+          LocalDate.now().minusWeeks(1));
 
       jdbcTemplate.update(
           "INSERT INTO " + PgConstants.TABLE_DATE2SERIAL + "(factdate,firstser) VALUES (?, ?)",
           LocalDate.now().minusDays(1),
-          200L);
+          latestSerial);
 
-      assertThat(localFactStore.lastSerialBefore(LocalDate.now().minusDays(1))).isEqualTo(200L - 1);
+      assertThat(localFactStore.lastSerialBefore(LocalDate.now().minusDays(1)))
+          .isEqualTo(latestSerial - 1);
     }
 
     @Test

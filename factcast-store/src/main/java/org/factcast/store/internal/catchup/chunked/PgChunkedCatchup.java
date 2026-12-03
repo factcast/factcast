@@ -141,11 +141,11 @@ public class PgChunkedCatchup extends AbstractPgCatchup {
   int prepareTemporaryTable(JdbcTemplate jdbc, String tempTableName) {
     createTempTable(jdbc, tempTableName);
 
-    final var b = new PgQueryBuilder(req.specs());
+    final var b = new PgQueryBuilder(req.specs(), props.isInternalExclusionEnabled());
     b.useTempTable(tempTableName);
 
     final var fromSerial = new AtomicLong(Math.max(serial.get(), fastForward));
-    final var catchupSQL = b.createBoundedSQL();
+    final var catchupSQL = b.createSQL();
     log.trace("{} catchup {} - facts starting with SER={}", req, phase, fromSerial.get());
     log.trace("{} catchup {} - preparing temp table {}", req, phase, tempTableName);
 
@@ -160,7 +160,7 @@ public class PgChunkedCatchup extends AbstractPgCatchup {
     } else {
       final var timer = metrics.timer(StoreMetrics.OP.RESULT_STREAM_START, isFromScratch);
       Timer.Sample sample = metrics.startSample();
-      matches = jdbc.update(catchupSQL, b.createBoundedStatementSetter(fromSerial, horizon));
+      matches = jdbc.update(catchupSQL, b.createStatementSetter(fromSerial));
       log.trace("{} catchup {} - Temp table has {} matching serials", req, phase, matches);
       logIfAboveThreshold(Duration.ofNanos(sample.stop(timer)));
     }

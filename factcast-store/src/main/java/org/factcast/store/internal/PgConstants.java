@@ -101,6 +101,8 @@ public class PgConstants {
 
   public static final String COLUMN_SER = "ser";
 
+  public static final String COLUMN_EXCLUSION_REASON = "exclusion_reason";
+
   public static final String COLUMN_CID = "cid";
 
   private static final String COLUMN_STATE = "state";
@@ -315,8 +317,6 @@ public class PgConstants {
           + ") FROM "
           + TABLE_FACT
           + ")";
-
-  public static final String HIGHWATER_SERIAL = "SELECT MAX(" + COLUMN_SER + ") FROM " + TABLE_FACT;
 
   public static final String LAST_SERIAL_BEFORE_DATE =
       "SELECT COALESCE(MIN(firstser),0)-1 FROM " + TABLE_DATE2SERIAL + " WHERE factDate >= ?";

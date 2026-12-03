@@ -149,6 +149,8 @@ public class ResilientGrpcSubscription extends AbstractSubscription {
   private synchronized void connect() {
     log.debug("Connecting ({})", originalRequest);
     initializeAndConnect();
+    // Initial setup runs on the caller's thread, so subscribe() must still report its failure.
+    assertSubscriptionStateNotClosed();
   }
 
   @VisibleForTesting
@@ -171,8 +173,12 @@ public class ResilientGrpcSubscription extends AbstractSubscription {
     resilience.registerAttempt();
     SubscriptionRequestTO to = SubscriptionRequestTO.from(originalRequest);
     FactStreamPosition last = lastPosition.get();
-    if (last != null) {
+    if (last != null && last.factId() != null) {
       to.startingAfter(last.factId());
+    }
+    if (to.ephemeral() && to.startingAfter().isPresent()) {
+      // the subscription tracked last position, so we resume from there
+      to.ephemeral(false);
     }
 
     if (currentSubscription.get() == null) {
@@ -200,12 +206,11 @@ public class ResilientGrpcSubscription extends AbstractSubscription {
   @VisibleForTesting
   void fail(Throwable exception) {
     log.error("Too many failures, giving up. ({})", originalRequest);
+    // Awaiting callers need the cause even when failure happens during connection setup.
+    onErrorCause.set(exception);
     close();
     currentSubscription.unblock();
     originalObserver.onError(exception);
-
-    // see issue4904
-    throw ExceptionHelper.toRuntime(exception);
   }
 
   @FunctionalInterface
@@ -237,6 +242,10 @@ public class ResilientGrpcSubscription extends AbstractSubscription {
     @Override
     public void onFastForward(@NonNull FactStreamPosition factIdToFfwdTo) {
       originalObserver.onFastForward(factIdToFfwdTo);
+      if (originalRequest.ephemeral() && factIdToFfwdTo.factId() != null) {
+        // sets the last position after initial fast-forward for ephemeral projections
+        lastPosition.set(factIdToFfwdTo);
+      }
     }
 
     @Override
