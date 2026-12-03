@@ -588,6 +588,7 @@ class PgFactStreamTest {
                   horizonProvider,
                   pipeline,
                   telemetry,
+                  props,
                   reqTo,
                   logSuppression));
       doReturn(mds).when(stream).createCatchupDataSource(any(DataSource.class), same(pipeline));
@@ -627,7 +628,7 @@ class PgFactStreamTest {
         assertThat(Thread.currentThread().isInterrupted()).isTrue();
         assertThat(stream.serial().get()).isEqualTo(11);
         verify(stream, never()).catchupPhaseTwo(any(), anyLong(), any(FactStreamHorizon.class));
-        verify(stream, never()).fastForward(any());
+        verify(stream, never()).fastForward(any(), any());
         verify(stream, never()).follow(any(), any());
         verify(telemetry, never()).onCatchup(any());
         verify(pipeline, never()).process(any(Signal.CatchupSignal.class));
@@ -804,10 +805,12 @@ class PgFactStreamTest {
                     horizonProvider,
                     pipeline,
                     telemetry,
+                    props,
                     reqTo,
                     logSuppression));
+        doNothing().when(stream).fastForward(any(), any());
         doReturn(mds).when(stream).createCatchupDataSource(any(DataSource.class), same(pipeline));
-        when(horizonProvider.advance()).thenReturn(initialHorizon);
+        when(horizonProvider.get()).thenReturn(initialHorizon);
         when(horizonProvider.readFrom(mds)).thenReturn(initialHorizon);
         PgCatchup catchup1 = mock(PgCatchup.class);
         PgCatchup catchup2 = mock(PgCatchup.class);
@@ -842,7 +845,7 @@ class PgFactStreamTest {
         InOrder order = inOrder(catchup2, stream);
         order.verify(catchup2).fastForward(11);
         order.verify(catchup2).run();
-        order.verify(stream).fastForward(any());
+        order.verify(stream).fastForward(same(initialHorizon), any());
       }
 
       @SneakyThrows
