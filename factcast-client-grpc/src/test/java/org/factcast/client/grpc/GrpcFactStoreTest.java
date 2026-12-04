@@ -23,6 +23,7 @@ import static org.mockito.Mockito.*;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.google.protobuf.ByteString;
 import io.grpc.*;
 import java.io.IOException;
 import java.time.Duration;
@@ -100,6 +101,52 @@ class GrpcFactStoreTest {
     when(grpcStubs.nonBlocking()).thenReturn(nonBlockingStub);
     when(uncompressedBlockingStub.handshake(any()))
         .thenReturn(conv.toProto(ServerConfig.of(PROTOCOL_VERSION, new HashMap<>())));
+  }
+
+  @Nested
+  class CryptoKeys {
+    final UUID subjectId = UUID.randomUUID();
+    final MSG_CryptoKeyRequest request =
+        MSG_CryptoKeyRequest.newBuilder()
+            .setSubjectId(conv.toProto(subjectId))
+            .setAlgorithm("AES")
+            .setKeySizeBits(128)
+            .build();
+    final byte[] bytes = new byte[16];
+    final MSG_CryptoKey key = MSG_CryptoKey.newBuilder().setKey(ByteString.copyFrom(bytes)).build();
+
+    @Test
+    void lookupPreservesPresenceAndNeverCreates() {
+      when(blockingStub.findKeyFor(request))
+          .thenReturn(
+              MSG_OptionalCryptoKey.getDefaultInstance(),
+              MSG_OptionalCryptoKey.newBuilder().setKey(key).build());
+      assertThat(uut.findKeyFor(subjectId, "AES", 128)).isEmpty();
+      assertArrayEquals(bytes, uut.findKeyFor(subjectId, "AES", 128).orElseThrow());
+      verify(blockingStub, never()).getOrCreateKeyFor(any());
+    }
+
+    @Test
+    void creationUsesOneGetOrCreateRpc() {
+      when(blockingStub.getOrCreateKeyFor(request)).thenReturn(key);
+      assertArrayEquals(bytes, uut.getOrCreateKeyFor(subjectId, "AES", 128));
+      verify(blockingStub).getOrCreateKeyFor(request);
+      verifyNoMoreInteractions(blockingStub);
+    }
+
+    @Test
+    void unavailableServiceIsNotAMissingKey() {
+      var failure = Status.UNIMPLEMENTED.asRuntimeException();
+      when(blockingStub.findKeyFor(request)).thenThrow(failure);
+      assertThatThrownBy(() -> uut.findKeyFor(subjectId, "AES", 128)).isSameAs(failure);
+    }
+
+    @Test
+    void refusesEmptyKeyMaterial() {
+      when(blockingStub.getOrCreateKeyFor(request)).thenReturn(MSG_CryptoKey.getDefaultInstance());
+      assertThatThrownBy(() -> uut.getOrCreateKeyFor(subjectId, "AES", 128))
+          .isInstanceOf(IllegalStateException.class);
+    }
   }
 
   @Test
