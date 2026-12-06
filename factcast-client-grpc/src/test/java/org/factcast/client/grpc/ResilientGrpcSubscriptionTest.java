@@ -26,6 +26,7 @@ import static org.mockito.Mockito.*;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.TimeoutException;
@@ -332,6 +333,110 @@ class ResilientGrpcSubscriptionTest {
   @SneakyThrows
   private void sleep(int i) {
     Thread.sleep(i);
+  }
+
+  @Test
+  void ignoresEphemeralFastForwardForOrdinarySubscriptions() {
+    config.setInterval(Duration.ZERO);
+    config.setEnabled(true);
+    var dfo = uut.new DelegatingFactObserver();
+    dfo.onFastForward(TestFactStreamPosition.random());
+    clearInvocations(store);
+
+    dfo.onError(new RetryableException(new RuntimeException()));
+
+    var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+    verify(store).internalSubscribe(captor.capture(), any());
+    assertThat(captor.getValue().ephemeral()).isFalse();
+    assertThat(captor.getValue().startingAfter()).isEmpty();
+  }
+
+  @Nested
+  class ResumableEphemeralSubscription {
+
+    DelegatingFactObserver dfo;
+
+    @BeforeEach
+    void setup() {
+      config.setInterval(Duration.ZERO);
+      config.setEnabled(true);
+      var request = new SubscriptionRequestTO();
+      request.ephemeral(true);
+      uut = new ResilientGrpcSubscription(store, request, obs, config);
+      dfo = uut.new DelegatingFactObserver();
+    }
+
+    @Test
+    void reconnectsFromFastForwardedPosition() {
+      var first = TestFactStreamPosition.random();
+      dfo.onFastForward(first);
+
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isFalse();
+      assertThat(reconnectRequest.startingAfter()).contains(first.factId());
+    }
+
+    @Test
+    void reconnectsFromConsumedFact() {
+      var fact = Fact.builder().ns("ns").type("type").serial(42L).buildWithoutPayload();
+      dfo.onNext(fact);
+
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isFalse();
+      assertThat(reconnectRequest.startingAfter()).contains(fact.id());
+    }
+
+    @Test
+    void staysEphemeralWhenForwardedPositionIsEmpty() {
+      assertThat(reconnectRequest().ephemeral()).isTrue();
+      dfo.onFastForward(FactStreamPosition.of(null, 0L));
+
+      var reconnectRequest = reconnectRequest();
+
+      assertThat(reconnectRequest.ephemeral()).isTrue();
+      assertThat(reconnectRequest.startingAfter()).isEmpty();
+    }
+
+    @Test
+    void failedCallbackPreservesPreviousPosition() {
+      var accepted = TestFactStreamPosition.random();
+      dfo.onFastForward(accepted);
+      var rejected = TestFactStreamPosition.random();
+      var failure = new RuntimeException("go away");
+      doThrow(failure).when(obs).onFastForward(rejected);
+
+      assertThatThrownBy(() -> dfo.onFastForward(rejected)).isSameAs(failure);
+
+      assertThat(reconnectRequest().startingAfter()).contains(accepted.factId());
+    }
+
+    @Test
+    void explicitStartingUuidOverridesEphemeralOnInitialConnect() {
+      var original = new SubscriptionRequestTO();
+      var id = java.util.UUID.randomUUID();
+      original.ephemeral(true);
+      original.startingAfter(id);
+      clearInvocations(store);
+
+      uut = new ResilientGrpcSubscription(store, original, obs, config);
+
+      var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+      verify(store).internalSubscribe(captor.capture(), any());
+      assertThat(captor.getValue().ephemeral()).isFalse();
+      assertThat(captor.getValue().startingAfter()).contains(id);
+    }
+
+    private SubscriptionRequestTO reconnectRequest() {
+      // Exclude the initial connection and previous reconnects to verify exactly one new call.
+      clearInvocations(store);
+      // trigger reconnection by firing onError
+      dfo.onError(new RetryableException(new RuntimeException()));
+      var captor = ArgumentCaptor.forClass(SubscriptionRequestTO.class);
+      verify(store).internalSubscribe(captor.capture(), any());
+      return captor.getValue();
+    }
   }
 
   @Nested

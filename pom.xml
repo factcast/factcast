@@ -114,7 +114,7 @@
     <slf4j-api.version>2.0.20</slf4j-api.version>
     <!--suppress UnresolvedMavenProperty -->
     <etc>${session.executionRootDirectory}/src/etc</etc>
-    <spring-boot.version>4.1.2</spring-boot.version>
+    <spring-boot.version>4.2.0</spring-boot.version>
     <spring-boot-thin-layout.version>1.0.31.RELEASE</spring-boot-thin-layout.version>
     <!-- whenever updating spring-grpc make sure to align grpc.version accordingly. -->
     <spring-grpc.version>1.1.2</spring-grpc.version>
@@ -125,13 +125,13 @@
     <testcontainers.version>2.0.5</testcontainers.version>
     <arrow.version>2.1.1</arrow.version>
     <micronaut.version>4.7.5</micronaut.version>
-    <kotlin.version>2.4.21</kotlin.version>
+    <kotlin.version>2.5.0</kotlin.version>
     <kotlin.compiler.jvmTarget>11</kotlin.compiler.jvmTarget>
-    <mockk.version>1.14.12</mockk.version>
+    <mockk.version>1.14.13</mockk.version>
     <graaljs.version>25.6.5.1</graaljs.version>
     <redisson.version>4.8.0</redisson.version>
-    <aws-sdk.version>2.59.10</aws-sdk.version>
-    <mongodb-driver.version>5.15.0</mongodb-driver.version>
+    <aws-sdk.version>2.60.0</aws-sdk.version>
+    <mongodb-driver.version>5.16.0</mongodb-driver.version>
     <shedlock.version>7.12.0</shedlock.version>
     <byte-buddy.version>1.18.17-jdk5</byte-buddy.version>
     <rewrite-java.version>8.90.4</rewrite-java.version>

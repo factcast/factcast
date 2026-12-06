@@ -193,10 +193,38 @@ class PgFactStreamTest {
     void onlyFastForwardsOnEphemeralRequest() {
       when(reqTo.ephemeral()).thenReturn(true);
 
-      uut.connect();
+      UUID targetId = UUID.randomUUID();
+      try (var templates =
+          mockConstruction(
+              JdbcTemplate.class,
+              (jdbc, context) ->
+                  when(jdbc.queryForObject(anyString(), eq(UUID.class), eq(66L)))
+                      .thenReturn(targetId))) {
+        uut.connect();
 
-      assertThat(uut.serial().get()).isEqualTo(initialHorizon.factSerial());
-      verify(uut, never()).doCatchup();
+        var order = inOrder(pipeline);
+        order.verify(pipeline).process(Signal.of(FactStreamPosition.of(targetId, 66L)));
+        order.verify(pipeline).process(any(Signal.CatchupSignal.class));
+        assertThat(uut.serial()).hasValue(66L);
+        verify(uut, never()).doCatchup();
+      }
+    }
+
+    @Test
+    void ephemeralRequestOnEmptyStore() throws Exception {
+      when(reqTo.ephemeral()).thenReturn(true);
+      when(horizonProvider.get()).thenReturn(FactStreamHorizon.empty());
+
+      try (var templates = mockConstruction(JdbcTemplate.class)) {
+        uut.connect();
+
+        assertThat(templates.constructed()).isEmpty();
+        assertThat(uut.serial()).hasValue(0L);
+        verify(pipeline, never()).process(any(Signal.FastForwardSignal.class));
+        verify(pipeline).process(any(Signal.CatchupSignal.class));
+        verify(pipeline).process(any(Signal.CompleteSignal.class));
+        verify(uut, never()).doCatchup();
+      }
     }
 
     @SneakyThrows
