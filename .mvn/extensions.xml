@@ -9,6 +9,6 @@
         <!-- https://github.com/maven-turbo-reactor/maven-turbo-builder -->
         <groupId>com.github.seregamorph</groupId>
         <artifactId>maven-turbo-builder</artifactId>
-        <version>1.4</version>
+        <version>1.5</version>
     </extension>
 </extensions>
