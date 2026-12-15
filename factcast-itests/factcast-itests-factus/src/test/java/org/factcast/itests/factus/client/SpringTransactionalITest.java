@@ -16,36 +16,51 @@
 package org.factcast.itests.factus.client;
 
 import static java.util.UUID.randomUUID;
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.factcast.core.FactCast;
 import org.factcast.core.FactStreamPosition;
 import org.factcast.factus.Factus;
 import org.factcast.factus.Handler;
 import org.factcast.factus.event.EventObject;
+import org.factcast.factus.event.EventSerializer;
 import org.factcast.factus.projection.WriterToken;
 import org.factcast.factus.projection.tx.TransactionException;
+import org.factcast.factus.redis.RedisWriterToken;
 import org.factcast.factus.serializer.ProjectionMetaData;
+import org.factcast.factus.snapshot.SnapshotCache;
 import org.factcast.factus.spring.tx.AbstractSpringTxManagedProjection;
 import org.factcast.factus.spring.tx.AbstractSpringTxSubscribedProjection;
 import org.factcast.factus.spring.tx.SpringTransactional;
 import org.factcast.itests.TestFactusApplication;
 import org.factcast.itests.factus.event.UserCreated;
+import org.factcast.spring.boot.autoconfigure.factus.FactusAutoConfiguration;
 import org.factcast.test.AbstractFactCastIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.RFencedLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -199,6 +214,82 @@ public class SpringTransactionalITest extends AbstractFactCastIntegrationTest {
 
   @Nested
   class Subscribed {
+    @Test
+    void springShutdownWaitsForCommitAndTokenRelease(
+        @Autowired RedissonClient redisson, @Autowired ApplicationContext context)
+        throws Exception {
+      var lock = redisson.getFencedLock(randomUUID().toString());
+      var outgoing = new HandoverProjection(platformTransactionManager, jdbcTemplate, lock);
+      var incoming = new HandoverProjection(platformTransactionManager, jdbcTemplate, lock);
+      // Give the outgoing Factus bean its own Spring lifecycle while sharing the test
+      // infrastructure.
+      try (var service = new AnnotationConfigApplicationContext()) {
+        for (var type :
+            List.of(
+                FactCast.class, SnapshotCache.class, EventSerializer.class, MeterRegistry.class)) {
+          service.getBeanFactory().registerSingleton(type.getName(), context.getBean(type));
+        }
+        service.register(FactusAutoConfiguration.class);
+        service.refresh();
+        var closing = new CountDownLatch(1);
+        var subscription = service.getBean(Factus.class).subscribeAndBlock(outgoing);
+        subscription.onClose(closing::countDown);
+        CompletableFuture<Void> shutdown;
+        try {
+          assertThat(outgoing.beforeCommit.await(10, SECONDS)).isTrue();
+          shutdown = CompletableFuture.runAsync(service::close);
+          assertThat(closing.await(10, SECONDS)).isTrue();
+
+          // The INSERT and checkpoint are still invisible to the next writer.
+          assertThat(lock.isLocked()).isTrue();
+          assertThat(getUsers()).isZero();
+          assertThat(incoming.factStreamPosition()).isNull();
+          assertThat(shutdown).isNotDone();
+        } finally {
+          outgoing.allowCommit.countDown();
+        }
+        shutdown.get(10, SECONDS);
+      }
+
+      assertThat(lock.isLocked()).isFalse();
+      assertThat(getUsers()).isOne();
+      assertThat(incoming.factStreamPosition()).isNotNull();
+
+      incoming.allowCommit.countDown();
+      try (var subscription = factus.subscribeAndBlock(incoming)) {
+        subscription.awaitCatchup(10000);
+        assertThat(incoming.txSeen()).hasSize(NUMBER_OF_EVENTS - 1);
+        assertThat(getUsers()).isEqualTo(NUMBER_OF_EVENTS);
+      }
+    }
+
+    @ProjectionMetaData(revisionId = "1")
+    @SpringTransactional(bulkSize = 1)
+    static class HandoverProjection extends AbstractTrackingUserSubscribedProjection {
+      private final RFencedLock lock;
+      private final CountDownLatch beforeCommit = new CountDownLatch(1);
+      private final CountDownLatch allowCommit = new CountDownLatch(1);
+
+      HandoverProjection(PlatformTransactionManager tx, JdbcTemplate jdbc, RFencedLock lock) {
+        super(tx, jdbc);
+        this.lock = lock;
+      }
+
+      @Override
+      @SneakyThrows
+      public WriterToken acquireWriteToken(@NonNull Duration maxWait) {
+        return lock.tryLock(maxWait.toMillis(), MILLISECONDS) ? new RedisWriterToken(lock) : null;
+      }
+
+      @Override
+      @SneakyThrows
+      public void commit() {
+        beforeCommit.countDown();
+        assertThat(allowCommit.await(15, SECONDS)).isTrue();
+        super.commit();
+      }
+    }
+
     //    @SneakyThrows
     //    @Test
     //    public void txCommitsOnError() {
