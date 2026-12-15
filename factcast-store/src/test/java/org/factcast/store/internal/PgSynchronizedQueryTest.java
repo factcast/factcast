@@ -24,6 +24,7 @@ import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import lombok.SneakyThrows;
+import nl.altindag.log.LogCaptor;
 import org.assertj.core.api.Assertions;
 import org.factcast.core.subscription.FactStreamHorizon;
 import org.factcast.core.subscription.SubscriptionImpl;
@@ -195,6 +196,56 @@ class PgSynchronizedQueryTest {
     verifyNoInteractions(connectionSupplier);
     verify(pipeline).process(argThat(Signal::indicatesFlush));
     assertThat(cursor).hasValue(42);
+  }
+
+  @Test
+  void exitsQuietlyWhenPipelineIsClosedDuringFinalFlush() {
+    uut = queryWithHorizon(0);
+    doThrow(new PipelineAlreadyClosedException())
+        .when(pipeline)
+        .process(any(Signal.FlushSignal.class));
+
+    try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
+      uut.run(false);
+
+      assertThat(logs.getErrorLogs()).isEmpty();
+    }
+    verify(pipeline, never()).process(any(Signal.ErrorSignal.class));
+    verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());
+  }
+
+  @Test
+  void preservesQueryFailureWhenPipelineIsClosedDuringFinalFlush() {
+    uut = queryWithHorizon(10);
+    var queryFailure = new DataAccessResourceFailureException("connection unavailable");
+    when(connectionSupplier.getPooledAsSingleDataSource(anyList())).thenThrow(queryFailure);
+    doThrow(new PipelineAlreadyClosedException())
+        .when(pipeline)
+        .process(any(Signal.FlushSignal.class));
+
+    assertThatThrownBy(() -> uut.run(false)).isSameAs(queryFailure);
+    verify(pipeline, never()).process(any(Signal.ErrorSignal.class));
+  }
+
+  @Test
+  void logsOriginalFlushFailureWhenPipelineClosesBeforeErrorCanBeSent() {
+    uut = queryWithHorizon(0);
+    var flushFailure = new IllegalStateException("flush failed");
+    doThrow(flushFailure).when(pipeline).process(any(Signal.FlushSignal.class));
+    doThrow(new PipelineAlreadyClosedException()).when(pipeline).process(Signal.of(flushFailure));
+
+    try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
+      uut.run(false);
+
+      assertThat(logs.getLogEvents())
+          .singleElement()
+          .satisfies(
+              event -> {
+                assertThat(event.getLevel()).isEqualTo("ERROR");
+                assertThat(event.getThrowable().orElseThrow()).isSameAs(flushFailure);
+              });
+    }
+    verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());
   }
 
   @Nested
