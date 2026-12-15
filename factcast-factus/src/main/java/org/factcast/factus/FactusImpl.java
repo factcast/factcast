@@ -442,7 +442,7 @@ public class FactusImpl implements Factus {
     if (firstClose) {
       for (var writer : closing) {
         if (writer.subscription != null) {
-          runInWriterCallback(() -> tryClose(writer.subscription));
+          tryCloseWriterResource(writer.subscription);
         }
         // Also handles subscriptions still being set up or whose close failed.
         writer.close();
@@ -515,13 +515,16 @@ public class FactusImpl implements Factus {
     return fc;
   }
 
-  private void tryClose(AutoCloseable c) {
-    try {
-      log.trace("Closing AutoCloseable for class {}", c.getClass());
-      c.close();
-    } catch (Exception e) {
-      log.warn("Error while closing AutoCloseable for {}", c.getClass(), e);
-    }
+  private void tryCloseWriterResource(@NonNull AutoCloseable resource) {
+    runInWriterCallback(
+        () -> {
+          try {
+            log.trace("Closing AutoCloseable for class {}", resource.getClass());
+            resource.close();
+          } catch (Exception e) {
+            log.warn("Error while closing AutoCloseable for {}", resource.getClass(), e);
+          }
+        });
   }
 
   private <P extends SubscribedProjection> Subscription subscribeWithToken(
@@ -544,7 +547,7 @@ public class FactusImpl implements Factus {
           return subscription;
         }
       }
-      tryClose(subscription);
+      tryCloseWriterResource(subscription);
       throw new FactusClosedException("Factus closed during subscription setup.");
     } catch (RuntimeException | Error failure) {
       writer.close();
@@ -552,8 +555,12 @@ public class FactusImpl implements Factus {
     }
   }
 
-  // Projection, subscription and token callbacks can all call Factus.close() themselves.
-  private void runInWriterCallback(Runnable action) {
+  /**
+   * Marks this thread so a callback that calls {@link #close()} cannot wait for its own return.
+   * Closing a subscription can also close its token, so only the outermost callback clears the
+   * marker. Other threads, including Spring's shutdown thread, still wait for token release.
+   */
+  private void runInWriterCallback(@NonNull Runnable action) {
     boolean outermost = inWriterCallback.get() == null;
     inWriterCallback.set(true);
     try {
@@ -642,7 +649,7 @@ public class FactusImpl implements Factus {
 
     private void releaseToken() {
       try {
-        runInWriterCallback(() -> tryClose(token));
+        tryCloseWriterResource(token);
       } finally {
         released.countDown();
         synchronized (writers) {

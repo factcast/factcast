@@ -1160,6 +1160,21 @@ class FactusImplTest {
       }
 
       @Test
+      void reentrantCloseAfterTokenReleaseDoesNotWaitForNextWriter() throws Exception {
+        var first = subscribe();
+        var secondToken = mock(WriterToken.class);
+        when(projection.acquireWriteToken(any())).thenReturn(secondToken);
+        underTest.subscribeAndBlock(projection);
+
+        // The first subscription releases its token before invoking this close handler.
+        first.onClose(underTest::close);
+        underTest.close();
+
+        verify(token).close();
+        verify(secondToken).close();
+      }
+
+      @Test
       void shutdownFromTokenCloseDoesNotWaitForItself() throws Exception {
         var subscription = subscribe();
         doAnswer(
