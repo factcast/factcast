@@ -199,7 +199,7 @@ class PgSynchronizedQueryTest {
   }
 
   @Test
-  void exitsQuietlyWhenPipelineIsClosedDuringFinalFlush() {
+  void warnsWhenPipelineIsClosedDuringFinalFlush() {
     uut = queryWithHorizon(0);
     doThrow(new PipelineAlreadyClosedException())
         .when(pipeline)
@@ -208,7 +208,15 @@ class PgSynchronizedQueryTest {
     try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
       uut.run(false);
 
-      assertThat(logs.getErrorLogs()).isEmpty();
+      assertThat(logs.getLogEvents())
+          .singleElement()
+          .satisfies(
+              event -> {
+                assertThat(event.getLevel()).isEqualTo("WARN");
+                assertThat(event.getFormattedMessage())
+                    .isEqualTo("test skipping follow flush because the pipeline is already closed");
+                assertThat(event.getThrowable()).isEmpty();
+              });
     }
     verify(pipeline, never()).process(any(Signal.ErrorSignal.class));
     verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());

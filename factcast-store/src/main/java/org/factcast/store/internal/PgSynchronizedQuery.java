@@ -118,7 +118,8 @@ class PgSynchronizedQuery {
         }
       } catch (PipelineAlreadyClosedException ignored) {
         // During catch-up, a closed pipeline stops upstream fetching. Here the follow query has
-        // already ended, so the final flush can stop quietly. Any query failure still propagates.
+        // already ended, and any query failure still propagates.
+        log.warn("{} skipping follow flush because the pipeline is already closed", debugInfo);
       } catch (Throwable flushFailure) {
         // this is necessary to end this subscription, so that the client can resubscribe using the
         // FSP it received.
