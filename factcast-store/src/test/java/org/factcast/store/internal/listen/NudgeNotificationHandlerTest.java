@@ -29,6 +29,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
+import nl.altindag.log.LogCaptor;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.internal.*;
 import org.factcast.store.internal.notification.*;
@@ -302,17 +303,26 @@ class NudgeNotificationHandlerTest {
         .when(bus)
         .post(any());
 
-    handler.nudge(new NudgeNotification(13));
-    assertThat(cdl.await(5, TimeUnit.SECONDS)).isTrue();
+    try (var logs = LogCaptor.forClass(NudgeNotificationHandler.class)) {
+      logs.setLogLevelToTrace();
+      handler.nudge(new NudgeNotification(13));
+      assertThat(cdl.await(5, TimeUnit.SECONDS)).isTrue();
 
-    verify(bus).register(any());
-    verify(bus).post(eq(FactInsertionNotification.internal("ns", "t1")));
-    verify(bus).post(eq(FactInsertionNotification.internal("ns", "t2")));
-    verify(bus).post(eq(FactInsertionNotification.internal("ns", "t3")));
-    verifyNoMoreInteractions(bus);
+      verify(bus).register(any());
+      verify(bus).post(eq(FactInsertionNotification.internal("ns", "t1")));
+      verify(bus).post(eq(FactInsertionNotification.internal("ns", "t2")));
+      verify(bus).post(eq(FactInsertionNotification.internal("ns", "t3")));
+      verifyNoMoreInteractions(bus);
 
-    // Running the first scheduled poll should emit another notification.
-    controlledTimer.tasks.get(0).run();
+      // Running the first scheduled poll should emit another notification.
+      controlledTimer.tasks.get(0).run();
+      assertThat(logs.getTraceLogs())
+          .filteredOn(message -> message.startsWith("Fetched "))
+          .containsExactly("Fetched multiple notifications in one query (count=3)");
+    }
+
+    verify(metrics).recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, 3);
+    verify(metrics).recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, 1);
     assertThat(cdl4.getCount()).isZero();
     verify(bus, times(2)).post(eq(FactInsertionNotification.internal("ns", "t1")));
     verifyNoMoreInteractions(bus);
@@ -548,6 +558,7 @@ class NudgeNotificationHandlerTest {
 
     assertThat(handler.notificationSer).hasValue(200);
     verify(bus, never()).post(any());
+    verify(metrics).recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, 0);
   }
 
   @Test

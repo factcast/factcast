@@ -81,7 +81,7 @@ public class PgMetrics implements InitializingBean {
     try {
       distributionSummary(operation).record((double) value);
     } catch (Exception e) {
-      log.warn("Failed recording publication value", e);
+      log.warn("Failed recording metric value for {}", operation, e);
     }
   }
 
