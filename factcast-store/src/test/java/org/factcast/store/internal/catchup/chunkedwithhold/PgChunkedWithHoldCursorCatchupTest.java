@@ -264,7 +264,6 @@ class PgChunkedWithHoldCursorCatchupTest {
       when(ps.getFetchSize()).thenReturn(12);
       when(rs.getMetaData()).thenReturn(rsMetaData);
       when(rsMetaData.getColumnCount()).thenReturn(3);
-      when(rs.isClosed()).thenReturn(false);
       when(rs.getFetchSize()).thenReturn(1000);
       when(rs.next()).thenReturn(true, true, false); // 2 rows
       when(extractor.mapRow(any(), anyInt())).thenReturn(mock(PgFact.class));
@@ -289,7 +288,6 @@ class PgChunkedWithHoldCursorCatchupTest {
       when(ps.getFetchSize()).thenReturn(12);
       when(rs.getMetaData()).thenReturn(rsMetaData);
       when(rsMetaData.getColumnCount()).thenReturn(3);
-      when(rs.isClosed()).thenReturn(false);
       when(rs.getFetchSize()).thenReturn(2);
       when(rs.next())
           .thenReturn(true, true, true, true, true, true, true, true, true, true, false); // 10 rows
