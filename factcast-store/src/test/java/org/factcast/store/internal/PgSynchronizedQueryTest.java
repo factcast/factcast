@@ -239,25 +239,33 @@ class PgSynchronizedQueryTest {
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
-  void logsOriginalFlushFailureEvenIfPipelineClosesBeforeErrorCanBeSent(boolean pipelineClosed) {
+  void logsOriginalFlushFailureBeforeNotifyingSubscriber(boolean pipelineClosed) {
     uut = queryWithHorizon(0);
     var flushFailure = new IllegalStateException("flush failed");
     var errorSignal = Signal.of(flushFailure);
     doThrow(flushFailure).when(pipeline).process(any(Signal.FlushSignal.class));
-    if (pipelineClosed) {
-      doThrow(new PipelineAlreadyClosedException()).when(pipeline).process(errorSignal);
-    }
 
     try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
+      doAnswer(
+              invocation -> {
+                assertThat(logs.getLogEvents())
+                    .singleElement()
+                    .satisfies(
+                        event -> {
+                          assertThat(event.getLevel()).isEqualTo("ERROR");
+                          assertThat(event.getThrowable().orElseThrow()).isSameAs(flushFailure);
+                        });
+                if (pipelineClosed) {
+                  throw new PipelineAlreadyClosedException();
+                }
+                return null;
+              })
+          .when(pipeline)
+          .process(errorSignal);
+
       uut.run(false);
 
-      assertThat(logs.getLogEvents())
-          .singleElement()
-          .satisfies(
-              event -> {
-                assertThat(event.getLevel()).isEqualTo("ERROR");
-                assertThat(event.getThrowable().orElseThrow()).isSameAs(flushFailure);
-              });
+      assertThat(logs.getLogEvents()).hasSize(1);
     }
     verify(pipeline).process(errorSignal);
     verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());
