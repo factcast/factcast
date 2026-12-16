@@ -35,6 +35,8 @@ import org.factcast.store.internal.pipeline.*;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.quality.Strictness;
@@ -235,12 +237,16 @@ class PgSynchronizedQueryTest {
     verify(pipeline, never()).process(any(Signal.ErrorSignal.class));
   }
 
-  @Test
-  void logsOriginalFlushFailureWhenPipelineClosesBeforeErrorCanBeSent() {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void logsOriginalFlushFailureEvenIfPipelineClosesBeforeErrorCanBeSent(boolean pipelineClosed) {
     uut = queryWithHorizon(0);
     var flushFailure = new IllegalStateException("flush failed");
+    var errorSignal = Signal.of(flushFailure);
     doThrow(flushFailure).when(pipeline).process(any(Signal.FlushSignal.class));
-    doThrow(new PipelineAlreadyClosedException()).when(pipeline).process(Signal.of(flushFailure));
+    if (pipelineClosed) {
+      doThrow(new PipelineAlreadyClosedException()).when(pipeline).process(errorSignal);
+    }
 
     try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
       uut.run(false);
@@ -253,6 +259,7 @@ class PgSynchronizedQueryTest {
                 assertThat(event.getThrowable().orElseThrow()).isSameAs(flushFailure);
               });
     }
+    verify(pipeline).process(errorSignal);
     verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());
   }
 
@@ -407,7 +414,7 @@ class PgSynchronizedQueryTest {
         // act
         uut.run(false);
 
-        // the connection MUST have been terminated, as otherwise, we'd catch up from the last FSP
+        // Signal the flush failure so the client can resume from the last FSP it received.
         verify(pipeline).process(any(Signal.ErrorSignal.class));
       }
     }

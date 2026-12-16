@@ -117,11 +117,12 @@ class PgSynchronizedQuery {
           serialToContinueFrom.accumulateAndGet(horizonSerial, Math::max);
         }
       } catch (PipelineAlreadyClosedException ignored) {
-        // During catch-up, a closed pipeline stops upstream fetching. Here the follow query has
-        // already ended, and any query failure still propagates.
+        // During catch-up, a closed pipeline stops upstream fetching. In the final follow flush,
+        // catching the close allows any pending query exception to propagate.
         log.warn("{} skipping follow flush because the pipeline is already closed", debugInfo);
       } catch (Throwable flushFailure) {
-        // this is necessary to end this subscription, so that the client can resubscribe using the
+        log.error("{} follow flush failed", debugInfo, flushFailure);
+        // Send the error to end this subscription, so that the client can resubscribe using the
         // FSP it received.
         // Note that the FSP assigned to this subscription might already be ahead, so that we would
         // run in the danger of skipping events.
@@ -129,12 +130,8 @@ class PgSynchronizedQuery {
         try {
           pipe.process(Signal.of(flushFailure));
         } catch (PipelineAlreadyClosedException ignored) {
-          // The pipeline was already closed when we tried to send the error. Log the original
-          // failure.
-          log.error(
-              "{} follow flush failed and the subscription closed before the error could be sent",
-              debugInfo,
-              flushFailure);
+          // The pipeline closed before it could accept the error signal. The flush failure is
+          // already logged.
         }
       }
     }
