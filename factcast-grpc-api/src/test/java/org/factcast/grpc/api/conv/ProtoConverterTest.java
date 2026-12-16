@@ -16,9 +16,11 @@
 package org.factcast.grpc.api.conv;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.collect.Sets;
+import com.google.protobuf.ByteString;
 import java.time.LocalDate;
 import java.util.*;
 import lombok.NonNull;
@@ -676,5 +678,42 @@ public class ProtoConverterTest {
   void toProtoCurrentDatabaseTimestamp() {
     long ts = 42;
     assertThat(uut.fromProto(uut.toProtoTime(ts))).isEqualTo(ts);
+  }
+
+  @Test
+  void toProtoCryptoKeyRequest() {
+    UUID subjectId = UUID.randomUUID();
+
+    MSG_CryptoKeyRequest request = uut.toProto(subjectId, "AES", 256);
+
+    assertThat(uut.fromProto(request.getSubjectId())).isEqualTo(subjectId);
+    assertThat(request.getAlgorithm()).isEqualTo("AES");
+    assertThat(request.getKeySizeBits()).isEqualTo(256);
+  }
+
+  @Test
+  void toProtoCryptoKeyRequestRejectsNonPositiveKeySize() {
+    UUID subjectId = UUID.randomUUID();
+
+    assertThatThrownBy(() -> uut.toProto(subjectId, "AES", 0))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Key size must be positive");
+  }
+
+  @Test
+  void fromProtoCryptoKey() {
+    byte[] expectedKey = {1, 2, 3};
+    MSG_CryptoKey key = MSG_CryptoKey.newBuilder().setKey(ByteString.copyFrom(expectedKey)).build();
+
+    assertThat(uut.fromProto(key)).containsExactly(expectedKey);
+  }
+
+  @Test
+  void fromProtoCryptoKeyRejectsEmptyKey() {
+    MSG_CryptoKey key = MSG_CryptoKey.getDefaultInstance();
+
+    assertThatThrownBy(() -> uut.fromProto(key))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Key repository returned an empty key");
   }
 }
