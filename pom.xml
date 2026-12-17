@@ -129,7 +129,7 @@
     <kotlin.compiler.jvmTarget>11</kotlin.compiler.jvmTarget>
     <mockk.version>1.14.13</mockk.version>
     <graaljs.version>25.6.5.1</graaljs.version>
-    <redisson.version>4.8.0</redisson.version>
+    <redisson.version>4.9.0</redisson.version>
     <aws-sdk.version>2.61.2</aws-sdk.version>
     <mongodb-driver.version>5.17.0</mongodb-driver.version>
     <shedlock.version>7.12.0</shedlock.version>
