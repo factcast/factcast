@@ -20,10 +20,13 @@ import static org.factcast.factus.metrics.TagKeys.CLASS;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Iterables;
+import com.google.common.util.concurrent.Uninterruptibles;
 import io.micrometer.core.instrument.*;
 import jakarta.annotation.Nullable;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import lombok.NonNull;
@@ -66,8 +69,8 @@ public class FactusImpl implements Factus {
 
   private final AtomicBoolean closed = new AtomicBoolean();
 
-  private final Set<AutoCloseable> managedObjects =
-      Collections.synchronizedSet(new LinkedHashSet<>());
+  private final Set<SubscriptionWriter> writers = new LinkedHashSet<>();
+  private final ThreadLocal<Boolean> inWriterCallback = new ThreadLocal<>();
 
   @Override
   public @NonNull PublishBatch batch() {
@@ -150,11 +153,7 @@ public class FactusImpl implements Factus {
       WriterToken token = subscribedProjection.acquireWriteToken(retryWaitTime);
       if (token != null) {
         log.info("Acquired writer token for {}", subscribedProjection.getClass());
-        Subscription subscription = doSubscribe(subscribedProjection, token);
-        subscription.onClose(() -> tryClose(token)); // close token on subscription closing
-        // close subscription on shutdown
-        managedObjects.add(() -> tryClose(subscription));
-        return subscription;
+        return subscribeWithToken(subscribedProjection, token);
       } else {
         log.trace(
             "failed to acquire writer token for {}. Will keep trying.",
@@ -168,7 +167,7 @@ public class FactusImpl implements Factus {
 
   @SneakyThrows
   private <P extends SubscribedProjection> Subscription doSubscribe(
-      @NonNull P subscribedProjection, @NonNull WriterToken token) {
+      @NonNull P subscribedProjection, @NonNull SubscriptionWriter writer) {
     Projector<P> handler = ehFactory.create(subscribedProjection);
 
     FactObserver fo =
@@ -178,15 +177,11 @@ public class FactusImpl implements Factus {
 
           @Override
           public void onNextFacts(@NonNull List<Fact> elements) {
-            assertTokenIsValid();
-            handler.apply(elements);
-            lastPositionApplied = FactStreamPosition.from(Iterables.getLast(elements));
-          }
-
-          private void assertTokenIsValid() {
-            if (!token.isValid()) {
-              throw new IllegalStateException("WriterToken is no longer valid.");
-            }
+            writer.write(
+                () -> {
+                  handler.apply(elements);
+                  lastPositionApplied = FactStreamPosition.from(Iterables.getLast(elements));
+                });
           }
 
           @Override
@@ -207,9 +202,12 @@ public class FactusImpl implements Factus {
 
           @Override
           public void onFastForward(@NonNull FactStreamPosition factIdToFfwdTo) {
-            if (factIdToFfwdTo.isAfter(lastPositionApplied)) {
-              subscribedProjection.factStreamPosition(factIdToFfwdTo);
-            }
+            writer.write(
+                () -> {
+                  if (factIdToFfwdTo.isAfter(lastPositionApplied)) {
+                    subscribedProjection.factStreamPosition(factIdToFfwdTo);
+                  }
+                });
           }
         };
 
@@ -436,20 +434,24 @@ public class FactusImpl implements Factus {
   @Override
   public void close() {
     log.debug("factus is being closed");
-    if (closed.getAndSet(true)) {
-      log.warn("close is being called more than once!?");
-    } else {
-      ArrayList<AutoCloseable> closeables = new ArrayList<>(managedObjects);
-      for (AutoCloseable c : closeables) {
-        try {
-          if (c != null) {
-            c.close();
-          }
-        } catch (Exception e) {
-          // needs to be swallowed
-          log.warn("While closing {} of type {}:", c, c.getClass().getName(), e);
+    boolean firstClose = !closed.getAndSet(true);
+    List<SubscriptionWriter> closing;
+    synchronized (writers) {
+      closing = List.copyOf(writers);
+    }
+    if (firstClose) {
+      for (var writer : closing) {
+        if (writer.subscription != null) {
+          tryCloseWriterResource(writer.subscription);
         }
+        // Also handles subscriptions still being set up or whose close failed.
+        writer.close();
       }
+    }
+    // Spring must wait for token release even if a callback already initiated shutdown.
+    // A callback cannot wait for its own return.
+    if (inWriterCallback.get() == null) {
+      closing.forEach(SubscriptionWriter::awaitRelease);
     }
   }
 
@@ -513,12 +515,60 @@ public class FactusImpl implements Factus {
     return fc;
   }
 
-  private void tryClose(AutoCloseable c) {
+  private void tryCloseWriterResource(@NonNull AutoCloseable resource) {
+    runInWriterCallback(
+        () -> {
+          try {
+            log.trace("Closing AutoCloseable for class {}", resource.getClass());
+            resource.close();
+          } catch (Exception e) {
+            log.warn("Error while closing AutoCloseable for {}", resource.getClass(), e);
+          }
+        });
+  }
+
+  private <P extends SubscribedProjection> Subscription subscribeWithToken(
+      P projection, WriterToken token) {
+    var writer = new SubscriptionWriter(token, projection.getClass());
     try {
-      log.trace("Closing AutoCloseable for class {}", c.getClass());
-      c.close();
-    } catch (Exception e) {
-      log.warn("Error while closing AutoCloseable for {}", c.getClass(), e);
+      // Delivery can start before subscribe returns. Shutdown must see the writer by then.
+      synchronized (writers) {
+        if (closed.get()) {
+          throw new FactusClosedException("Factus closed while acquiring the writer token.");
+        }
+        writers.add(writer);
+      }
+
+      Subscription subscription = doSubscribe(projection, writer);
+      subscription.onClose(writer::close);
+      synchronized (writers) {
+        if (!closed.get()) {
+          writer.subscription = subscription;
+          return subscription;
+        }
+      }
+      tryCloseWriterResource(subscription);
+      throw new FactusClosedException("Factus closed during subscription setup.");
+    } catch (RuntimeException | Error failure) {
+      writer.close();
+      throw failure;
+    }
+  }
+
+  /**
+   * Marks this thread so a callback that calls {@link #close()} cannot wait for its own return.
+   * Closing a subscription can also close its token, so only the outermost callback clears the
+   * marker. Other threads, including Spring's shutdown thread, still wait for token release.
+   */
+  private void runInWriterCallback(@NonNull Runnable action) {
+    boolean outermost = inWriterCallback.get() == null;
+    inWriterCallback.set(true);
+    try {
+      action.run();
+    } finally {
+      if (outermost) {
+        inWriterCallback.remove();
+      }
     }
   }
 
@@ -543,5 +593,75 @@ public class FactusImpl implements Factus {
     }
 
     abstract void createSnapshot(P projection, UUID state);
+  }
+
+  /** Closing the transport can race with a callback that is still committing its transaction. */
+  @RequiredArgsConstructor
+  private final class SubscriptionWriter {
+    private final WriterToken token;
+    private final Class<?> projectionType;
+    private final CountDownLatch released = new CountDownLatch(1);
+    @Nullable private Subscription subscription;
+    private boolean closing;
+    private int activeWrites;
+
+    void write(@NonNull Runnable action) {
+      synchronized (this) {
+        if (closing || closed.get()) {
+          return;
+        }
+        activeWrites++;
+      }
+
+      try {
+        runInWriterCallback(
+            () -> {
+              if (!token.isValid()) {
+                throw new IllegalStateException("WriterToken is no longer valid.");
+              }
+              action.run();
+            });
+      } finally {
+        boolean release;
+        synchronized (this) {
+          activeWrites--;
+          release = closing && activeWrites == 0;
+        }
+        if (release) {
+          releaseToken();
+        }
+      }
+    }
+
+    void close() {
+      synchronized (this) {
+        if (closing) {
+          return;
+        }
+        closing = true;
+        if (activeWrites > 0) {
+          // The last write releases the token, even when the handler itself called close().
+          return;
+        }
+      }
+      releaseToken();
+    }
+
+    private void releaseToken() {
+      try {
+        tryCloseWriterResource(token);
+      } finally {
+        released.countDown();
+        synchronized (writers) {
+          writers.remove(this);
+        }
+      }
+    }
+
+    void awaitRelease() {
+      while (!Uninterruptibles.awaitUninterruptibly(released, 30, TimeUnit.SECONDS)) {
+        log.warn("Still waiting for the writer token for {} to be released", projectionType);
+      }
+    }
   }
 }

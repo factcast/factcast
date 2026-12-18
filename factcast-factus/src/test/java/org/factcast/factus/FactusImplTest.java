@@ -17,6 +17,8 @@ package org.factcast.factus;
 
 import static java.util.UUID.fromString;
 import static java.util.UUID.randomUUID;
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -26,6 +28,8 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.*;
 import java.util.stream.Collectors;
 import lombok.Getter;
@@ -1045,6 +1049,230 @@ class FactusImplTest {
 
     @Captor ArgumentCaptor<FactObserver> factObserverArgumentCaptor;
     @Captor ArgumentCaptor<Duration> retryWaitTime;
+
+    @Test
+    void shutdownDuringAcquisitionReleasesLateTokenWithoutSubscribing() throws Exception {
+      var projection = mock(SubscribedProjection.class);
+      when(projection.acquireWriteToken(any()))
+          .thenAnswer(
+              i -> {
+                underTest.close();
+                return token;
+              });
+
+      assertThatThrownBy(() -> underTest.subscribeAndBlock(projection))
+          .isInstanceOf(FactusClosedException.class);
+      verify(token).close();
+      verifyNoInteractions(fc);
+    }
+
+    @Nested
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    class WriterHandover {
+      @Mock SubscribedProjection projection;
+      @Mock Projector<SubscribedProjection> projector;
+
+      final Fact fact = Fact.builder().id(randomUUID()).serial(12).buildWithoutPayload();
+
+      @BeforeEach
+      void setUp() {
+        when(projection.acquireWriteToken(any())).thenReturn(token);
+        when(projection.initialPosition()).thenCallRealMethod();
+        when(ehFactory.create(projection)).thenReturn(projector);
+        when(projector.createFactSpecs()).thenReturn(specs);
+      }
+
+      private SubscriptionImpl subscribe() {
+        when(fc.subscribe(any(), any())).thenAnswer(i -> SubscriptionImpl.on(i.getArgument(1)));
+        return (SubscriptionImpl) underTest.subscribeAndBlock(projection);
+      }
+
+      @Test
+      void shutdownWaitsForActiveBatchBeforeReleasingWriter() throws Exception {
+        var subscription = subscribe();
+        var applying = new CountDownLatch(1);
+        var finish = new CountDownLatch(1);
+        var closing = new CountDownLatch(1);
+        subscription.onClose(underTest::close);
+        subscription.onClose(closing::countDown);
+        doAnswer(
+                i -> {
+                  applying.countDown();
+                  assertThat(finish.await(5, SECONDS)).isTrue();
+                  verify(token, never()).close();
+                  return null;
+                })
+            .when(projector)
+            .apply(anyList());
+
+        subscription.notifyElement(fact);
+        var delivery = CompletableFuture.runAsync(subscription::flush);
+        CompletableFuture<Void> shutdown;
+        try {
+          assertThat(applying.await(5, SECONDS)).isTrue();
+          shutdown = CompletableFuture.runAsync(underTest::close);
+          assertThat(closing.await(5, SECONDS)).isTrue();
+          assertThat(shutdown).isNotDone();
+          verify(token, never()).close();
+        } finally {
+          finish.countDown();
+        }
+        delivery.get(5, SECONDS);
+        shutdown.get(5, SECONDS);
+        verify(token).close();
+      }
+
+      @Test
+      void externalShutdownWaitsForTokenReleaseEvenIfHandlerStartedShutdown() throws Exception {
+        var subscription = subscribe();
+        var releasing = new CountDownLatch(1);
+        var finishRelease = new CountDownLatch(1);
+        doAnswer(
+                i -> {
+                  underTest.close();
+                  return null;
+                })
+            .when(projector)
+            .apply(anyList());
+        doAnswer(
+                i -> {
+                  releasing.countDown();
+                  assertThat(finishRelease.await(5, SECONDS)).isTrue();
+                  return null;
+                })
+            .when(token)
+            .close();
+
+        subscription.notifyElement(fact);
+        var delivery = CompletableFuture.runAsync(subscription::flush);
+        CompletableFuture<Void> shutdown;
+        try {
+          assertThat(releasing.await(5, SECONDS)).isTrue();
+          shutdown = CompletableFuture.runAsync(underTest::close);
+          assertThatThrownBy(() -> shutdown.get(200, MILLISECONDS))
+              .isInstanceOf(TimeoutException.class);
+        } finally {
+          finishRelease.countDown();
+        }
+        delivery.get(5, SECONDS);
+        shutdown.get(5, SECONDS);
+        verify(token).close();
+      }
+
+      @Test
+      void reentrantCloseAfterTokenReleaseDoesNotWaitForNextWriter() throws Exception {
+        var first = subscribe();
+        var secondToken = mock(WriterToken.class);
+        when(projection.acquireWriteToken(any())).thenReturn(secondToken);
+        underTest.subscribeAndBlock(projection);
+
+        // The first subscription releases its token before invoking this close handler.
+        first.onClose(underTest::close);
+        underTest.close();
+
+        verify(token).close();
+        verify(secondToken).close();
+      }
+
+      @Test
+      void shutdownFromTokenCloseDoesNotWaitForItself() throws Exception {
+        var subscription = subscribe();
+        doAnswer(
+                i -> {
+                  underTest.close();
+                  return null;
+                })
+            .when(token)
+            .close();
+
+        subscription.close();
+        verify(token).close();
+      }
+
+      @Test
+      void closeFromHandlerDefersReleaseUntilFailureUnwinds() throws Exception {
+        var subscription = subscribe();
+        var failure = new IllegalStateException("application failed");
+        doAnswer(
+                i -> {
+                  underTest.close();
+                  verify(token, never()).close();
+                  throw failure;
+                })
+            .when(projector)
+            .apply(anyList());
+
+        subscription.notifyElement(fact);
+        assertThatThrownBy(subscription::flush).isSameAs(failure);
+        verify(token).close();
+      }
+
+      @Test
+      void fastForwardFinishesBeforeReleaseAndLateCallbacksCannotWrite() throws Exception {
+        var subscription = subscribe();
+        var position = TestFactStreamPosition.random();
+        doAnswer(
+                i -> {
+                  subscription.close();
+                  verify(token, never()).close();
+                  return null;
+                })
+            .when(projection)
+            .factStreamPosition(position);
+
+        subscription.notifyElement(fact);
+        subscription.notifyFastForward(position);
+        verify(token).close();
+
+        // The transport can still flush buffered facts or deliver a pending fast-forward.
+        subscription.flush();
+        verify(fc).subscribe(any(), factObserverArgumentCaptor.capture());
+        factObserverArgumentCaptor.getValue().onFastForward(position);
+        verify(projector, never()).apply(anyList());
+        verify(projection).factStreamPosition(any());
+        underTest.close();
+        verify(token).close();
+      }
+
+      @Test
+      void invalidTokenPreventsBothKindsOfWrites() throws Exception {
+        var subscription = subscribe();
+        when(token.isValid()).thenReturn(false);
+        subscription.notifyElement(fact);
+        assertThatIllegalStateException().isThrownBy(subscription::flush);
+        assertThatIllegalStateException()
+            .isThrownBy(() -> subscription.notifyFastForward(TestFactStreamPosition.random()));
+        verify(projector, never()).apply(anyList());
+        verify(projection, never()).factStreamPosition(any());
+        subscription.close();
+        verify(token).close();
+      }
+
+      @Test
+      void failedSubscriptionReleasesWriter() throws Exception {
+        var failure = new IllegalStateException("connection failed");
+        when(fc.subscribe(any(), any())).thenThrow(failure);
+        assertThatThrownBy(() -> underTest.subscribeAndBlock(projection)).isSameAs(failure);
+        underTest.close();
+        verify(token).close();
+      }
+
+      @Test
+      void shutdownDuringSubscribeClosesLateSubscriptionAndReleasesWriterOnce() throws Exception {
+        var subscription = SubscriptionImpl.on(mock(FactObserver.class));
+        when(fc.subscribe(any(), any()))
+            .thenAnswer(
+                i -> {
+                  underTest.close();
+                  return subscription;
+                });
+
+        assertThatThrownBy(() -> underTest.subscribeAndBlock(projection))
+            .isInstanceOf(FactusClosedException.class);
+        assertThat(subscription.isSubscriptionClosed()).isTrue();
+        verify(token).close();
+      }
+    }
 
     @Test
     void subscribe() {
