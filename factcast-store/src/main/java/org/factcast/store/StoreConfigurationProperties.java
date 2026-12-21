@@ -208,6 +208,10 @@ public class StoreConfigurationProperties implements InitializingBean {
    *
    * <p>You can still use a persistent schema store and transformation cache, however they will work
    * in read-only mode. Additionally, liquibase is disabled.
+   *
+   * <p>If the FactStore is connected to a read replica, the safety notification poll disables
+   * itself, because the unlogged notification table cannot be read there. Subscriptions on such an
+   * instance are then not woken by new facts via the notification table.
    */
   boolean readOnlyModeEnabled;
 

@@ -447,6 +447,8 @@ class NudgeNotificationHandlerTest {
     handler.destroy();
     when(props.isReadOnlyModeEnabled()).thenReturn(true);
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
+    when(jdbc.queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class))
+        .thenReturn(false);
     when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
         .thenThrow(new DataAccessResourceFailureException("database unavailable"))
         .thenReturn(200L, 201L);
@@ -465,6 +467,71 @@ class NudgeNotificationHandlerTest {
 
     assertThat(dispatched.await(5, TimeUnit.SECONDS)).isTrue();
     verify(jdbc, never()).execute(anyString());
+  }
+
+  @Test
+  void safetyPollStopsOnReadReplica() {
+    when(props.isReadOnlyModeEnabled()).thenReturn(true);
+    when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
+    when(jdbc.queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class))
+        .thenReturn(true);
+    var task = handler.new CatchAllTask();
+
+    task.run();
+    task.run();
+
+    verify(jdbc).queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class);
+    verify(jdbc, never())
+        .queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class);
+    verify(bus, never()).post(any());
+  }
+
+  @Test
+  void safetyPollContinuesInReadOnlyModeOnPrimary() {
+    when(props.isReadOnlyModeEnabled()).thenReturn(true);
+    when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
+    when(jdbc.queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class))
+        .thenReturn(false);
+    when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
+        .thenReturn(200L);
+    var task = handler.new CatchAllTask();
+
+    task.run();
+    verify(bus).post(FactInsertionNotification.internal());
+    assertThat(handler.notificationSer).hasValue(200);
+
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () -> {
+              task.run();
+              verify(jdbc, atLeast(2))
+                  .queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class);
+            });
+    verify(jdbc).queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class);
+  }
+
+  @Test
+  void safetyPollRetriesReplicaCheckAfterFailure() {
+    when(props.isReadOnlyModeEnabled()).thenReturn(true);
+    when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
+    when(jdbc.queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class))
+        .thenThrow(new DataAccessResourceFailureException("database unavailable"))
+        .thenReturn(false);
+    when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
+        .thenReturn(200L);
+    var task = handler.new CatchAllTask();
+
+    assertThatCode(task::run).doesNotThrowAnyException();
+    verify(jdbc, never())
+        .queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class);
+
+    task.run();
+
+    verify(jdbc, times(2))
+        .queryForObject(NudgeNotificationHandler.TARGET_IS_READ_REPLICA_SQL, Boolean.class);
+    verify(bus).post(FactInsertionNotification.internal());
+    assertThat(handler.notificationSer).hasValue(200);
   }
 
   @Test
