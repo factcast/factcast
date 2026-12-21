@@ -187,6 +187,22 @@ message MSG_OptionalSnapshot{
   MSG_Snapshot snapshot = 2;
 }
 
+message MSG_CryptoKeyRequest {
+  MSG_UUID subject_id = 1;
+  string algorithm = 2;
+  // Positive key size in bits, such as 256 for AES-256.
+  int32 key_size_bits = 3;
+}
+
+message MSG_CryptoKey {
+  bytes key = 1;
+}
+
+message MSG_OptionalCryptoKey {
+  // An absent key represents a successful lookup with no matching entry.
+  MSG_CryptoKey key = 1;
+}
+
 service RemoteFactStore {
   rpc subscribe (MSG_SubscriptionRequest) returns (stream MSG_Notification) {}
   rpc fetchById (MSG_UUID) returns (MSG_OptionalFact) {}
@@ -220,4 +236,11 @@ service RemoteFactStore {
 
   // 1.7 we added support for event explorer until filter
   rpc firstSerialAfter(MSG_Date) returns (MSG_Serial) {}
+
+  // 1.9 add shred key lookups
+
+  // Looks up the key without creating one.
+  rpc findKeyFor (MSG_CryptoKeyRequest) returns (MSG_OptionalCryptoKey) {}
+  // Concurrent calls for the same subject, algorithm and size return the same stored key.
+  rpc getOrCreateKeyFor (MSG_CryptoKeyRequest) returns (MSG_CryptoKey) {}
 }

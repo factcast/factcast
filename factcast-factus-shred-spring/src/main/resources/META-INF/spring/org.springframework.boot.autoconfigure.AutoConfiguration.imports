@@ -1,0 +1,2 @@
+org.factcast.factus.shred.spring.boot.autoconfiguration.CryptoShredAutoConfiguration
+org.factcast.factus.shred.spring.boot.autoconfiguration.MicrometerAutoConfiguration
