@@ -29,6 +29,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
+import nl.altindag.log.LogCaptor;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.internal.*;
 import org.factcast.store.internal.notification.*;
@@ -57,6 +58,7 @@ class NudgeNotificationHandlerTest {
   private NudgeNotificationHandler handler;
   private @Mock Timer timer;
   private @Mock Timer.Sample sample;
+  private @Mock java.util.Timer notificationTimer;
 
   @BeforeEach
   void setUp() {
@@ -69,7 +71,8 @@ class NudgeNotificationHandlerTest {
     lenient()
         .when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
         .thenReturn(200L);
-    handler = spy(new NudgeNotificationHandler(bus, jdbc, props, metrics, false));
+    handler =
+        spy(new NudgeNotificationHandler(bus, jdbc, props, metrics, false, notificationTimer));
   }
 
   @AfterEach
@@ -300,17 +303,26 @@ class NudgeNotificationHandlerTest {
         .when(bus)
         .post(any());
 
-    handler.nudge(new NudgeNotification(13));
-    assertThat(cdl.await(5, TimeUnit.SECONDS)).isTrue();
+    try (var logs = LogCaptor.forClass(NudgeNotificationHandler.class)) {
+      logs.setLogLevelToTrace();
+      handler.nudge(new NudgeNotification(13));
+      assertThat(cdl.await(5, TimeUnit.SECONDS)).isTrue();
 
-    verify(bus).register(any());
-    verify(bus).post(eq(FactInsertionNotification.internal("ns", "t1")));
-    verify(bus).post(eq(FactInsertionNotification.internal("ns", "t2")));
-    verify(bus).post(eq(FactInsertionNotification.internal("ns", "t3")));
-    verifyNoMoreInteractions(bus);
+      verify(bus).register(any());
+      verify(bus).post(eq(FactInsertionNotification.internal("ns", "t1")));
+      verify(bus).post(eq(FactInsertionNotification.internal("ns", "t2")));
+      verify(bus).post(eq(FactInsertionNotification.internal("ns", "t3")));
+      verifyNoMoreInteractions(bus);
 
-    // Running the first scheduled poll should emit another notification.
-    controlledTimer.tasks.get(0).run();
+      // Running the first scheduled poll should emit another notification.
+      controlledTimer.tasks.get(0).run();
+      assertThat(logs.getTraceLogs())
+          .filteredOn(message -> message.startsWith("Fetched "))
+          .containsExactly("Fetched multiple notifications in one query (count=3)");
+    }
+
+    verify(metrics).recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, 3);
+    verify(metrics).recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, 1);
     assertThat(cdl4.getCount()).isZero();
     verify(bus, times(2)).post(eq(FactInsertionNotification.internal("ns", "t1")));
     verifyNoMoreInteractions(bus);
@@ -362,8 +374,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollDispatchesWithoutANudgeAndSkipsImmediateRepeat() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollDispatchesWithoutANudgeAndSkipsImmediateRepeat() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(60_000L);
     var task = handler.new CatchAllTask();
 
@@ -376,8 +387,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollSkipsAfterAnOrdinaryRefresh() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollSkipsAfterAnOrdinaryRefresh() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(60_000L);
     handler.fetchPairsAndDispatch();
     clearInvocations(jdbc, bus);
@@ -388,8 +398,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollResumesAfterConfiguredIdleInterval() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollResumesAfterConfiguredIdleInterval() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
     handler.fetchPairsAndDispatch();
     when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
@@ -412,8 +421,7 @@ class NudgeNotificationHandlerTest {
   }
 
   @Test
-  void safetyPollHandlesDatabaseFailureAndRetriesLater() throws Exception {
-    stopBackgroundTimer();
+  void safetyPollHandlesDatabaseFailureAndRetriesLater() {
     when(props.getFactNotificationSafetyPollLatencyInMillis()).thenReturn(500L);
     when(jdbc.queryForObject(NudgeNotificationHandler.MAX_NOTIFICATION_SERIAL, Long.class))
         .thenThrow(new DataAccessResourceFailureException("database unavailable"))
@@ -457,11 +465,6 @@ class NudgeNotificationHandlerTest {
 
     assertThat(dispatched.await(5, TimeUnit.SECONDS)).isTrue();
     verify(jdbc, never()).execute(anyString());
-  }
-
-  private void stopBackgroundTimer() throws InterruptedException {
-    awaitInitialTimerTasks();
-    handler.timer.cancel();
   }
 
   @Test
@@ -555,6 +558,7 @@ class NudgeNotificationHandlerTest {
 
     assertThat(handler.notificationSer).hasValue(200);
     verify(bus, never()).post(any());
+    verify(metrics).recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, 0);
   }
 
   @Test
@@ -629,7 +633,7 @@ class NudgeNotificationHandlerTest {
         .thenReturn(200L);
 
     try (var ignored = requestRefreshDuringFirstUnlock()) {
-      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false);
+      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false, notificationTimer);
 
       assertThatCode(handler::fetchPairsAndDispatch).isSameAs(failure);
 
@@ -649,7 +653,7 @@ class NudgeNotificationHandlerTest {
         .thenThrow(secondFailure);
 
     try (var ignored = requestRefreshDuringFirstUnlock()) {
-      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false);
+      handler = new NudgeNotificationHandler(bus, jdbc, props, metrics, false, notificationTimer);
 
       assertThatCode(handler::fetchPairsAndDispatch).isSameAs(firstFailure);
 

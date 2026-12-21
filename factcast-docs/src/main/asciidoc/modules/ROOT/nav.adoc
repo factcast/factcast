@@ -55,6 +55,7 @@
 
 *** Projections
 **** xref:Usage/factus/projections/index.adoc[Overview]
+**** xref:Usage/factus/projections/initial-position.adoc[Initial Position]
 **** Snapshots
 ***** xref:Usage/factus/projections/snapshots/index.adoc[Overview]
 ***** xref:Usage/factus/projections/snapshots/snapshot-caching.adoc[Snapshot Caching]

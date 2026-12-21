@@ -241,10 +241,12 @@ public class NudgeNotificationHandler implements DisposableBean {
               lowerSerial,
               upperSerial);
 
-      if (!tuples.isEmpty()) {
-        log.trace("Fetched {} notification{}", tuples.size(), tuples.size() > 1 ? "s" : "");
-        tuples.forEach(t -> bus.post(t.toFactInsertionNotification()));
+      int count = tuples.size();
+      metrics.recordValue(StoreMetrics.VALUE.NOTIFICATIONS_PER_FETCH, count);
+      if (count > 1) {
+        log.trace("Fetched multiple notifications in one query (count={})", count);
       }
+      tuples.forEach(t -> bus.post(t.toFactInsertionNotification()));
       notificationSer.set(upperSerial);
     } finally {
       timerSample.stop(metricsTimer);

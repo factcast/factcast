@@ -24,6 +24,7 @@ import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import lombok.SneakyThrows;
+import nl.altindag.log.LogCaptor;
 import org.assertj.core.api.Assertions;
 import org.factcast.core.subscription.FactStreamHorizon;
 import org.factcast.core.subscription.SubscriptionImpl;
@@ -34,6 +35,8 @@ import org.factcast.store.internal.pipeline.*;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.quality.Strictness;
@@ -197,6 +200,77 @@ class PgSynchronizedQueryTest {
     assertThat(cursor).hasValue(42);
   }
 
+  @Test
+  void warnsWhenPipelineIsClosedDuringFinalFlush() {
+    uut = queryWithHorizon(0);
+    doThrow(new PipelineAlreadyClosedException())
+        .when(pipeline)
+        .process(any(Signal.FlushSignal.class));
+
+    try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
+      uut.run(false);
+
+      assertThat(logs.getLogEvents())
+          .singleElement()
+          .satisfies(
+              event -> {
+                assertThat(event.getLevel()).isEqualTo("WARN");
+                assertThat(event.getFormattedMessage())
+                    .isEqualTo("test skipping follow flush because the pipeline is already closed");
+                assertThat(event.getThrowable()).isEmpty();
+              });
+    }
+    verify(pipeline, never()).process(any(Signal.ErrorSignal.class));
+    verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());
+  }
+
+  @Test
+  void preservesQueryFailureWhenPipelineIsClosedDuringFinalFlush() {
+    uut = queryWithHorizon(10);
+    var queryFailure = new DataAccessResourceFailureException("connection unavailable");
+    when(connectionSupplier.getPooledAsSingleDataSource(anyList())).thenThrow(queryFailure);
+    doThrow(new PipelineAlreadyClosedException())
+        .when(pipeline)
+        .process(any(Signal.FlushSignal.class));
+
+    assertThatThrownBy(() -> uut.run(false)).isSameAs(queryFailure);
+    verify(pipeline, never()).process(any(Signal.ErrorSignal.class));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void logsOriginalFlushFailureBeforeNotifyingSubscriber(boolean pipelineClosed) {
+    uut = queryWithHorizon(0);
+    var flushFailure = new IllegalStateException("flush failed");
+    var errorSignal = Signal.of(flushFailure);
+    doThrow(flushFailure).when(pipeline).process(any(Signal.FlushSignal.class));
+
+    try (var logs = LogCaptor.forClass(PgSynchronizedQuery.class)) {
+      doAnswer(
+              invocation -> {
+                assertThat(logs.getLogEvents())
+                    .singleElement()
+                    .satisfies(
+                        event -> {
+                          assertThat(event.getLevel()).isEqualTo("ERROR");
+                          assertThat(event.getThrowable().orElseThrow()).isSameAs(flushFailure);
+                        });
+                if (pipelineClosed) {
+                  throw new PipelineAlreadyClosedException();
+                }
+                return null;
+              })
+          .when(pipeline)
+          .process(errorSignal);
+
+      uut.run(false);
+
+      assertThat(logs.getLogEvents()).hasSize(1);
+    }
+    verify(pipeline).process(errorSignal);
+    verify(serialToContinueFrom, never()).accumulateAndGet(anyLong(), any());
+  }
+
   @Nested
   class FactRowCallbackHandlerTest {
     @Mock(lenient = true)
@@ -348,7 +422,7 @@ class PgSynchronizedQueryTest {
         // act
         uut.run(false);
 
-        // the connection MUST have been terminated, as otherwise, we'd catch up from the last FSP
+        // Signal the flush failure so the client can resume from the last FSP it received.
         verify(pipeline).process(any(Signal.ErrorSignal.class));
       }
     }

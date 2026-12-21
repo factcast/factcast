@@ -85,7 +85,7 @@ class PgSynchronizedQuery {
 
   // the synchronized here is crucial!
   @SuppressWarnings({"SameReturnValue", "java:S1181"})
-  public synchronized void run(boolean useIndex) throws PipelineAlreadyClosedException {
+  public synchronized void run(boolean useIndex) {
     FactStreamHorizon horizon = horizonProvider.get();
     long horizonSerial = horizon.factSerial();
     boolean queryCompleted = false;
@@ -116,13 +116,23 @@ class PgSynchronizedQuery {
         if (queryCompleted) {
           serialToContinueFrom.accumulateAndGet(horizonSerial, Math::max);
         }
-      } catch (Throwable e) {
-        // this is necessary to end this subscription, so that the client can resubscribe using the
+      } catch (PipelineAlreadyClosedException ignored) {
+        // During catch-up, a closed pipeline stops upstream fetching. In the final follow flush,
+        // catching the close allows any pending query exception to propagate.
+        log.warn("{} skipping follow flush because the pipeline is already closed", debugInfo);
+      } catch (Throwable flushFailure) {
+        log.error("{} follow flush failed", debugInfo, flushFailure);
+        // Send the error to end this subscription, so that the client can resubscribe using the
         // FSP it received.
         // Note that the FSP assigned to this subscription might already be ahead, so that we would
         // run in the danger of skipping events.
         // see #4127
-        pipe.process(Signal.of(e));
+        try {
+          pipe.process(Signal.of(flushFailure));
+        } catch (PipelineAlreadyClosedException ignored) {
+          // The pipeline closed before it could accept the error signal. The flush failure is
+          // already logged.
+        }
       }
     }
   }

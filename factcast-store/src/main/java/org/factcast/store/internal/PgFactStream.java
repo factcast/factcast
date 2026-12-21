@@ -140,7 +140,7 @@ public class PgFactStream {
     try {
       if (request.ephemeral()) {
         // just fast forward to the latest event published by now
-        serial.set(horizonProvider.get().factSerial());
+        ephemeralFastForward();
       } else {
         doCatchup();
       }
@@ -252,6 +252,25 @@ public class PgFactStream {
   }
 
   @VisibleForTesting
+  void ephemeralFastForward() {
+    if (isConnected()) {
+
+      long horizonSer = horizonProvider.get().factSerial();
+      if (horizonSer == 0) return;
+
+      UUID targetId =
+          new JdbcTemplate(connectionSupplier.dataSource())
+              .queryForObject(
+                  "SELECT (header->>'id')::uuid FROM fact WHERE ser=?", UUID.class, horizonSer);
+      log.debug("{} sending ephemeral ffwd to horizon (serial {})", request, horizonSer);
+      pipeline.process(Signal.of(FactStreamPosition.of(targetId, horizonSer)));
+
+      // this is basically an internal ffwd:
+      serial.set(horizonSer);
+    }
+  }
+
+  @VisibleForTesting
   void doCatchup() throws CatchupException {
     try (var suppression = logSuppression.forCatchup(request)) {
       if (!isConnected()) return;
@@ -310,8 +329,9 @@ public class PgFactStream {
         // temporary error with the offload datasource, that would make it reasonable to fall back
         // to the primary.
         //
-        // We decide to escalate if the pipeline was closed, so that the primary isn't tried
-        if (pipeline.isClosed()) throw new CatchupException(e);
+        // Escalate closure or interruption so cancellation cannot start another query on primary.
+        if (pipeline.isClosed() || Thread.currentThread().isInterrupted())
+          throw new CatchupException(e);
         else {
           log.error("Error during catchup phase 1 on offload data source. Skipping phase one.", e);
           return serial.get();

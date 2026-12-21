@@ -1,0 +1,73 @@
+= Initial Position
+:icons: font
+
+By default, a projection without a saved fact stream position processes all matching historical facts.
+Override `Projection.initialPosition()` to choose a different starting point, for example when maintaining a cache or counting activity only from startup onward.
+
+== Choosing a Starting Point
+
+The factories are available on `org.factcast.factus.projection.InitialPosition`:
+
+[cols="1,2", options="header"]
+|===
+|Factory |Behavior when no saved fact UUID exists
+|`InitialPosition.fromScratch()` |Processes all matching facts from the beginning. This is the default.
+|`InitialPosition.fromNow()` |Skips history up to the server's approximate current stream horizon and consumes matching facts after it.
+|`InitialPosition.from(factIdExclusive)` |Consumes matching facts after the supplied UUID. The referenced fact itself is excluded. If the UUID does not exist in the event store, consumption starts from scratch.
+|===
+
+A saved fact stream position takes precedence over this setting.
+Factus resumes after the saved position without calling `initialPosition()`.
+Changing the override therefore does not reposition a projection that already has a saved position.
+The projection's fact specifications still determine which facts it handles.
+
+== Usage
+
+Add an override to your projection to choose its initial position:
+
+[source,java]
+----
+import lombok.NonNull;
+import org.factcast.factus.projection.InitialPosition;
+
+// Inside your projection class:
+@Override
+public @NonNull InitialPosition initialPosition() {
+    return InitialPosition.fromNow();
+}
+----
+
+For a subscribed projection, subscribe as usual:
+
+[source,java]
+----
+var subscription = factus.subscribeAndBlock(projection);
+subscription.awaitCatchup();
+----
+
+For a managed projection, update as usual:
+
+[source,java]
+----
+factus.update(projection);
+----
+
+With `fromNow()`, the starting point is chosen when consumption begins, rather than when the projection object is constructed.
+Historical events before that point are intentionally skipped.
+Use `fromScratch()` when the model requires its complete event history, or `from(factIdExclusive)` when it should start after a known fact.
+
+== Projections That Retain a Fact Stream Position
+
+`ManagedProjection` and `SubscribedProjection` implement `FactStreamPositionAware`.
+They retain their progress, so the initial position is used only while no saved position exists.
+For example, a managed projection initialized with `fromNow()` can consume events published between successive updates by resuming from its saved position.
+
+Whether this also works across deployments depends on how the position is stored:
+
+* Local projections retain their position in memory. A new instance after a restart has no saved position and uses `initialPosition()` again.
+* Externalized projections can resume across deployments when both their position and corresponding model state are persisted. Events published while the application is stopped are then consumed after it resumes.
+
+Implementing `FactStreamPositionAware` alone does not make the position persistent across restarts.
+
+Automatic recovery of an existing subscription after a temporary connection failure will resume from its recorded position.
+See xref:ROOT:Setup/gRPC Client/grpc-resilience.adoc#ephemeral-subscriptions[gRPC resilience] for the conditions and limits of that recovery.

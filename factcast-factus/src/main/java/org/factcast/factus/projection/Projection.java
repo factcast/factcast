@@ -37,4 +37,8 @@ public interface Projection extends ProgressAware {
   default void onError(@NonNull Throwable exception) {
     LoggerFactory.getLogger(getClass()).warn("Unhandled onError:", exception);
   }
+
+  default @NonNull InitialPosition initialPosition() {
+    return InitialPosition.fromScratch();
+  }
 }

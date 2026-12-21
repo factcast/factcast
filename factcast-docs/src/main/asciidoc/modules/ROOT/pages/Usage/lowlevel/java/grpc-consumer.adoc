@@ -82,6 +82,12 @@ class QueryOptimizedView {
 
 == Example Code: Ephemeral
 
+`fromNowOn()` skips history up to the server's approximate current stream horizon on initial connection.
+With resilience enabled, the gRPC client resumes after its last recorded position following a retryable connection failure, catching up on matching facts published during the interruption.
+Recording a position before the first matching fact requires server support for ephemeral fast-forward notifications and `factcast.grpc.client.enable-fast-forward=true` (the default).
+If no valid position has been recorded, reconnecting selects a new current boundary and can skip intervening facts.
+See xref:ROOT:Setup/gRPC Client/grpc-resilience.adoc#ephemeral-subscriptions[gRPC resilience] for details, including the empty-store case and the lifetime of the cursor.
+
 [source,java]
 ----
 @Component
