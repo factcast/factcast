@@ -35,6 +35,7 @@ import org.springframework.jdbc.core.*;
 public class NudgeNotificationHandler implements DisposableBean {
   static final String BASE_EXISTS_SQL = "SELECT (exists(select 1 from notification where ser=?))";
   static final String MAX_NOTIFICATION_SERIAL = "SELECT COALESCE(MAX(ser),0) FROM notification";
+  static final String TARGET_IS_READ_REPLICA_SQL = "SELECT pg_is_in_recovery()";
   private final @NonNull EventBus bus;
   private final @NonNull JdbcTemplate jdbc;
   private final @NonNull StoreConfigurationProperties props;
@@ -47,6 +48,8 @@ public class NudgeNotificationHandler implements DisposableBean {
   private final ReentrantLock refreshLock = new ReentrantLock();
   private final io.micrometer.core.instrument.@NonNull Timer metricsTimer;
   private final AtomicLong lastPoll = new AtomicLong(0);
+  // read-only instances check once whether they are connected to a read replica
+  private volatile Boolean connectedToReadReplica;
 
   public NudgeNotificationHandler(
       @NonNull EventBus bus,
@@ -260,11 +263,32 @@ public class NudgeNotificationHandler implements DisposableBean {
       if (System.currentTimeMillis() - lastPoll.get()
           > props.getFactNotificationSafetyPollLatencyInMillis()) {
         try {
+          if (isConnectedToReadReplica()) {
+            cancel();
+            return;
+          }
           fetchPairsAndDispatch();
         } catch (RuntimeException e) {
           log.warn("Scheduled safety notification poll failed", e);
         }
       }
+    }
+
+    private boolean isConnectedToReadReplica() {
+      // a writable instance cannot be connected to a replica
+      if (!props.isReadOnlyModeEnabled()) {
+        return false;
+      }
+      if (connectedToReadReplica == null) {
+        connectedToReadReplica =
+            Boolean.TRUE.equals(jdbc.queryForObject(TARGET_IS_READ_REPLICA_SQL, Boolean.class));
+        if (connectedToReadReplica) {
+          log.info(
+              "Connected to a read replica (pg_is_in_recovery). The unlogged notification table"
+                  + " cannot be read there, so the safety notification poll is disabled.");
+        }
+      }
+      return connectedToReadReplica;
     }
   }
 }
