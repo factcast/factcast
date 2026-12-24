@@ -17,6 +17,7 @@ package org.factcast.server.security.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.*;
 import org.mockito.Mockito;
@@ -26,7 +27,15 @@ class FactCastAccountTest {
   private FactCastAccount uut = new FactCastAccount("foo");
 
   @Test
-  void testDefaultsToFalse() {
+  void authenticatedAccountsDefaultToKeyAccess() {
+    assertTrue(uut.cryptoKeyAccess());
+    assertTrue(new FactCastAccount("client", List.of()).cryptoKeyAccess());
+    assertFalse(new FactCastAccount("client", List.of(), false).cryptoKeyAccess());
+    assertFalse(FactCastAccount.GOD.cryptoKeyAccess());
+  }
+
+  @Test
+  void namespaceAccessDefaultsToFalse() {
     uut.initialize(Mockito.mock(FactCastAccessConfiguration.class));
     assertFalse(uut.canRead("foo"));
     assertFalse(uut.canWrite("foo"));

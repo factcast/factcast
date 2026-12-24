@@ -186,6 +186,14 @@ message MSG_OptionalSnapshot{
   bool present = 1;
   MSG_Snapshot snapshot = 2;
 }
+message MSG_CryptoKeyRequest {
+  MSG_UUID subject_id = 1;
+  string algorithm = 2;
+  int32 key_size_bits = 3;
+}
+message MSG_CryptoKey {
+  optional bytes key = 1;
+}
 
 service RemoteFactStore {
   rpc subscribe (MSG_SubscriptionRequest) returns (stream MSG_Notification) {}
@@ -220,4 +228,8 @@ service RemoteFactStore {
 
   // 1.7 we added support for event explorer until filter
   rpc firstSerialAfter(MSG_Date) returns (MSG_Serial) {}
+
+  // 1.9 adds authenticated CryptoShred key operations
+  rpc findKey(MSG_CryptoKeyRequest) returns (MSG_CryptoKey) {}
+  rpc getOrCreateKey(MSG_CryptoKeyRequest) returns (MSG_CryptoKey) {}
 }

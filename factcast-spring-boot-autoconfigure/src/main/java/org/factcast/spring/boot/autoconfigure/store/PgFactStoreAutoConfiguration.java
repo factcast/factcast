@@ -29,7 +29,10 @@ import org.springframework.context.annotation.*;
 
 @SuppressWarnings("resource")
 @Slf4j
-@AutoConfiguration
+@AutoConfiguration(
+    afterName = "org.factcast.factus.shred.keys.dynamo.DynamoCryptoKeyStoreAutoConfiguration",
+    beforeName =
+        "org.factcast.factus.shred.spring.boot.autoconfiguration.CryptoShredAutoConfiguration")
 @EnableConfigurationProperties
 @ConditionalOnClass(PgFactStoreConfiguration.class)
 @Import(PgFactStoreConfiguration.class)

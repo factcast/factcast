@@ -1,0 +1,71 @@
+= PostgreSQL key store
+:icons: font
+
+By default, FactCast stores CryptoShred keys in the facts database and shares its connection pool.
+On startup, a writable FactCast server runs Liquibase to create and maintain the `shred_key` table automatically.
+No extra configuration is required for this setup.
+A custom `CryptoKeyStore` or the DynamoDB module takes precedence over the built-in PostgreSQL store.
+
+== Use a dedicated key database
+
+To manage key backups and retention separately, use a dedicated PostgreSQL database.
+First provision a database, a schema and a login.
+This example uses `factcast_keys`, `key_store` and `fc_key_owner`, respectively.
+
+Connect to `factcast_keys` as the database and schema owner and grant the FactCast login these privileges.
+
+[source,sql]
+----
+GRANT CONNECT ON DATABASE factcast_keys TO fc_key_owner;
+GRANT USAGE, CREATE ON SCHEMA key_store TO fc_key_owner;
+----
+
+FactCast uses the same login for Liquibase migrations and key operations.
+Keep ownership of the tables with this login so Liquibase can update them on future starts.
+The key store requires no PostgreSQL extensions or superuser privileges.
+The xref:Setup/prerequisites.adoc[facts database] has its own requirements.
+
+Configure every FactCast server to use the same key database and schema.
+Set `KEY_DB_USER` to `fc_key_owner` and `KEY_DB_PASSWORD` to its password.
+Keep `spring.datasource.*` pointed at the facts database.
+
+[source,properties]
+----
+factcast.store.key-database.url=jdbc:postgresql://keys.example.org:5432/factcast_keys?currentSchema=key_store&sslmode=verify-full
+factcast.store.key-database.username=${KEY_DB_USER}
+factcast.store.key-database.password=${KEY_DB_PASSWORD}
+----
+
+FactCast opens a separate connection pool for the key database.
+The `currentSchema` parameter selects the schema where Liquibase creates the tables and FactCast looks up keys.
+If a key is missing or the key database is unavailable, FactCast never retries the operation against the facts database.
+
+A read-only server needs an existing `shred_key` table.
+Its login needs only `CONNECT` on the database, `USAGE` on the schema and `SELECT` on the table.
+
+== Optional deletion role
+
+The gRPC service supports lookup and creation.
+If a separate process deletes keys by subject, give it a dedicated role.
+PostgreSQL requires https://www.postgresql.org/docs/current/sql-delete.html[read access to columns used in the deletion condition].
+The following grants allow deletion by `subject_id` without granting access to `key_bytes`.
+
+[source,sql]
+----
+GRANT CONNECT ON DATABASE factcast_keys TO fc_key_eraser;
+GRANT USAGE ON SCHEMA key_store TO fc_key_eraser;
+GRANT DELETE, SELECT (subject_id) ON TABLE key_store.shred_key TO fc_key_eraser;
+----
+
+Check inherited privileges and grants to `PUBLIC` as well.
+Follow xref:Setup/shredding-keys.adoc[Shredding keys] to delete all keys for a subject and verify the result.
+
+== Move existing keys and plan for recovery
+
+Changing the JDBC URL does not move existing keys.
+Pause key creation and deletion, transfer the existing rows securely, and point all servers at the new database.
+Verify that historical facts can be decrypted before resuming writes.
+
+Include replicas, archived write-ahead logs and backups of both the old and new databases in the retention policy.
+A restore can bring deleted keys back.
+Before reopening access after a restore, reapply deletions made since the recovery point.

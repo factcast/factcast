@@ -38,6 +38,7 @@ import lombok.NonNull;
 import lombok.SneakyThrows;
 import nl.altindag.log.LogCaptor;
 import org.assertj.core.api.Assertions;
+import org.factcast.client.grpc.GrpcFactStore;
 import org.factcast.core.Fact;
 import org.factcast.core.spec.FactSpec;
 import org.factcast.core.store.FactStore;
@@ -50,6 +51,7 @@ import org.factcast.grpc.api.ConditionalPublishRequest;
 import org.factcast.grpc.api.EnumerateVersionsRequest;
 import org.factcast.grpc.api.StateForRequest;
 import org.factcast.grpc.api.conv.ProtoConverter;
+import org.factcast.grpc.api.conv.ProtocolVersion;
 import org.factcast.grpc.api.gen.FactStoreProto.*;
 import org.factcast.grpc.api.gen.FactStoreProto.MSG_Facts.Builder;
 import org.factcast.server.grpc.metrics.NOPServerMetrics;
@@ -553,7 +555,13 @@ public class FactStoreGrpcServiceTest {
     ArgumentCaptor<Tags> tagsCaptor = ArgumentCaptor.forClass(Tags.class);
     verify(metrics).count(same(ServerMetrics.EVENT.CLIENT_VERSION), tagsCaptor.capture());
     verify(so).onCompleted();
-    verify(so).onNext(any(MSG_ServerConfig.class));
+    var config = ArgumentCaptor.forClass(MSG_ServerConfig.class);
+    verify(so).onNext(config.capture());
+
+    var advertised = conv.fromProto(config.getValue()).version();
+    assertThat(advertised).isEqualTo(ProtocolVersion.of(1, 9, 0));
+    assertThat(advertised).isEqualTo(GrpcFactStore.PROTOCOL_VERSION);
+    assertThat(ProtocolVersion.of(1, 8, 0).isCompatibleTo(advertised)).isTrue();
 
     assertThat(tagsCaptor.getValue().stream())
         .hasSize(2)
