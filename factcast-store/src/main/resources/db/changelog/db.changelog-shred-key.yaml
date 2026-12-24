@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-cryptoshred-key-store
+      author: factcast
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: factcast/cryptoshred/create_shred_key.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: true

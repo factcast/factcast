@@ -20,8 +20,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.NonNull;
-import org.factcast.factus.shred.metrics.CryptoMetrics;
-import org.factcast.factus.shred.metrics.MetricsCallable;
+import org.factcast.shred.metrics.CryptoMetrics;
+import org.factcast.shred.metrics.DecryptionFailureReason;
+import org.factcast.shred.metrics.MetricsCallable;
 
 @AllArgsConstructor(access = AccessLevel.PROTECTED)
 public class MicrometerCryptoMetrics implements CryptoMetrics {
@@ -55,8 +56,12 @@ public class MicrometerCryptoMetrics implements CryptoMetrics {
   }
 
   @Override
-  public void notifyDecryptionFailure(Exception e) {
+  public void notifyDecryptionFailure(@NonNull DecryptionFailureReason reason) {
+    // Keep the untagged counter compatible with legacy CryptoShred in a shared registry.
     decryptionFailure.increment();
+    registry
+        .counter("cryptoshred.decryption.failure.by.reason", "reason", reason.name())
+        .increment();
   }
 
   @Override
@@ -79,7 +84,7 @@ public class MicrometerCryptoMetrics implements CryptoMetrics {
   }
 
   @Override
-  public <T> T timedFindKey(org.factcast.factus.shred.metrics.MetricsCallable<T> fn) {
+  public <T> T timedFindKey(MetricsCallable<T> fn) {
     return timed("cryptoshred_find_key", fn);
   }
 

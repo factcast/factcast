@@ -18,6 +18,7 @@ package org.factcast.server.grpc;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.cache.*;
 import com.google.common.hash.Hashing;
+import com.google.protobuf.ByteString;
 import io.github.bucket4j.*;
 import io.grpc.*;
 import io.grpc.stub.*;
@@ -62,7 +63,7 @@ import org.springframework.security.core.context.*;
 @SuppressWarnings("all")
 public class FactStoreGrpcService extends RemoteFactStoreImplBase implements InitializingBean {
 
-  public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 8, 0);
+  public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 9, 0);
 
   static final AtomicLong subscriptionIdStore = new AtomicLong();
 
@@ -100,6 +101,84 @@ public class FactStoreGrpcService extends RemoteFactStoreImplBase implements Ini
         props,
         new NOPServerMetrics(),
         new CompressionCodecs(CompressorRegistry.getDefaultInstance()));
+  }
+
+  @Override
+  @Secured(FactCastAuthority.AUTHENTICATED)
+  public void findKey(MSG_CryptoKeyRequest request, StreamObserver<MSG_CryptoKey> response) {
+    handleKeyRequest(request, response, false);
+  }
+
+  @Override
+  @Secured(FactCastAuthority.AUTHENTICATED)
+  public void getOrCreateKey(MSG_CryptoKeyRequest request, StreamObserver<MSG_CryptoKey> response) {
+    handleKeyRequest(request, response, true);
+  }
+
+  private void handleKeyRequest(
+      MSG_CryptoKeyRequest request, StreamObserver<MSG_CryptoKey> response, boolean create) {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth == null
+        || !auth.isAuthenticated()
+        || !(auth.getPrincipal() instanceof FactCastUser user)) {
+      response.onError(Status.UNAUTHENTICATED.asRuntimeException());
+      return;
+    }
+    if (!user.canAccessKeys()) {
+      response.onError(Status.PERMISSION_DENIED.asRuntimeException());
+      return;
+    }
+    CryptoKeyId id;
+    try {
+      // Protobuf returns a default UUID for an absent field. Require an explicit subject.
+      if (!request.hasSubjectId()) {
+        throw new IllegalArgumentException("Missing key subject");
+      }
+      id =
+          new CryptoKeyId(
+              converter.fromProto(request.getSubjectId()),
+              request.getAlgorithm(),
+              request.getKeySizeBits());
+    } catch (IllegalArgumentException e) {
+      response.onError(
+          Status.INVALID_ARGUMENT.withDescription("Invalid key selector").asRuntimeException());
+      return;
+    }
+    var result = MSG_CryptoKey.newBuilder();
+    try {
+      Optional<byte[]> key =
+          create ? Optional.of(store.getOrCreateKeyFor(id)) : store.findKeyFor(id);
+      if (key.isPresent()) {
+        byte[] bytes = key.get();
+        // Custom stores may return empty key material instead of reporting corruption.
+        if (bytes.length == 0) throw new CorruptCryptoKeyException();
+        result.setKey(ByteString.copyFrom(bytes));
+      }
+    } catch (CorruptCryptoKeyException e) {
+      response.onError(
+          Status.DATA_LOSS.withDescription("Invalid key material").asRuntimeException());
+      return;
+    } catch (UnsupportedCryptoKeyStoreException e) {
+      // The RPC exists. Only the configured store lacks key support.
+      response.onError(
+          Status.FAILED_PRECONDITION
+              .withDescription("The configured FactStore does not support CryptoShred keys")
+              .asRuntimeException());
+      return;
+    } catch (ReadOnlyKeyStoreException e) {
+      response.onError(
+          Status.FAILED_PRECONDITION
+              .withDescription("Key creation requires a writable FactCast store")
+              .asRuntimeException());
+      return;
+    } catch (RuntimeException e) {
+      // Storage exceptions may contain sensitive backend details.
+      response.onError(
+          Status.INTERNAL.withDescription("Key store operation failed").asRuntimeException());
+      return;
+    }
+    response.onNext(result.build());
+    response.onCompleted();
   }
 
   @Override

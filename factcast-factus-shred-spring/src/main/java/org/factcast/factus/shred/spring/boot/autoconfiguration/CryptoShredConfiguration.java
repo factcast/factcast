@@ -18,59 +18,77 @@ package org.factcast.factus.shred.spring.boot.autoconfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.NonNull;
 import org.factcast.core.store.CryptoKeyStore;
+import org.factcast.core.util.FactCastJson;
+import org.factcast.factus.event.DefaultEventSerializer;
+import org.factcast.factus.event.EventSerializer;
 import org.factcast.factus.shred.*;
-import org.factcast.factus.shred.keys.CryptoKeyRepository;
-import org.factcast.factus.shred.keys.CryptoKeySize;
-import org.factcast.factus.shred.keys.FactStoreCryptoKeyRepository;
-import org.factcast.factus.shred.metrics.CryptoMetrics;
+import org.factcast.shred.metrics.CryptoMetrics;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableConfigurationProperties({CryptoShredProperties.class, CryptoShredProperties.Legacy.class})
 public class CryptoShredConfiguration {
 
-  @Bean
-  @ConditionalOnBean(CryptoKeyStore.class)
+  @Bean("factcastCryptoKeyRepository")
   @ConditionalOnMissingBean(CryptoKeyRepository.class)
-  public CryptoKeyRepository cryptoKeyRepository(CryptoKeyStore store) {
-    return new FactStoreCryptoKeyRepository(store);
+  public CryptoKeyRepository cryptoKeyRepository(
+      CryptoShredProperties properties,
+      ObjectProvider<CryptoKeyStore> local,
+      ObjectProvider<GrpcCryptoKeyRepositoryAutoConfiguration.GrpcRepositoryFactory> remote) {
+    if (properties.grpc().enabled()) {
+      return remote.getObject().create();
+    }
+    return new FactStoreCryptoKeyRepository(local.getObject());
   }
 
-  @Bean
+  @Bean("factcastCryptoModule")
   @ConditionalOnMissingBean
   public CryptoModule cryptoModule(
-      @NonNull @Value("${cryptoshred.defaults.algorithm:AES}") String algo,
-      @Value("${cryptoshred.defaults.keySize:256}") int size,
       @NonNull CryptoKeyRepository repository,
       @NonNull CryptoEngine engine,
       @Autowired(required = false) CryptoMetrics metrics) {
     if (metrics == null) {
       metrics = new CryptoMetrics.NOP();
     }
-    return new CryptoModule(
-        engine, repository, CryptoAlgorithm.of(algo), CryptoKeySize.of(size), metrics);
+    return new CryptoModule(engine, repository, metrics);
   }
 
-  @Bean
+  @Bean("factcastCryptoEngine")
   @ConditionalOnMissingBean
-  public CryptoEngine cryptoEngine(@Value("${cryptoshred.initVector:#{null}}") String initVector) {
-    // then we'll need an initVector
-    if (initVector == null || initVector.length() < 1) {
-      throw new CryptoPropertyMissingException(
-          "cryptoshred.initVector (non-empty String) is required unless you define a"
-              + " CryptoEngine.");
+  public CryptoEngine cryptoEngine(
+      CryptoShredProperties properties, CryptoShredProperties.Legacy legacy) {
+    String legacyInitVector = properties.legacyInitVector();
+    if (legacyInitVector == null) {
+      legacyInitVector = legacy.initVector();
     }
-    return new JDKCryptoEngine(CryptoInitializationVector.of(initVector));
+    boolean useRandomInitVector =
+        properties.useRandomInitVector() != null
+            ? properties.useRandomInitVector()
+            : legacy.useRandomInitVector();
+    if (!useRandomInitVector && (legacyInitVector == null || legacyInitVector.isEmpty())) {
+      throw new CryptoPropertyMissingException(
+          "Fixed-IV mode requires factcast.factus.cryptoshred.legacyInitVector or cryptoshred.initVector.");
+    }
+    // Random mode uses the configured IV only to read historical payloads without a stored IV.
+    return new JDKCryptoEngine(legacyInitVector, useRandomInitVector);
   }
 
   @Bean
   @ConditionalOnMissingBean
   public ObjectMapper objectMapper(CryptoModule cm) {
-    return new ObjectMapper().registerModule(cm);
+    return FactCastJson.mapper().copy().registerModule(cm);
+  }
+
+  @Bean
+  @ConditionalOnMissingBean(EventSerializer.class)
+  public EventSerializer eventSerializer(ObjectMapper mapper, CryptoModule module) {
+    // Preserve application customizations without enabling CryptoShred on unrelated JSON endpoints.
+    return new DefaultEventSerializer(mapper.copy().registerModule(module));
   }
 
   public static class CryptoPropertyMissingException extends IllegalArgumentException {

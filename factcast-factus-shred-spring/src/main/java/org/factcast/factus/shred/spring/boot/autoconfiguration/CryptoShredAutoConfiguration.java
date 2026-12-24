@@ -19,6 +19,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Import;
 
 @AutoConfiguration(
+    beforeName = "org.factcast.spring.boot.autoconfigure.core.FactCastAutoConfiguration",
     afterName = "org.factcast.spring.boot.autoconfigure.client.grpc.GrpcFactStoreAutoConfiguration")
 @Import(CryptoShredConfiguration.class)
 public class CryptoShredAutoConfiguration {}

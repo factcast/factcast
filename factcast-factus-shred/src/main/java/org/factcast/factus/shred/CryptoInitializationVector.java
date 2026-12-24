@@ -17,6 +17,7 @@ package org.factcast.factus.shred;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import javax.crypto.spec.IvParameterSpec;
 import lombok.NonNull;
 import lombok.Value;
 
@@ -25,12 +26,17 @@ public class CryptoInitializationVector {
   @NonNull String initVector;
 
   public byte[] getBytes() {
-    // make sure, we have 16 bytes there
-    StringBuffer sb = new StringBuffer(initVector);
+    if (initVector.isEmpty()) throw new IllegalArgumentException("Empty initialization vector");
+    // Match historical CryptoShred's character expansion before UTF-8 conversion.
+    StringBuilder sb = new StringBuilder(initVector);
     while (sb.length() < 16) sb.append(initVector);
 
     byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
     // take the first 16 bytes
     return Arrays.copyOf(bytes, 16);
+  }
+
+  public IvParameterSpec getIvParameterSpec() {
+    return new IvParameterSpec(getBytes());
   }
 }

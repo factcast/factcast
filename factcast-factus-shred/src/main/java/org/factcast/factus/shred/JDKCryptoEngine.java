@@ -15,22 +15,19 @@
  */
 package org.factcast.factus.shred;
 
-import java.security.InvalidAlgorithmParameterException;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
+import java.security.GeneralSecurityException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import javax.crypto.*;
+import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
-import org.factcast.factus.shred.keys.CryptoKey;
-import org.factcast.factus.shred.keys.CryptoKeySize;
+import org.factcast.shred.keys.CryptoAlgorithm;
+import org.factcast.shred.keys.CryptoEngineException;
+import org.factcast.shred.keys.CryptoKey;
 
-@RequiredArgsConstructor
-public class JDKCryptoEngine implements CryptoEngine {
+public class JDKCryptoEngine extends AbstractCryptoEngine {
 
   private final Map<CryptoAlgorithm, String> exactCipherNames = createExactCipherMapping();
 
@@ -41,59 +38,41 @@ public class JDKCryptoEngine implements CryptoEngine {
     return Collections.unmodifiableMap(map);
   }
 
-  @NonNull private final CryptoInitializationVector initVector;
+  public JDKCryptoEngine(@NonNull CryptoInitializationVector initVector) {
+    this(initVector.getInitVector(), false);
+  }
+
+  public JDKCryptoEngine(String legacyInitVector, boolean useRandomInitVector) {
+    super(legacyInitVector, useRandomInitVector);
+  }
 
   @Override
   public byte[] decrypt(
-      @NonNull CryptoAlgorithm algo, @NonNull CryptoKey cryptoKey, @NonNull byte[] bytes) {
-    IvParameterSpec iv = new IvParameterSpec(initVector.getBytes());
-    try {
-      Cipher cipher = getCipher(algo);
-      SecretKeySpec secret = new SecretKeySpec(cryptoKey.getBytes(), algo.getId());
-      cipher.init(Cipher.DECRYPT_MODE, secret, iv);
-      return cipher.doFinal(bytes);
-    } catch (InvalidKeyException
-        | InvalidAlgorithmParameterException
-        | IllegalBlockSizeException
-        | BadPaddingException e) {
-      throw new CryptoEngineException(e);
-    }
+      @NonNull CryptoAlgorithm algorithm,
+      @NonNull CryptoKey key,
+      @NonNull byte[] bytes,
+      IvParameterSpec storedIv) {
+    return process(
+        Cipher.DECRYPT_MODE, algorithm, key, bytes, resolveInitVectorForDecryption(storedIv));
   }
 
   @Override
   public byte[] encrypt(
-      @NonNull byte[] unencypted, @NonNull CryptoAlgorithm algorithm, @NonNull CryptoKey key) {
+      @NonNull byte[] plaintext,
+      @NonNull CryptoAlgorithm algorithm,
+      @NonNull CryptoKey key,
+      @NonNull IvParameterSpec iv) {
+    return process(Cipher.ENCRYPT_MODE, algorithm, key, plaintext, iv);
+  }
 
-    IvParameterSpec iv = new IvParameterSpec(initVector.getBytes());
+  private byte[] process(
+      int mode, CryptoAlgorithm algorithm, CryptoKey key, byte[] input, IvParameterSpec iv) {
     try {
-      Cipher cipher = getCipher(algorithm);
+      Cipher cipher = Cipher.getInstance(exactCipherNames.get(algorithm));
       SecretKeySpec secret = new SecretKeySpec(key.getBytes(), algorithm.getId());
-      cipher.init(Cipher.ENCRYPT_MODE, secret, iv);
-      return cipher.doFinal(unencypted);
-    } catch (InvalidKeyException
-        | InvalidAlgorithmParameterException
-        | IllegalBlockSizeException
-        | BadPaddingException e) {
-      throw new CryptoEngineException(e);
-    }
-  }
-
-  private Cipher getCipher(@NonNull CryptoAlgorithm defaultAlgorithm) {
-    try {
-      return Cipher.getInstance(exactCipherNames.get(defaultAlgorithm));
-    } catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
-      throw new CryptoEngineException(e);
-    }
-  }
-
-  @Override
-  public CryptoKey generateKey(@NonNull CryptoAlgorithm algo, @NonNull CryptoKeySize size) {
-    try {
-      KeyGenerator kgen = KeyGenerator.getInstance(algo.getId());
-      kgen.init(size.asInt());
-      SecretKey secret = kgen.generateKey();
-      return CryptoKey.fromBytes(secret.getEncoded());
-    } catch (NoSuchAlgorithmException e) {
+      cipher.init(mode, secret, iv);
+      return cipher.doFinal(input);
+    } catch (GeneralSecurityException e) {
       throw new CryptoEngineException(e);
     }
   }

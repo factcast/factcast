@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class MicrometerCryptoMetricsConfiguration {
-  @Bean
+  @Bean("factcastMicrometerCryptoMetrics")
   public MicrometerCryptoMetrics micrometerCryptoMetrics(MeterRegistry reg) {
     return new MicrometerCryptoMetrics(reg);
   }

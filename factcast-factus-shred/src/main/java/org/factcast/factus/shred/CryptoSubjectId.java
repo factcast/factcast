@@ -19,21 +19,34 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor(staticName = "of")
 public class CryptoSubjectId {
 
-  @NonNull private final Supplier<UUID> supplier;
+  private Supplier<UUID> supplier;
+  private UUID id;
 
-  public UUID getId() {
-    return Objects.requireNonNull(supplier.get());
+  private CryptoSubjectId(Supplier<UUID> supplier) {
+    this.supplier = supplier;
+  }
+
+  public static CryptoSubjectId of(@NonNull Supplier<UUID> supplier) {
+    return new CryptoSubjectId(supplier);
+  }
+
+  public synchronized UUID getId() {
+    if (id == null) {
+      // Key lookup and the serialized envelope must always refer to the same owner.
+      id = Objects.requireNonNull(supplier.get());
+      supplier = null; // Release any event captured by the supplier after successful resolution.
+    }
+    return id;
   }
 
   public static CryptoSubjectId of(@NonNull UUID id) {
     return of(() -> id);
   }
 
+  @Override
   public boolean equals(final Object o) {
     if (o == this) {
       return true;
@@ -45,11 +58,14 @@ public class CryptoSubjectId {
     return Objects.equals(this.getId(), other.getId());
   }
 
+  @Override
   public int hashCode() {
-    return supplier.get().hashCode();
+    return getId().hashCode();
   }
 
-  // might trigger premature get()
-  // public String toString() { return "CryptoSubjectId(id=" + this.getId() + ")";
-  // }
+  @Override
+  public String toString() {
+    // Object.toString() would call hashCode() and resolve the owner prematurely.
+    return "CryptoSubjectId[redacted]";
+  }
 }

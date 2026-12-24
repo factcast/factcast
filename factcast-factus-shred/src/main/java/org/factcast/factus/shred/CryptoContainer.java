@@ -15,20 +15,29 @@
  */
 package org.factcast.factus.shred;
 
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.JsonSerializable;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Optional;
-import lombok.AccessLevel;
+import javax.crypto.spec.IvParameterSpec;
 import lombok.Getter;
 import lombok.NonNull;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.factcast.factus.shred.keys.CryptoKey;
-import org.factcast.factus.shred.keys.CryptoKeyRepository;
-import org.factcast.factus.shred.keys.CryptoKeySize;
-import org.factcast.factus.shred.metrics.CryptoMetrics;
+import org.factcast.shred.keys.CryptoAlgorithm;
+import org.factcast.shred.keys.CryptoKey;
+import org.factcast.shred.keys.CryptoKeySize;
+import org.factcast.shred.metrics.CryptoMetrics;
+import org.factcast.shred.metrics.DecryptionFailureReason;
 
 @Slf4j
-public class CryptoContainer<T> extends OptionalBehavior<T> {
+public class CryptoContainer<T> extends OptionalBehavior<T> implements JsonSerializable {
 
   public CryptoContainer(@NonNull T value, @NonNull CryptoSubjectId subjectId) {
     this(value, subjectId, CryptoAlgorithm.AES_CBC, CryptoKeySize.BIT_256);
@@ -39,6 +48,7 @@ public class CryptoContainer<T> extends OptionalBehavior<T> {
       @NonNull CryptoSubjectId subjectId,
       @NonNull CryptoAlgorithm algo,
       @NonNull CryptoKeySize size) {
+    this.original = null;
     this.cachedValue = Optional.ofNullable(value);
     this.type = value.getClass();
     this.subjectId = subjectId;
@@ -47,17 +57,19 @@ public class CryptoContainer<T> extends OptionalBehavior<T> {
   }
 
   private CryptoContainer(
-      Class<T> targetType,
+      JavaType targetType,
       CryptoAlgorithm algo,
       CryptoKeySize size,
       CryptoSubjectId id,
       byte[] encrypted,
+      byte[] iv,
       CryptoEngine engine,
       CryptoKeyRepository keyRepo,
       CryptoMetrics metrics,
       ObjectMapper om) {
     this.cachedValue = null;
-    this.type = targetType;
+    this.type = targetType.getRawClass();
+    this.deserializationType = targetType;
     this.algo = algo;
     this.size = size;
     this.subjectId = id;
@@ -65,7 +77,9 @@ public class CryptoContainer<T> extends OptionalBehavior<T> {
     this.keyRepo = keyRepo;
     this.metrics = metrics;
     this.mapper = om;
-    this.encryptedBytes = encrypted;
+    // Jackson binary nodes can share their backing array with the caller.
+    this.original =
+        new EncryptionResult(encrypted.clone(), iv == null ? null : new IvParameterSpec(iv));
   }
 
   // set only on deserialization
@@ -73,19 +87,21 @@ public class CryptoContainer<T> extends OptionalBehavior<T> {
   private transient CryptoKeyRepository keyRepo;
   private transient CryptoMetrics metrics;
   private transient ObjectMapper mapper;
+  private transient JavaType deserializationType;
 
   static <T> CryptoContainer<T> fromDeserialization(
-      Class<T> targetType,
+      JavaType targetType,
       CryptoAlgorithm algorithm,
       CryptoKeySize keySize,
       CryptoSubjectId subjectId,
-      byte[] encrypted,
+      @NonNull byte[] encrypted,
+      byte[] iv,
       CryptoEngine engine,
       CryptoKeyRepository keyRepo,
       CryptoMetrics metrics,
       ObjectMapper om) {
     return new CryptoContainer<T>(
-        targetType, algorithm, keySize, subjectId, encrypted, engine, keyRepo, metrics, om);
+        targetType, algorithm, keySize, subjectId, encrypted, iv, engine, keyRepo, metrics, om);
   }
 
   @Getter private Class<?> type;
@@ -96,52 +112,137 @@ public class CryptoContainer<T> extends OptionalBehavior<T> {
 
   @Getter private CryptoSubjectId subjectId;
 
-  // the encrypted value
-  @Getter(value = AccessLevel.PACKAGE)
-  private byte[] encryptedBytes;
+  record EncryptionResult(byte[] encryptedBytes, IvParameterSpec iv) {}
 
-  // set after decryption or before encryption for short circuit retrieval
+  // Keep the original envelope for lazy decryption and replay after key deletion.
+  private final EncryptionResult original;
+
+  // The fingerprint ties cached plaintext to its original key without retaining the key itself.
   private transient Optional<T> cachedValue;
+  private transient byte[] decryptionKeyFingerprint;
+
+  // CryptoModule's serializer takes precedence. Without it, stop Jackson before bean
+  // introspection can trigger lazy decryption or write a payload without ciphertext.
+  @Override
+  public void serialize(JsonGenerator generator, SerializerProvider provider)
+      throws JsonMappingException {
+    provider.reportBadDefinition(
+        CryptoContainer.class,
+        "Cannot serialize CryptoContainer. Register CryptoModule on the ObjectMapper or use "
+            + "Fact.buildFrom(event).using(eventSerializer) with the configured Factus serializer.");
+  }
 
   @Override
-  protected T value() {
-    if (cachedValue == null) {
-      cachedValue = Optional.ofNullable(decrypt());
-    }
+  public void serializeWithType(
+      JsonGenerator generator, SerializerProvider provider, TypeSerializer typeSerializer)
+      throws JsonMappingException {
+    serialize(generator, provider);
+  }
+
+  @Override
+  protected synchronized T value() {
+    if (cachedValue == null) loadOrRevalidateKey();
     return cachedValue.orElse(null);
   }
 
-  private T decrypt() {
-    byte[] bytes = encryptedBytes;
-    if (bytes != null) {
-      Optional<CryptoKey> key = keyRepo.findKeyFor(getSubjectId(), getAlgo(), getSize());
+  private Optional<CryptoKey> loadOrRevalidateKey() {
+    if (cachedValue != null && cachedValue.isEmpty()) return Optional.empty();
 
-      if (key.isPresent()) {
-
-        try {
-          byte[] decrypted = engine.decrypt(getAlgo(), key.get(), bytes);
-          T t = mapper.readerFor(getType()).readValue(decrypted);
-          if (metrics != null) metrics.notifyDecryptionSuccess();
-          return t;
-        } catch (Exception e) {
-          if (metrics != null) metrics.notifyDecryptionFailure(e);
-          log.warn("Exception while decryption", e);
-        }
-      } else {
-        // key missing, nothing to see here...
-        if (metrics != null) metrics.notifyMissingKey();
-      }
-
-      // no value, nothing to do here...
+    var key = keyRepo.findKeyFor(subjectId, algo, size);
+    if (key.isEmpty() && metrics != null) metrics.notifyMissingKey();
+    if (cachedValue == null) {
+      // Reuse the lookup that decrypted the value when the first access is a serialization.
+      cachedValue = key.map(this::decrypt);
+      if (cachedValue.isEmpty()) return Optional.empty();
+      decryptionKeyFingerprint = fingerprint(key.orElseThrow());
+      return key;
     }
-    return null;
+    return key.filter(this::matchesDecryptionKey);
   }
 
-  @SneakyThrows
-  protected void encrypt(CryptoKeyRepository keyRepository, CryptoEngine engine, ObjectMapper om) {
-    CryptoKey key = keyRepository.getOrCreateKeyFor(subjectId, algo, size);
+  private T decrypt(CryptoKey key) {
+    byte[] decrypted;
+    try {
+      // An engine may decrypt in place. Never let plaintext overwrite the saved ciphertext.
+      decrypted = engine.decrypt(algo, key, original.encryptedBytes().clone(), original.iv());
+    } catch (MissingLegacyInitVectorException e) {
+      // A missing client setting must not make a readable legacy value appear shredded.
+      if (metrics != null) {
+        metrics.notifyDecryptionFailure(DecryptionFailureReason.MISSING_LEGACY_IV);
+      }
+      throw e;
+    } catch (Exception e) {
+      reportFailure(DecryptionFailureReason.DECRYPTION_FAILED, e);
+      return null;
+    }
+
+    T value;
+    try {
+      value = mapper.readerFor(deserializationType).readValue(decrypted);
+    } catch (Exception e) {
+      reportFailure(DecryptionFailureReason.DESERIALIZATION_FAILED, e);
+      return null;
+    }
+    if (metrics != null) metrics.notifyDecryptionSuccess();
+    return value;
+  }
+
+  private void reportFailure(DecryptionFailureReason reason, Exception failure) {
+    // Exceptions can contain decrypted values. Only report the category and log the type.
+    if (metrics != null) metrics.notifyDecryptionFailure(reason);
+    log.warn("Failed to decrypt or deserialize protected value ({})", failure.getClass().getName());
+  }
+
+  private boolean matchesDecryptionKey(CryptoKey key) {
+    return MessageDigest.isEqual(decryptionKeyFingerprint, fingerprint(key));
+  }
+
+  private static byte[] fingerprint(CryptoKey key) {
+    try {
+      return MessageDigest.getInstance("SHA-256").digest(key.getBytes());
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 is required to identify the decryption key", e);
+    }
+  }
+
+  private byte[] serializeValue(ObjectMapper om, JavaType valueType)
+      throws JsonProcessingException {
+    T plaintext = value();
+    if (valueType == null || !valueType.hasGenericTypes()) return om.writeValueAsBytes(plaintext);
+    // Collections need their declared element types for subtype IDs. For generic POJOs, keep
+    // those type arguments while also including fields defined only on the concrete class.
+    if (!valueType.isContainerType() && !valueType.isReferenceType()) {
+      valueType = om.getTypeFactory().constructSpecializedType(valueType, plaintext.getClass());
+    }
+    return om.writerFor(valueType).writeValueAsBytes(plaintext);
+  }
+
+  synchronized EncryptionResult encrypt(
+      CryptoKeyRepository keyRepository,
+      CryptoEngine engine,
+      ObjectMapper om,
+      JavaType declaredType)
+      throws JsonProcessingException {
+    CryptoKey key;
     byte[] bytes;
-    bytes = om.writeValueAsBytes(value());
-    this.encryptedBytes = engine.encrypt(bytes, algo, key);
+    if (original == null) {
+      bytes = serializeValue(om, declaredType);
+      key = keyRepository.getOrCreateKeyFor(subjectId, algo, size);
+    } else {
+      // Replay must never create a key, even if a different mapper writes the container.
+      var existing = loadOrRevalidateKey();
+      if (existing.isPresent() && keyRepository != keyRepo) {
+        existing =
+            keyRepository.findKeyFor(subjectId, algo, size).filter(this::matchesDecryptionKey);
+      }
+      if (existing.isEmpty()) {
+        // A custom JSON writer must not be able to change subsequent replays.
+        return new EncryptionResult(original.encryptedBytes().clone(), original.iv());
+      }
+      key = existing.orElseThrow();
+      bytes = serializeValue(om, deserializationType);
+    }
+    IvParameterSpec iv = engine.getInitVectorForEncryption();
+    return new EncryptionResult(engine.encrypt(bytes, algo, key, iv), iv);
   }
 }

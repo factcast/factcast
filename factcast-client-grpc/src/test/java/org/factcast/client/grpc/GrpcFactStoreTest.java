@@ -21,8 +21,10 @@ import static org.factcast.client.grpc.GrpcFactStore.PROTOCOL_VERSION;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.google.common.base.Ticker;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.google.protobuf.ByteString;
 import io.grpc.*;
 import java.io.IOException;
 import java.time.Duration;
@@ -35,6 +37,7 @@ import org.factcast.core.DuplicateFactException;
 import org.factcast.core.Fact;
 import org.factcast.core.FactValidationException;
 import org.factcast.core.spec.FactSpec;
+import org.factcast.core.store.CryptoKeyId;
 import org.factcast.core.store.RetryableException;
 import org.factcast.core.store.StateToken;
 import org.factcast.core.subscription.Subscription;
@@ -355,6 +358,249 @@ class GrpcFactStoreTest {
         .thenReturn(conv.toProto(ServerConfig.of(PROTOCOL_VERSION, new HashMap<>())));
     uut.reset();
     uut.initializeIfNecessary();
+  }
+
+  @Test
+  void sendsBothKeyOperationsToTheRemoteStore() {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var request =
+        MSG_CryptoKeyRequest.newBuilder()
+            .setSubjectId(conv.toProto(id.subjectId()))
+            .setAlgorithm(id.algorithm())
+            .setKeySizeBits(id.keySizeBits())
+            .build();
+    var key = new byte[32];
+    var response = MSG_CryptoKey.newBuilder().setKey(ByteString.copyFrom(key)).build();
+    when(uncompressedBlockingStub.findKey(request)).thenReturn(response);
+    when(uncompressedBlockingStub.getOrCreateKey(request)).thenReturn(response);
+
+    assertThat(uut.findKeyFor(id)).hasValue(key);
+    assertThat(uut.getOrCreateKeyFor(id)).containsExactly(key);
+    verify(uncompressedBlockingStub).findKey(request);
+    verify(uncompressedBlockingStub).getOrCreateKey(request);
+    verify(uncompressedBlockingStub).handshake(any());
+  }
+
+  @Test
+  void keyCreationRefreshesACachedOldProtocolAndSharesItsDeadlineWithTheHandshake() {
+    var oldServer = conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of()));
+    var upgraded = conv.toProto(ServerConfig.of(PROTOCOL_VERSION, Map.of()));
+    when(uncompressedBlockingStub.handshake(any())).thenReturn(oldServer, upgraded);
+    when(uncompressedBlockingStub.getOrCreateKey(any()))
+        .thenReturn(MSG_CryptoKey.newBuilder().setKey(ByteString.copyFrom(new byte[32])).build());
+
+    uut.initializeIfNecessary();
+    clearInvocations(grpcStubs);
+    assertThat(uut.getOrCreateKeyFor(new CryptoKeyId(UUID.randomUUID(), "AES", 256))).hasSize(32);
+
+    var deadlines = ArgumentCaptor.forClass(Deadline.class);
+    verify(grpcStubs, times(2)).uncompressedBlocking(deadlines.capture());
+    var handshake = deadlines.getAllValues().get(0);
+    assertSame(handshake, deadlines.getAllValues().get(1));
+    assertThat(handshake.timeRemaining(TimeUnit.NANOSECONDS))
+        .isBetween(1L, TimeUnit.SECONDS.toNanos(10));
+    verify(uncompressedBlockingStub, times(2)).handshake(any());
+  }
+
+  @Test
+  void protocol18SupportsOrdinaryCallsButNeverReceivesKeyRequests() {
+    when(uncompressedBlockingStub.handshake(any()))
+        .thenReturn(conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of())));
+    when(blockingStub.currentTime(any())).thenReturn(conv.toProtoTime(123L));
+    var keyId = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+
+    uut.publish(List.of(new TestFact()));
+    verify(blockingStub).publish(any());
+    assertThatThrownBy(() -> uut.findKeyFor(keyId))
+        .isInstanceOf(IncompatibleProtocolVersions.class)
+        .hasMessageContaining("CryptoShred")
+        .hasMessageContaining("1.9.0")
+        .hasMessageContaining("1.8.0");
+    assertThatThrownBy(() -> uut.getOrCreateKeyFor(keyId))
+        .isInstanceOf(IncompatibleProtocolVersions.class);
+    verify(uncompressedBlockingStub, never()).findKey(any());
+    verify(uncompressedBlockingStub, never()).getOrCreateKey(any());
+    assertThat(uut.currentTime()).isEqualTo(123L);
+    verify(uncompressedBlockingStub, times(2)).handshake(any());
+  }
+
+  @Test
+  void bothKeyOperationsShareTheRecheckIntervalAfterAnUnsupportedHandshake() {
+    var ticker = mock(Ticker.class);
+    uut = new GrpcFactStore(grpcStubs, properties, compressionCodecs, ticker);
+    var oldServer = conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of()));
+    var upgraded = conv.toProto(ServerConfig.of(PROTOCOL_VERSION, Map.of()));
+    when(uncompressedBlockingStub.handshake(any())).thenReturn(oldServer, upgraded);
+    when(uncompressedBlockingStub.findKey(any())).thenReturn(MSG_CryptoKey.getDefaultInstance());
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.findKeyFor(id));
+    when(ticker.read()).thenReturn(TimeUnit.SECONDS.toNanos(10) - 1);
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.getOrCreateKeyFor(id));
+    verify(uncompressedBlockingStub).handshake(any());
+    verify(uncompressedBlockingStub, never()).getOrCreateKey(any());
+
+    when(ticker.read()).thenReturn(TimeUnit.SECONDS.toNanos(10));
+    assertThat(uut.findKeyFor(id)).isEmpty();
+    verify(uncompressedBlockingStub, times(2)).handshake(any());
+    verify(uncompressedBlockingStub).findKey(any());
+  }
+
+  @Test
+  void failedRecheckPreservesOrdinaryCallsAndThrottlesFurtherProbes() {
+    var ticker = mock(Ticker.class);
+    uut = new GrpcFactStore(grpcStubs, properties, compressionCodecs, ticker);
+    when(uncompressedBlockingStub.handshake(any()))
+        .thenReturn(conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of())))
+        .thenThrow(Status.UNAVAILABLE.asRuntimeException())
+        .thenReturn(conv.toProto(ServerConfig.of(PROTOCOL_VERSION, Map.of())));
+    when(blockingStub.currentTime(any())).thenReturn(conv.toProtoTime(123L));
+    when(uncompressedBlockingStub.findKey(any())).thenReturn(MSG_CryptoKey.getDefaultInstance());
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+
+    uut.initializeIfNecessary();
+    assertThrows(RetryableException.class, () -> uut.findKeyFor(id));
+    assertThat(uut.currentTime()).isEqualTo(123L);
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.getOrCreateKeyFor(id));
+    verify(uncompressedBlockingStub, times(2)).handshake(any());
+    verify(uncompressedBlockingStub, never()).getOrCreateKey(any());
+
+    when(ticker.read()).thenReturn(TimeUnit.SECONDS.toNanos(10));
+    assertThat(uut.findKeyFor(id)).isEmpty();
+    verify(uncompressedBlockingStub, times(3)).handshake(any());
+  }
+
+  @Test
+  void interruptedKeyCallerCancelsBeforeNegotiationAndPreservesInterruptStatus() {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    Thread.currentThread().interrupt();
+    try {
+      var failure = assertThrows(StatusRuntimeException.class, () -> uut.findKeyFor(id));
+      assertThat(failure.getStatus().getCode()).isEqualTo(Status.Code.CANCELLED);
+      assertThat(Thread.currentThread().isInterrupted()).isTrue();
+    } finally {
+      Thread.interrupted();
+    }
+    verify(uncompressedBlockingStub, never()).handshake(any());
+    verify(uncompressedBlockingStub, never()).findKey(any());
+  }
+
+  @Test
+  void concurrentKeyRequestsShareOneRecheckOfAnOldServer() throws Exception {
+    when(uncompressedBlockingStub.handshake(any()))
+        .thenReturn(conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of())));
+    uut.initializeIfNecessary();
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var callers = Executors.newFixedThreadPool(8);
+    try {
+      var start = new CyclicBarrier(8);
+      Callable<Void> lookup =
+          () -> {
+            start.await(5, TimeUnit.SECONDS);
+            assertThrows(IncompatibleProtocolVersions.class, () -> uut.findKeyFor(id));
+            return null;
+          };
+      for (var result : callers.invokeAll(Collections.nCopies(8, lookup), 10, TimeUnit.SECONDS)) {
+        result.get();
+      }
+    } finally {
+      callers.shutdownNow();
+    }
+    verify(uncompressedBlockingStub, times(2)).handshake(any());
+    verify(uncompressedBlockingStub, never()).findKey(any());
+  }
+
+  @Test
+  void unimplementedCreationInvalidatesKeySupportWithoutRetryingOrResettingOrdinaryCalls() {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var failure = Status.UNIMPLEMENTED.asRuntimeException();
+    when(uncompressedBlockingStub.handshake(any()))
+        .thenReturn(conv.toProto(ServerConfig.of(PROTOCOL_VERSION, Map.of())))
+        .thenReturn(conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of())));
+    when(uncompressedBlockingStub.getOrCreateKey(any())).thenThrow(failure);
+    when(blockingStub.currentTime(any())).thenReturn(conv.toProtoTime(123L));
+
+    assertSame(
+        failure, assertThrows(StatusRuntimeException.class, () -> uut.getOrCreateKeyFor(id)));
+    assertThat(uut.currentTime()).isEqualTo(123L);
+    verify(uncompressedBlockingStub).handshake(any());
+
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.findKeyFor(id));
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.getOrCreateKeyFor(id));
+    verify(uncompressedBlockingStub, times(2)).handshake(any());
+    verify(uncompressedBlockingStub).getOrCreateKey(any());
+    verify(uncompressedBlockingStub, never()).findKey(any());
+  }
+
+  @Test
+  void otherKeyFailuresPreserveNegotiatedSupport() {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var denied = Status.PERMISSION_DENIED.asRuntimeException();
+    var unavailable = Status.UNAVAILABLE.asRuntimeException();
+    when(uncompressedBlockingStub.findKey(any()))
+        .thenThrow(denied)
+        .thenThrow(unavailable)
+        .thenReturn(MSG_CryptoKey.getDefaultInstance());
+
+    assertSame(denied, assertThrows(StatusRuntimeException.class, () -> uut.findKeyFor(id)));
+    assertSame(unavailable, assertThrows(StatusRuntimeException.class, () -> uut.findKeyFor(id)));
+    assertThat(uut.findKeyFor(id)).isEmpty();
+    verify(uncompressedBlockingStub).handshake(any());
+  }
+
+  @Test
+  void lateUnimplementedResponseCannotInvalidateANewerHandshake() throws Exception {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var started = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    var failure = Status.UNIMPLEMENTED.asRuntimeException();
+    when(uncompressedBlockingStub.findKey(any()))
+        .thenAnswer(
+            invocation -> {
+              started.countDown();
+              assertTrue(release.await(5, TimeUnit.SECONDS));
+              throw failure;
+            })
+        .thenReturn(MSG_CryptoKey.getDefaultInstance());
+
+    var caller = Executors.newSingleThreadExecutor();
+    try {
+      var pending =
+          caller.submit(() -> assertThrows(StatusRuntimeException.class, () -> uut.findKeyFor(id)));
+      assertTrue(started.await(5, TimeUnit.SECONDS));
+      uut.reset();
+      uut.initializeIfNecessary();
+      release.countDown();
+      assertSame(failure, pending.get(5, TimeUnit.SECONDS));
+      assertThat(uut.findKeyFor(id)).isEmpty();
+      verify(uncompressedBlockingStub, times(2)).handshake(any());
+    } finally {
+      release.countDown();
+      caller.shutdownNow();
+    }
+  }
+
+  @Test
+  void keyAccessRechecksTheServerVersionAfterReconnect() {
+    var oldServer = conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of()));
+    var newServer = conv.toProto(ServerConfig.of(PROTOCOL_VERSION, Map.of()));
+    when(uncompressedBlockingStub.handshake(any())).thenReturn(oldServer, newServer, oldServer);
+    when(uncompressedBlockingStub.findKey(any())).thenReturn(MSG_CryptoKey.getDefaultInstance());
+    var keyId = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.findKeyFor(keyId));
+    uut.reset();
+    assertThat(uut.findKeyFor(keyId)).isEmpty();
+    uut.reset();
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.findKeyFor(keyId));
+    verify(uncompressedBlockingStub).findKey(any());
+  }
+
+  @Test
+  void rejectsServersOlderThanThePreviousProtocolBaseline() {
+    when(uncompressedBlockingStub.handshake(any()))
+        .thenReturn(conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 7, 0), Map.of())));
+    assertThrows(IncompatibleProtocolVersions.class, () -> uut.initializeIfNecessary());
   }
 
   @Test

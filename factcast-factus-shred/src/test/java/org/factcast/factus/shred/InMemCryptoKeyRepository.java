@@ -18,18 +18,19 @@ package org.factcast.factus.shred;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import org.factcast.factus.shred.keys.CryptoKey;
-import org.factcast.factus.shred.keys.CryptoKeyNotFoundAfterCreatingException;
-import org.factcast.factus.shred.keys.CryptoKeyRepository;
-import org.factcast.factus.shred.keys.CryptoKeySize;
+import org.factcast.shred.keys.CryptoAlgorithm;
+import org.factcast.shred.keys.CryptoKey;
+import org.factcast.shred.keys.CryptoKeyGenerator;
+import org.factcast.shred.keys.CryptoKeyNotFoundAfterCreatingException;
+import org.factcast.shred.keys.CryptoKeySize;
 
 public class InMemCryptoKeyRepository implements CryptoKeyRepository {
 
   final Map<CryptoSubjectId, CryptoKey> keys = new HashMap<>();
-  private final CryptoEngine engine;
+  private final CryptoKeyGenerator keyGenerator;
 
-  public InMemCryptoKeyRepository(CryptoEngine engine) {
-    this.engine = engine;
+  public InMemCryptoKeyRepository(CryptoKeyGenerator keyGenerator) {
+    this.keyGenerator = keyGenerator;
   }
 
   @Override
@@ -47,7 +48,7 @@ public class InMemCryptoKeyRepository implements CryptoKeyRepository {
         () -> {
           CryptoKey key;
 
-          key = engine.generateKey(algo, size);
+          key = keyGenerator.generateKey(algo, size);
           keys.put(subjectId, key);
           return key;
         });

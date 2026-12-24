@@ -49,6 +49,10 @@ public class FactCastUser implements UserDetails, CredentialsContainer {
     return readAccessCache.computeIfAbsent(ns, account::canRead);
   }
 
+  public boolean canAccessKeys() {
+    return account.cryptoKeyAccess();
+  }
+
   public boolean canWrite(@NonNull String ns) {
     return writeAccessCache.computeIfAbsent(ns, account::canWrite);
   }

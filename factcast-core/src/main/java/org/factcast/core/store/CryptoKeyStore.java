@@ -15,13 +15,5 @@
  */
 package org.factcast.core.store;
 
-import java.util.Optional;
-import java.util.UUID;
-import lombok.NonNull;
-
-// Optional capability of a fact store that serves subject-specific encryption keys.
-public interface CryptoKeyStore {
-  Optional<byte[]> findKeyFor(@NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits);
-
-  byte[] getOrCreateKeyFor(@NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits);
-}
+// Only storage backends implement this SPI so Spring can distinguish them from FactStore clients.
+public interface CryptoKeyStore extends CryptoKeyOperations {}

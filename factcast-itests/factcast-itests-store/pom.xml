@@ -33,6 +33,12 @@
   <dependencies>
     <dependency>
       <groupId>org.factcast</groupId>
+      <artifactId>factcast-factus-shred-spring</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.factcast</groupId>
       <artifactId>factcast-spring-boot-autoconfigure</artifactId>
     </dependency>
     <dependency>

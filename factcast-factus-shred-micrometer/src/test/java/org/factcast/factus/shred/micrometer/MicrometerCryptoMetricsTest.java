@@ -15,13 +15,15 @@
  */
 package org.factcast.factus.shred.micrometer;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import java.io.IOException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.function.Supplier;
+import org.factcast.shred.metrics.DecryptionFailureReason;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -47,21 +49,28 @@ public class MicrometerCryptoMetricsTest {
   private MicrometerCryptoMetrics uut;
 
   @Test
-  void notifyDecryptionFailure() throws Exception {
-    uut =
-        new MicrometerCryptoMetrics(
-            registry,
-            missingKey,
-            decryptionSuccess,
-            decryptionFailure,
-            keyLookUp,
-            keyCreation,
-            keyCreationAfterConflict);
-
-    uut.notifyDecryptionFailure(new IOException());
-    verify(decryptionFailure).increment();
-    verifyNoMoreInteractions(decryptionFailure);
-    verifyNoInteractions(missingKey, decryptionSuccess);
+  void countsFailuresByReasonAndPreservesTheUntaggedTotal() {
+    var meters = new SimpleMeterRegistry();
+    try {
+      var total = meters.counter("cryptoshred.decryption.failure");
+      var metrics = new MicrometerCryptoMetrics(meters);
+      for (var reason : DecryptionFailureReason.values()) {
+        metrics.notifyDecryptionFailure(reason);
+        assertThat(
+                meters
+                    .get("cryptoshred.decryption.failure.by.reason")
+                    .tag("reason", reason.name())
+                    .counter()
+                    .count())
+            .isOne();
+      }
+      assertThat(total.count()).isEqualTo(DecryptionFailureReason.values().length);
+      assertThat(meters.get("cryptoshred.decryption.failure").counters()).containsExactly(total);
+      assertThat(meters.get("cryptoshred.decryption.success").counter().count()).isZero();
+      assertThat(meters.get("cryptoshred.missing.key").counter().count()).isZero();
+    } finally {
+      meters.close();
+    }
   }
 
   @Test

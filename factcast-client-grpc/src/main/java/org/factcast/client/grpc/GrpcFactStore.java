@@ -18,6 +18,8 @@ package org.factcast.client.grpc;
 import static io.grpc.stub.ClientCalls.asyncServerStreamingCall;
 
 import com.google.common.annotations.VisibleForTesting;
+import com.google.common.base.Stopwatch;
+import com.google.common.base.Ticker;
 import io.grpc.*;
 import io.grpc.stub.StreamObserver;
 import jakarta.annotation.Nullable;
@@ -26,7 +28,8 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.Generated;
 import lombok.NonNull;
@@ -35,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.factcast.core.DuplicateFactException;
 import org.factcast.core.Fact;
 import org.factcast.core.spec.FactSpec;
+import org.factcast.core.store.CryptoKeyId;
 import org.factcast.core.store.FactStore;
 import org.factcast.core.store.StateToken;
 import org.factcast.core.subscription.InternalSubscription;
@@ -61,7 +65,13 @@ import org.springframework.beans.factory.annotation.Value;
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 @Slf4j
 public class GrpcFactStore implements FactStore {
-  public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 8, 0);
+  public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 9, 0);
+
+  // The key RPCs are optional. Ordinary FactStore calls still use the 1.8 protocol.
+  private static final ProtocolVersion MIN_SERVER_PROTOCOL = ProtocolVersion.of(1, 8, 0);
+  private static final ProtocolVersion MIN_KEY_PROTOCOL = ProtocolVersion.of(1, 9, 0);
+
+  private static final long KEY_PROTOCOL_RECHECK_SECONDS = 10;
 
   private final CompressionCodecs codecs;
 
@@ -75,7 +85,18 @@ public class GrpcFactStore implements FactStore {
 
   private final ProtoConverter converter = new ProtoConverter();
 
-  private final AtomicBoolean initialized = new AtomicBoolean(false);
+  private final ReentrantLock protocolLock = new ReentrantLock();
+  private final Stopwatch lastKeyProtocolCheck;
+  @Nullable private NegotiatedProtocol negotiatedProtocol;
+
+  private static final class NegotiatedProtocol {
+    private final ProtocolVersion version;
+    private volatile boolean keySupportInvalidated;
+
+    private NegotiatedProtocol(ProtocolVersion version) {
+      this.version = version;
+    }
+  }
 
   @VisibleForTesting @Setter private boolean fastStateToken;
 
@@ -104,10 +125,70 @@ public class GrpcFactStore implements FactStore {
       @NonNull GrpcStubs stubs,
       @NonNull FactCastGrpcClientProperties properties,
       @NonNull CompressionCodecs compressionCodecs) {
+    this(stubs, properties, compressionCodecs, Ticker.systemTicker());
+  }
+
+  @VisibleForTesting
+  GrpcFactStore(
+      @NonNull GrpcStubs stubs,
+      @NonNull FactCastGrpcClientProperties properties,
+      @NonNull CompressionCodecs compressionCodecs,
+      @NonNull Ticker ticker) {
+    this.lastKeyProtocolCheck = Stopwatch.createUnstarted(ticker);
     this.stubs = stubs;
     this.properties = properties;
     this.resilience = new Resilience(properties.getResilience());
     this.codecs = compressionCodecs;
+  }
+
+  private MSG_CryptoKey callKey(
+      Function<RemoteFactStoreGrpc.RemoteFactStoreBlockingStub, MSG_CryptoKey> operation) {
+    var deadline = Deadline.after(10, TimeUnit.SECONDS);
+    var protocol = keyProtocol(deadline);
+    if (!MIN_KEY_PROTOCOL.isCompatibleTo(protocol.version)) {
+      throw new IncompatibleProtocolVersions(
+          "Remote CryptoShred keys require protocol "
+              + MIN_KEY_PROTOCOL
+              + " or later in the same major version. Server reported "
+              + protocol.version);
+    }
+    try {
+      return operation.apply(stubs.uncompressedBlocking(deadline));
+    } catch (StatusRuntimeException e) {
+      if (e.getStatus().getCode() == Status.Code.UNIMPLEMENTED) {
+        // A late response must only invalidate the handshake used for this RPC.
+        protocol.keySupportInvalidated = true;
+      }
+      throw e;
+    }
+  }
+
+  private MSG_CryptoKeyRequest keyRequest(CryptoKeyId id) {
+    return MSG_CryptoKeyRequest.newBuilder()
+        .setSubjectId(converter.toProto(id.subjectId()))
+        .setAlgorithm(id.algorithm())
+        .setKeySizeBits(id.keySizeBits())
+        .build();
+  }
+
+  @Override
+  public Optional<byte[]> findKeyFor(@NonNull CryptoKeyId id) {
+    var result = callKey(stub -> stub.findKey(keyRequest(id)));
+    return result.hasKey() ? Optional.of(keyBytes(result)) : Optional.empty();
+  }
+
+  @Override
+  public byte[] getOrCreateKeyFor(@NonNull CryptoKeyId id) {
+    return keyBytes(callKey(stub -> stub.getOrCreateKey(keyRequest(id))));
+  }
+
+  private static byte[] keyBytes(MSG_CryptoKey result) {
+    if (result.getKey().isEmpty()) {
+      throw Status.DATA_LOSS
+          .withDescription("FactStore returned an empty key")
+          .asRuntimeException();
+    }
+    return result.getKey().toByteArray();
   }
 
   @Override
@@ -152,7 +233,7 @@ public class GrpcFactStore implements FactStore {
         RuntimeException decodedException = ClientExceptionHelper.from(e);
         if (resilience.shouldRetry(decodedException)) {
           log.warn("Temporary failure will be retried", decodedException);
-          initialized.set(false);
+          reset();
           resilience.sleepForInterval();
           // continue and try next attempt
         } else {
@@ -176,7 +257,7 @@ public class GrpcFactStore implements FactStore {
         RuntimeException decodedException = ClientExceptionHelper.from(e);
         if (resilience.shouldRetry(decodedException)) {
           log.warn("Temporary failure will be retried", decodedException);
-          initialized.set(false);
+          reset();
           resilience.sleepForInterval();
           // continue and try next attempt
         } else {
@@ -235,38 +316,75 @@ public class GrpcFactStore implements FactStore {
   }
 
   @PostConstruct
-  public synchronized void initializeIfNecessary() {
-    if (!this.initialized.get()) {
-
-      log.debug("Invoking handshake");
-      Map<String, String> serverProperties;
-      ProtocolVersion serverProtocolVersion;
-      try {
-        MSG_ServerConfig handshake =
-            stubs
-                .uncompressedBlocking(Deadline.after(10, TimeUnit.SECONDS))
-                .handshake(converter.empty());
-
-        ServerConfig cfg = converter.fromProto(handshake);
-        serverProtocolVersion = cfg.version();
-        serverProperties = cfg.properties();
-      } catch (StatusRuntimeException e) {
-        throw ClientExceptionHelper.from(e);
+  public void initializeIfNecessary() {
+    protocolLock.lock();
+    try {
+      if (negotiatedProtocol == null) {
+        handshake(Deadline.after(10, TimeUnit.SECONDS));
       }
-      logProtocolVersion(serverProtocolVersion);
-      logServerVersion(serverProperties);
-
-      String codecListFromServer = serverProperties.get(Capabilities.CODECS.toString());
-      configureCompressionAndMetaData(codecListFromServer);
-
-      this.fastStateToken =
-          Optional.ofNullable(serverProperties.get(Capabilities.FAST_STATE_TOKEN.toString()))
-              .map(Boolean::parseBoolean)
-              .orElse(false);
-
-      initialized.set(true);
-      log.info("Handshake successful.");
+    } finally {
+      protocolLock.unlock();
     }
+  }
+
+  private NegotiatedProtocol keyProtocol(Deadline deadline) {
+    // Waiting for another caller's handshake also counts towards the key operation's deadline.
+    try {
+      if (!protocolLock.tryLock(
+          deadline.timeRemaining(TimeUnit.NANOSECONDS), TimeUnit.NANOSECONDS)) {
+        throw Status.DEADLINE_EXCEEDED.asRuntimeException();
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw Status.CANCELLED.withCause(e).asRuntimeException();
+    }
+
+    try {
+      // gRPC can reconnect to an upgraded server without a FactStore failure or reset.
+      if (negotiatedProtocol == null || shouldRecheckKeyProtocol()) {
+        lastKeyProtocolCheck.reset().start();
+        handshake(deadline);
+      }
+      return negotiatedProtocol;
+    } finally {
+      protocolLock.unlock();
+    }
+  }
+
+  private boolean shouldRecheckKeyProtocol() {
+    if (negotiatedProtocol.keySupportInvalidated) return true;
+    return !MIN_KEY_PROTOCOL.isCompatibleTo(negotiatedProtocol.version)
+        && (!lastKeyProtocolCheck.isRunning()
+            || lastKeyProtocolCheck.elapsed(TimeUnit.SECONDS) >= KEY_PROTOCOL_RECHECK_SECONDS);
+  }
+
+  private void handshake(Deadline deadline) {
+    log.debug("Invoking handshake");
+    Map<String, String> serverProperties;
+    ProtocolVersion serverProtocolVersion;
+    try {
+      MSG_ServerConfig handshake =
+          stubs.uncompressedBlocking(deadline).handshake(converter.empty());
+
+      ServerConfig cfg = converter.fromProto(handshake);
+      serverProtocolVersion = cfg.version();
+      serverProperties = cfg.properties();
+    } catch (StatusRuntimeException e) {
+      throw ClientExceptionHelper.from(e);
+    }
+    logProtocolVersion(serverProtocolVersion);
+    logServerVersion(serverProperties);
+
+    String codecListFromServer = serverProperties.get(Capabilities.CODECS.toString());
+    configureCompressionAndMetaData(codecListFromServer);
+
+    this.fastStateToken =
+        Optional.ofNullable(serverProperties.get(Capabilities.FAST_STATE_TOKEN.toString()))
+            .map(Boolean::parseBoolean)
+            .orElse(false);
+
+    negotiatedProtocol = new NegotiatedProtocol(serverProtocolVersion);
+    log.info("Handshake successful.");
   }
 
   @VisibleForTesting
@@ -321,13 +439,12 @@ public class GrpcFactStore implements FactStore {
 
   @VisibleForTesting
   static void logProtocolVersion(ProtocolVersion serverProtocolVersion) {
-    if (!PROTOCOL_VERSION.isCompatibleTo(serverProtocolVersion)) {
+    if (!MIN_SERVER_PROTOCOL.isCompatibleTo(serverProtocolVersion)) {
       throw new IncompatibleProtocolVersions(
-          "Apparently, the local Protocol Version "
-              + PROTOCOL_VERSION
-              + " is not compatible with the Server's "
-              + serverProtocolVersion
-              + ". \nPlease choose a compatible GRPC Client to connect to this Server.");
+          "FactStore requires protocol "
+              + MIN_SERVER_PROTOCOL
+              + " or later in the same major version. Server reported "
+              + serverProtocolVersion);
     }
     if (!PROTOCOL_VERSION.equals(serverProtocolVersion)) {
       log.info(
@@ -520,8 +637,13 @@ public class GrpcFactStore implements FactStore {
   }
 
   void reset() {
-    // marks factstore as not initialized, so that a subsequent call needs to go through handshake
-    // first. This is used to signal a faulty connection.
-    this.initialized.set(false);
+    protocolLock.lock();
+    try {
+      // A reconnect may reach a server with different protocol support.
+      negotiatedProtocol = null;
+      lastKeyProtocolCheck.reset();
+    } finally {
+      protocolLock.unlock();
+    }
   }
 }

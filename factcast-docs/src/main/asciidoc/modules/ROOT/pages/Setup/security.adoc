@@ -4,8 +4,7 @@
 == Authentication & Authorization
 
 In order to control access, the FactCast server supports a very basic way of defining which client is allowed to do what.
-The security feature is enabled by default, but can be disabled (for example, for integration tests) by
-setting `factcast.security.enabled` to `false`.
+The security feature is enabled by default, but can be disabled (for example, for integration tests) by setting `factcast.security.enabled` to `false`.
 
 In order to make use of the security features, a bean of type `FactCastAccessConfiguration` must be defined.
 This is done either by providing one in your FactCast server's application context, or by using the dead-simple approach of putting a
@@ -85,7 +84,7 @@ The contents of `factcast-access.json` might look like:
 }
 ----
 
-Here, `brain` is authorized to use the full functionality of the FactStore.
+Here, `brain` can read and write events in every namespace.
 `pinky` can do the same, except that it can neither read the `secret` namespace nor write to namespaces that start with `audit`.
 `snowball` can read everything except the `secret` namespace and namespaces that start with `audit`, but cannot write anything.
 
@@ -114,11 +113,10 @@ for an example.
 
 If you don't want to configure your passwords via properties, you can provide either a custom `FactCastSecretProperties`
 bean or an implementation of a `UserDetailsService`.
-That's a simple interface coming from Spring Security, which provides a mapping method from `username` to user. In our
-case, it has to return a `FactCastUser`.
+That's a simple interface coming from Spring Security, which provides a mapping method from `username` to user.
+In our case, it has to return a `FactCastUser`.
 
-If you want to externalize secret loading but keep the `factcast-access.json` file for managing authorization, an
-implementation of such a `UserDetailsService` could look like this:
+If you want to externalize secret loading but keep the `factcast-access.json` file for managing authorization, an implementation of such a `UserDetailsService` could look like this:
 
 [source,java]
 ----
@@ -137,3 +135,157 @@ UserDetailsService userDetailsService(FactCastAccessConfiguration cc, PasswordEn
     };
 }
 ----
+
+=== Using server-side CryptoShred keys
+
+==== Key storage
+
+By default FactCast stores keys in the `shred_key` table in the facts database.
+Embedded applications and tests can use this store without additional configuration.
+PostgreSQL and DynamoDB both depend on `factcast-shred-keys` for key generation and metrics.
+Neither backend requires the client module `factcast-factus-shred`.
+By default, the server generates keys with `JDKCryptoKeyGenerator` and needs no initialization vector.
+To customize key generation for either backend, register a `CryptoKeyGenerator` bean.
+A custom `CryptoEngine` handles payload encryption and decryption independently, even in an embedded application.
+See xref:Setup/postgresql-key-store.adoc[PostgreSQL key store] for connection settings, required privileges and backup retention.
+
+The `RemoteFactStore` RPCs `findKey` and `getOrCreateKey` support lookup and creation.
+See xref:Setup/shredding-keys.adoc[Shredding keys] for deletion and verification in PostgreSQL and DynamoDB.
+Replay leaves missing keys absent. A later publication for the same subject can create a new key.
+
+If existing keys are in DynamoDB, use `factcast-factus-shred-keys-dynamo` on every server before switching clients.
+Supply a `DynamoDbClient` and set
+`factcast.factus.cryptoshred.cloud.aws.dynamo.tablename` to the existing CryptoShred table.
+The DynamoDB module takes precedence over PostgreSQL and requires both settings.
+If the table property is set but PostgreSQL would be selected, FactCast stops at startup before running key migrations.
+This also applies to an empty table name. To use PostgreSQL, remove the property entirely.
+FactCast never falls back to another database on a missing key or backend failure.
+An application-provided `CryptoKeyStore` takes precedence over either built-in store.
+
+With `factcast.store.read-only-mode-enabled=true`, both gRPC and embedded Factus can look up existing keys.
+`getOrCreateKey` returns an existing key.
+If the key is missing, embedded calls throw `ReadOnlyKeyStoreException` and gRPC calls return `FAILED_PRECONDITION`.
+Use a writable server to create a missing key.
+This applies to PostgreSQL, DynamoDB and custom `CryptoKeyStore` beans.
+In read-only mode, Spring exposes the store through an interface-based proxy.
+Inject custom stores through `CryptoKeyStore` or another interface they implement.
+Spring lifecycle callbacks and other interface methods still reach the original store.
+Direct writes by legacy clients or other servers are independent of this setting.
+
+==== Key store metrics
+
+When Spring Boot finds a Micrometer `MeterRegistry`, both backends automatically record key lookups and creations.
+The counters are `cryptoshred.key.lookup`, `cryptoshred.key.creation` and `cryptoshred.key.creation.after.conflict`.
+The timers are `cryptoshred_find_key` and `cryptoshred_create_key`.
+An application-provided `CryptoMetrics` bean takes precedence.
+Without a registry or a custom bean, key operations run without metrics.
+
+On the client, `cryptoshred.decryption.failure` counts all failures.
+The additional counter `cryptoshred.decryption.failure.by.reason` uses the `reason` tag to distinguish
+`DECRYPTION_FAILED`, `DESERIALIZATION_FAILED` and `MISSING_LEGACY_IV`.
+Custom `CryptoMetrics` implementations receive only the `DecryptionFailureReason` enum in `notifyDecryptionFailure`.
+This keeps decrypted values in exception messages out of metrics.
+A missing key increments `cryptoshred.missing.key` separately.
+
+==== Client configuration
+
+Enable FactCast authentication for remote key access.
+Key calls use the configured gRPC transport.
+A proxy may terminate TLS and forward the request and its credentials to FactCast over plaintext gRPC.
+Protocol 1.8 and 1.9 clients and servers can be upgraded in either order for ordinary FactStore calls.
+Remote CryptoShred key lookup and creation require protocol 1.9 on both sides.
+Once the server reports 1.8, the client rejects either key operation with `IncompatibleProtocolVersions`
+before sending the key RPC.
+This error is distinct from a missing key.
+If an ordinary handshake reported 1.8, the first key operation rechecks the protocol immediately.
+While the server still reports 1.8, subsequent key operations recheck at most once every ten seconds.
+This lets a long-running client discover an upgraded server after a transparent gRPC reconnect.
+After a rollback from 1.9 to 1.8, a key RPC can fail with `UNIMPLEMENTED`.
+The client propagates that error without retrying the operation and rechecks the protocol on the next key request.
+The handshake and key RPC share a single ten-second deadline.
+Upgrade all servers before enabling remote key access.
+
+Add `factcast-factus-shred-spring` to the gRPC client and set `factcast.factus.cryptoshred.grpc.enabled=true`.
+The client reuses the FactCast channel and credentials.
+A custom `CryptoKeyRepository` bean takes precedence.
+During migration, leave remote access disabled until the server can retrieve the existing keys.
+
+[WARNING]
+====
+When using the auto-configured Factus event serializer, do not register a separate instance of `org.factcast.factus.shred.CryptoModule` on the application `ObjectMapper`.
+Factus copies that mapper, and Jackson ignores duplicate module registrations by default.
+The earlier module can silently direct key creation and lookup to a different repository, leaving other consumers unable to read the protected fields.
+
+To customize key access, provide a `CryptoKeyRepository` bean.
+If you also need the native module on your own mapper, reuse the Spring-managed `CryptoModule` bean.
+The legacy CryptoShred module can coexist with the native module during migration.
+====
+
+When building a fact directly from an event with protected fields, pass the configured Factus `EventSerializer` to `Fact.buildFrom(event).using(eventSerializer).build()`.
+The default builder uses a mapper without `CryptoModule`.
+Jackson raises a `JsonMappingException` if it encounters a `CryptoContainer` without the module, before accessing that container's key.
+
+Clients encrypt and decrypt payloads locally.
+The JDK engine writes a Base64 `iv` field alongside `enc`.
+Before deploying writers, allow an optional string property `iv` in encrypted field schemas.
+Readers always prefer the stored IV.
+For historical facts without `iv`, configure
+`factcast.factus.cryptoshred.legacyInitVector` or its fallback `cryptoshred.initVector`.
+
+The client checks `factcast.factus.cryptoshred.useRandomInitVector` first, then
+`cryptoshred.useRandomInitVector`.
+The default is `false` during migration.
+
+* In compatibility mode (`false`), writers must use the original shared IV because CryptoShred 3.0.1 readers ignore the stored IV.
+* In random mode (`true`), each write generates a fresh 16-byte IV.
+The legacy IV is used only to decrypt historical facts without a stored IV.
+New installations without historical data can omit it.
+
+When you create a `CryptoSubjectId` from a supplier, the first successful lookup fixes the UUID for that instance.
+Calling `getId()`, comparing subject IDs or computing a hash code can trigger resolution before serialization.
+Create a new `CryptoSubjectId` for each different owner.
+
+When reading a `CryptoContainer`, FactCast validates its UUID (`id`), algorithm (`algo`), key size (`ksize`) and non-empty Base64 ciphertext (`enc`).
+The optional `iv` must decode to 16 bytes when present.
+FactCast accepts unknown fields when reading a container and discards them when serializing it again, even if the original ciphertext is retained.
+On read, malformed envelopes raise a `JsonMappingException` before any key lookup.
+Reading metadata requires no key access. FactCast looks up the key and decrypts the value on first access or when reserializing the container.
+
+Custom `CryptoEngine` implementations must return non-empty ciphertext and may omit the separate IV.
+If the ciphertext is null or empty, or a supplied IV is not 16 bytes long, serialization fails with a `JsonMappingException` before writing the container.
+The key may already have been created by the time FactCast validates the engine output.
+
+When a historical value has no stored IV and its key still exists, accessing the value without a configured legacy IV throws `MissingLegacyInitVectorException`.
+If the key has been deleted, the container remains empty even without a configured legacy IV.
+
+Use random mode for new installations and once every reader supports stored IVs.
+
+==== Key access
+
+Authenticated application accounts default to `cryptoKeyAccess=true`.
+This grants lookup and creation for every current and future owner, independently of event namespace roles.
+Set `cryptoKeyAccess` to `false` in `factcast-access.json` for an application that must have no key access.
+
+[source,json]
+----
+{ "id": "events-only", "roles": ["events"], "cryptoKeyAccess": false }
+----
+
+If a custom `FactStore` inherits the default key methods, both lookup and creation throw `UnsupportedCryptoKeyStoreException` locally.
+Over gRPC, these operations return `FAILED_PRECONDITION` until the configured store supports CryptoShred keys.
+Ordinary fact operations remain available.
+
+Lookup of a missing key leaves it absent.
+Both built-in stores reject null or empty key values. DynamoDB also rejects non-binary key attributes.
+Embedded callers receive `CorruptCryptoKeyException` and gRPC callers receive `DATA_LOSS` for both lookup and get-or-create.
+FactCast leaves the malformed entry untouched. Investigate the store before retrying.
+Legacy CryptoShred treats non-binary DynamoDB attributes as missing on lookup.
+Permission errors, timeouts and backend failures propagate to the caller.
+Each key call has a ten-second deadline.
+Applications may retry get-or-create for the same subject, algorithm and size.
+Embedded and remote key operations accept the same selectors.
+The algorithm identifier must start with an ASCII letter and contain only ASCII letters and digits, up to 64 characters in total.
+Key sizes range from 1 through 65536 bits, inclusive.
+Factus checks these limits before calling the key repository or encryption engine, including custom implementations.
+Invalid selectors cause serialization to fail with a `JsonMappingException`.
+The configured backend must support the requested algorithm and size.

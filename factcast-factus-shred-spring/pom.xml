@@ -25,7 +25,17 @@
   </dependencyManagement>
 
   <dependencies>
+    <dependency>
+      <groupId>org.factcast</groupId>
+      <artifactId>factcast-client-grpc</artifactId>
+      <optional>true</optional>
+    </dependency>
 
+    <dependency>
+      <groupId>org.factcast</groupId>
+      <artifactId>factcast-shred-keys</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.factcast</groupId>
       <artifactId>factcast-factus-shred</artifactId>
@@ -40,7 +50,24 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-autoconfigure</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-configuration-processor</artifactId>
+      <optional>true</optional>
+    </dependency>
 
+    <dependency>
+      <groupId>eu.prismacapacity</groupId>
+      <artifactId>cryptoshred-spring-boot-autoconfiguration</artifactId>
+      <version>3.0.1</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>eu.prismacapacity</groupId>
+      <artifactId>cryptoshred-spring-micrometer</artifactId>
+      <version>3.0.1</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>

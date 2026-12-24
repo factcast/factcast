@@ -1,0 +1,118 @@
+= Shredding keys
+:icons: font
+
+Deleting a subject's keys makes the protected values in every fact encrypted with those keys unreadable.
+The facts and their unprotected fields remain available.
+FactCast exposes key lookup and creation over gRPC. Operators delete keys directly in the active key store.
+
+== Before you delete
+
+. Confirm the subject UUID from the encrypted field's `id`. It can differ from the fact ID or aggregate ID.
+. Identify the xref:Setup/security.adoc#_using_server_side_cryptoshred_keys[active key store] and check the target environment.
+Use the procedure for that store only. If you provide a custom `CryptoKeyStore`, follow its deletion procedure.
+. Pause writes for the subject and let in-flight key creation finish, including retries, background jobs and legacy clients that write directly to DynamoDB.
+Keep writes paused through verification. Neither built-in store prevents a later write from creating a new key.
+
+WARNING: Both procedures remove *all* algorithms and key sizes for the subject.
+Replace the example UUID and connection settings with the approved target.
+If the pre-check finds no keys, confirm the subject and store before treating the deletion as complete.
+
+== PostgreSQL
+
+Connect with `psql` to the writable key database using the xref:Setup/postgresql-key-store.adoc#_optional_deletion_role[deletion role].
+By default this is the facts database. If `factcast.store.key-database.url` is set, use that database instead.
+Replace `key_store` below with the schema containing `shred_key`.
+
+Check the number of keys without reading `key_bytes`.
+
+[source,sql]
+----
+\set ON_ERROR_STOP on
+\set subject_id '00000000-0000-4000-8000-000000000001'
+SELECT count(subject_id) AS keys_before
+FROM key_store.shred_key
+WHERE subject_id = :'subject_id'::uuid;
+----
+
+After confirming the target, run the following in the same session.
+Check the affected row count and verify that `remaining_keys` is zero after commit.
+
+[source,sql]
+----
+BEGIN;
+DELETE FROM key_store.shred_key
+WHERE subject_id = :'subject_id'::uuid;
+COMMIT;
+
+SELECT count(subject_id) AS remaining_keys
+FROM key_store.shred_key
+WHERE subject_id = :'subject_id'::uuid;
+----
+
+== DynamoDB
+
+Use a dedicated operator role with `dynamodb:DeleteItem` and `dynamodb:GetItem` on the key table.
+Keep deletion privileges separate from the FactCast runtime role.
+Use https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html[IAM conditions] to restrict reads to `subjectId` and deletion return values to `NONE`.
+A projection in a command alone does not enforce these restrictions.
+
+Use the same AWS account, region and endpoint as FactCast and any direct CryptoShred clients.
+Set `table` to the value of `factcast.factus.cryptoshred.cloud.aws.dynamo.tablename`.
+Use the canonical lowercase UUID string for the `subjectId` partition key.
+The following AWS CLI commands use Bash.
+
+[source,bash]
+----
+table='legacy-keys'
+subject_id='00000000-0000-4000-8000-000000000001'
+key="subjectId={S=$subject_id}"
+
+lookup_subject() {
+  aws dynamodb get-item --table-name "$table" --key "$key" \
+    --consistent-read --projection-expression subjectId \
+    --query 'Item.subjectId.S' --output text
+}
+
+lookup_subject
+----
+
+Confirm that the first lookup returns the intended UUID.
+Each item holds all the subject's keys in attributes such as `AES256`.
+Delete the entire item and repeat the strongly consistent lookup in the same shell.
+
+[source,bash]
+----
+aws dynamodb delete-item --table-name "$table" --key "$key" \
+  --return-values NONE && lookup_subject
+----
+
+Expect a successful command and `None` from the second lookup.
+A successful https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_DeleteItem.html[DeleteItem] alone does not prove that the item existed.
+A failed https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_GetItem.html[GetItem] does not establish absence.
+
+== Verify replay and resume writes
+
+. Replay a known historical fact for this subject using a fresh deserialization.
+Already decrypted containers cache plaintext. Check that the fact remains readable and the protected field's `isPresent()` returns `false`.
+. Repeat the database check to confirm replay left the keys absent.
+Investigate any errors or unexpected keys before resuming writes. Never use `getOrCreateKey` for verification.
+. Resume publishing only if new keys are permitted for the subject.
+A new key cannot decrypt historical values. If the subject must stay erased, prevent future writes for that subject in the application.
+
+When FactCast serializes a deserialized `CryptoContainer`, it only looks up keys.
+If the key is missing or differs from the one used to decrypt the cached value, FactCast preserves the original ciphertext and IV, including an absent legacy IV.
+In that case, changes to the cached value are discarded during serialization.
+Only a newly constructed container can request key creation.
+
+Deleting keys does not erase plaintext already copied into projections, caches or exports.
+Handle those copies separately.
+
+== Backups and recovery
+
+Include replicas, snapshots and recovery history in the key retention policy.
+For PostgreSQL, account for archived write-ahead logs and backups of any former key database.
+For DynamoDB, include on-demand backups, exports and https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html[point-in-time recovery].
+
+Keep a protected record of deletion requests outside the recovery set, without key material.
+A restore can bring deleted keys back.
+Before connecting clients to a restored store, reconcile deletions since the recovery point, account for any authorized later key creation and repeat the verification checks.

@@ -15,9 +15,10 @@
  */
 package org.factcast.factus.shred;
 
+import javax.crypto.spec.IvParameterSpec;
 import lombok.NonNull;
-import org.factcast.factus.shred.keys.CryptoKey;
-import org.factcast.factus.shred.keys.CryptoKeySize;
+import org.factcast.shred.keys.CryptoAlgorithm;
+import org.factcast.shred.keys.CryptoKey;
 
 /**
  * Encapsulates the actual encryption / decryption using jdk or bouncy castle
@@ -32,8 +33,22 @@ public interface CryptoEngine {
 
   @NonNull
   byte[] encrypt(
-      @NonNull byte[] unencypted, @NonNull CryptoAlgorithm algorithm, @NonNull CryptoKey key);
+      @NonNull byte[] plaintext, @NonNull CryptoAlgorithm algorithm, @NonNull CryptoKey key);
 
-  @NonNull
-  CryptoKey generateKey(@NonNull CryptoAlgorithm algo, @NonNull CryptoKeySize size);
+  // Existing custom engines manage their own format and have no separate IV to serialize.
+  default IvParameterSpec getInitVectorForEncryption() {
+    return null;
+  }
+
+  default byte[] encrypt(
+      byte[] plaintext, CryptoAlgorithm algorithm, CryptoKey key, IvParameterSpec iv) {
+    if (iv != null) throw new UnsupportedOperationException("Engine does not support explicit IVs");
+    return encrypt(plaintext, algorithm, key);
+  }
+
+  default byte[] decrypt(
+      CryptoAlgorithm algorithm, CryptoKey key, byte[] ciphertext, IvParameterSpec iv) {
+    if (iv != null) throw new UnsupportedOperationException("Engine does not support explicit IVs");
+    return decrypt(algorithm, key, ciphertext);
+  }
 }
