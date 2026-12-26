@@ -102,10 +102,7 @@ class MongoDbWriterTokenTest {
     @DisplayName("isValid should return false attempt to extend lock fails")
     void IsValidReturnsFalseWhenExtendingLockFails() {
       // Set liveness to value smaller than the keepalive interval.
-      uut.liveness(
-          new AtomicLong(
-              System.currentTimeMillis()
-                  - (KEEPALIVE_INTERVAL_MILLIS + 3000)));
+      uut.liveness(new AtomicLong(System.currentTimeMillis() - (KEEPALIVE_INTERVAL_MILLIS + 3000)));
       when(lock.extend(any(Duration.class), any(Duration.class)))
           .thenThrow(IllegalStateException.class);
       final Duration minDuration = Duration.ofSeconds(1L);
