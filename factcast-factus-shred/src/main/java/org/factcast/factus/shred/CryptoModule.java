@@ -41,6 +41,7 @@ import org.factcast.core.store.CryptoKeyId;
 import org.factcast.shred.keys.CryptoAlgorithm;
 import org.factcast.shred.keys.CryptoKeySize;
 import org.factcast.shred.metrics.CryptoMetrics;
+
 @SuppressWarnings("java:S1948")
 public class CryptoModule extends SimpleModule {
 
