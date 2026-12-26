@@ -38,6 +38,12 @@ val MAVEN_CACHE_PATH = listOf("~/.m2/repository")
 val MAVEN_CACHE_KEY = "${'$'}{{ runner.os }}-maven-${'$'}{{ hashFiles('**/pom.xml') }}"
 val MAVEN_CACHE_RESTORE_KEYS = listOf("${'$'}{{ runner.os }}-maven-")
 
+// The Maven distribution downloaded by ./mvnw lives in ~/.m2/wrapper. It gets its own cache (instead of adding
+// the path above), so that the repository cache stays valid; without it every job downloads Maven from
+// Maven Central, which answered with HTTP 429 when ~10 jobs started at once.
+val MAVEN_WRAPPER_CACHE_PATH = listOf("~/.m2/wrapper")
+val MAVEN_WRAPPER_CACHE_KEY = "${'$'}{{ runner.os }}-maven-wrapper-${'$'}{{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}"
+
 // 15 is the default postgres version (see pom.xml); all integration tests run against it.
 // Only factcast-store talks to Postgres directly, so only that module is additionally checked against
 // further versions for compatibility.
@@ -111,6 +117,13 @@ fun JobBuilder<*>.integrationTestSteps() {
             restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
         ),
     )
+    uses(
+        name = "Cache - Maven Wrapper",
+        action = CacheRestore(
+            path = MAVEN_WRAPPER_CACHE_PATH,
+            key = MAVEN_WRAPPER_CACHE_KEY,
+        ),
+    )
     setupJdk()
 
     run(
@@ -169,6 +182,13 @@ workflow(
             ),
         )
         uses(
+            name = "Cache - Maven Wrapper",
+            action = Cache(
+                path = MAVEN_WRAPPER_CACHE_PATH,
+                key = MAVEN_WRAPPER_CACHE_KEY,
+            ),
+        )
+        uses(
             name = "Cache - Sonar cache",
             action = Cache(
                 path = listOf(
@@ -211,6 +231,13 @@ workflow(
                 path = MAVEN_CACHE_PATH,
                 key = MAVEN_CACHE_KEY,
                 restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
+            ),
+        )
+        uses(
+            name = "Cache - Maven Wrapper",
+            action = CacheRestore(
+                path = MAVEN_WRAPPER_CACHE_PATH,
+                key = MAVEN_WRAPPER_CACHE_KEY,
             ),
         )
         setupJdk()
