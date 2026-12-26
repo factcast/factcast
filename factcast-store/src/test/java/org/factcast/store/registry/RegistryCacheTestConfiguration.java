@@ -47,8 +47,7 @@ public class RegistryCacheTestConfiguration {
       factcast.store.persistent-transformation-cache=true
       """;
 
-  private static final Pattern PG_URL =
-      Pattern.compile("^(jdbc:postgresql://[^/]+/)([^?]*)(.*)$");
+  private static final Pattern PG_URL = Pattern.compile("^(jdbc:postgresql://[^/]+/)([^?]*)(.*)$");
 
   @Bean
   @Primary

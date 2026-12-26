@@ -25,9 +25,6 @@ import org.factcast.core.Fact;
 import org.factcast.core.FactCast;
 import org.factcast.core.subscription.MissingTransformationInformationException;
 import org.factcast.store.internal.notification.TransformationStoreChangeNotification;
-import org.factcast.store.registry.transformation.cache.PgTransformationCache;
-import org.factcast.store.registry.transformation.cache.PgTransformationStoreChangeListener;
-import org.factcast.store.registry.transformation.cache.TransformationCache;
 import org.factcast.store.registry.RegistryCacheTestConfiguration;
 import org.factcast.test.IntegrationTest;
 import org.junit.jupiter.api.Nested;
@@ -36,11 +33,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 @ExtendWith(MockitoExtension.class)
 @SpringJUnitConfig(RegistryCacheTestConfiguration.class)

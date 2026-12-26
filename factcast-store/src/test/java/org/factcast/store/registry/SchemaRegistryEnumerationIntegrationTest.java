@@ -18,7 +18,6 @@ package org.factcast.store.registry;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Set;
-import org.factcast.store.registry.SchemaRegistry;
 import org.factcast.test.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -23,7 +23,6 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.factcast.core.*;
 import org.factcast.store.internal.notification.SchemaStoreChangeNotification;
-import org.factcast.store.registry.PgSchemaStoreChangeListener;
 import org.factcast.test.IntegrationTest;
 import org.json.*;
 import org.junit.jupiter.api.*;
@@ -31,12 +30,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.util.StreamUtils;
 
 @ExtendWith(MockitoExtension.class)

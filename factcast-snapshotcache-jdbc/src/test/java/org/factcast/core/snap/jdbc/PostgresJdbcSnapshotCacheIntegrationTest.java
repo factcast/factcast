@@ -108,7 +108,8 @@ class PostgresJdbcSnapshotCacheIntegrationTest extends AbstractJdbcSnapshotCache
 
   private void insertSnapshot(SnapshotIdentifier id, LocalDate lastAccessed) throws SQLException {
     SnapshotData snapshot =
-        new SnapshotData(new byte[] {1, 2, 3}, SnapshotSerializerId.of("serializer"), UUID.randomUUID());
+        new SnapshotData(
+            new byte[] {1, 2, 3}, SnapshotSerializerId.of("serializer"), UUID.randomUUID());
     try (Connection c = dataSource().getConnection();
         PreparedStatement snap =
             c.prepareStatement("INSERT INTO cleanup_snapshot VALUES (?, ?, ?, ?, ?)");
