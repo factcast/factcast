@@ -270,7 +270,7 @@ class DynamoDBCryptoKeyStoreTest {
         .thenThrow(ConditionalCheckFailedException.builder().build());
 
     DynamoDBCryptoKeyStore store = store();
-        assertThatThrownBy(() -> store.getOrCreateKeyFor(KEY_ID))
+    assertThatThrownBy(() -> store.getOrCreateKeyFor(KEY_ID))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("DynamoDB consistent read failed.");
 
