@@ -18,6 +18,7 @@ import io.github.typesafegithub.workflows.actions.actions.Checkout
 import io.github.typesafegithub.workflows.actions.actions.SetupJava
 import io.github.typesafegithub.workflows.domain.Concurrency
 import io.github.typesafegithub.workflows.domain.RunnerType
+import io.github.typesafegithub.workflows.domain.actions.CustomAction
 import io.github.typesafegithub.workflows.domain.triggers.PullRequest
 import io.github.typesafegithub.workflows.domain.triggers.Push
 import io.github.typesafegithub.workflows.dsl.JobBuilder
@@ -133,7 +134,7 @@ workflow(
     val SONAR_2026 by Contexts.secrets
     val SONAR_TOKEN by Contexts.env
 
-    val unitTests = job(
+    job(
         id = "unit-tests",
         name = "Unit Tests & Sonar",
         runsOn = RunnerType.UbuntuLatest,
@@ -186,6 +187,52 @@ workflow(
         )
     }
 
+    val uiTests = job(
+        id = "ui-tests",
+        name = "UI Tests",
+        runsOn = RunnerType.UbuntuLatest,
+    ) {
+        uses(
+            name = "Checkout",
+            action = Checkout(fetchDepth = Checkout.FetchDepth.Infinite),
+            timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
+        )
+        // restore only: this job builds a subset of modules and must not save an incomplete repository
+        uses(
+            name = "Cache - Maven Repository",
+            action = CacheRestore(
+                path = MAVEN_CACHE_PATH,
+                key = MAVEN_CACHE_KEY,
+                restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
+            ),
+        )
+        setupJdk()
+
+        run(
+            name = "Build with Maven, no testing",
+            // only build what the UI module needs
+            command = "$COMPILE_ONLY -pl factcast-server-ui -am",
+        )
+
+        run(
+            name = "Test - UI",
+            command = "cd factcast-server-ui ; ../mvnw -B -Dui verify",
+        )
+
+        uses(
+            name = "Commit vaadin changes",
+            action = CustomAction(
+                actionOwner = "stefanzweifel",
+                actionName = "git-auto-commit-action",
+                actionVersion = "778341af668090896ca464160c2def5d1d1a3eb0", // v6.0.1
+                inputs = mapOf(
+                    "commit_message" to "Update vaadin files",
+                    "file_pattern" to "factcast-server-ui/src/main/bundles/prod.bundle factcast-server-ui/package.json"
+                )
+            ),
+        )
+    }
+
     job(
         id = "integration-tests",
         name = IT_JOB_NAME,
@@ -195,13 +242,14 @@ workflow(
         integrationTestSteps()
     }
 
-    // Lower priority than the unit tests (which publish the Sonar report): only start once they are done,
-    // so they never compete for runners. Run even if the unit tests failed, as the results are independent.
+    // Lower priority than the other jobs: only start once the (short) UI tests are done, so the compatibility
+    // shards never compete for runners with the unit tests that publish the Sonar report.
+    // Run even if the UI tests failed, as the results are independent.
     job(
         id = "postgres-compatibility",
         name = IT_JOB_NAME,
         runsOn = RunnerType.UbuntuLatest,
-        needs = listOf(unitTests),
+        needs = listOf(uiTests),
         condition = expr("!cancelled()"),
         _customArguments = shardStrategy(COMPATIBILITY_MATRIX),
     ) {
