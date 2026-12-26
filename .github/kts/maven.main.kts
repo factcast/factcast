@@ -52,18 +52,23 @@ val STORE_SHARD = mapOf(
     "buildScope" to "-pl factcast-store -am",
     "testScope" to "factcast-store",
 )
-val IT_SHARDS = listOf(
+// The factcast-itests modules are grouped into shards of roughly equal runtime (measured in CI).
+val ITEST_GROUPS = mapOf(
+    "factus" to listOf("factus"),
+    "itests-a" to listOf("store", "tls", "doc"),
+    "itests-b" to listOf("exception-handling", "security", "transformation", "novalidation"),
+).mapValues { (_, names) -> names.joinToString(",") { "factcast-itests/factcast-itests-$it" } }
+val IT_SHARDS = ITEST_GROUPS.map { (shard, modules) ->
     mapOf(
-        "shard" to "factus",
-        "buildScope" to "-pl factcast-itests/factcast-itests-factus -am",
-        "testScope" to "factcast-itests/factcast-itests-factus",
-    ),
-    STORE_SHARD,
-    mapOf(
-        "shard" to "other",
-        "buildScope" to "",
-        "testScope" to "!factcast-store,!factcast-itests/factcast-itests-factus",
-    ),
+        "shard" to shard,
+        "buildScope" to "-pl $modules -am",
+        "testScope" to modules,
+    )
+} + STORE_SHARD + mapOf(
+    "shard" to "other",
+    "buildScope" to "",
+    "testScope" to (listOf("factcast-store") + ITEST_GROUPS.values.flatMap { it.split(",") })
+        .joinToString(",") { "!$it" },
 )
 val IT_MATRIX = IT_SHARDS.map { it + ("postgresVersion" to DEFAULT_POSTGRES_VERSION) }
 val COMPATIBILITY_MATRIX = COMPATIBILITY_POSTGRES_VERSIONS.map { STORE_SHARD + ("postgresVersion" to it) }
