@@ -1517,7 +1517,7 @@ class FactusImplTest {
     @Test
     void happyPath() {
       AtomicInteger calls = new AtomicInteger(0);
-      Duration wait = Duration.ofSeconds(2);
+      Duration wait = Duration.ofMillis(300);
       FactusImpl.IntervalSnapshotter<?> uut =
           new FactusImpl.IntervalSnapshotter<SnapshotProjection>(wait) {
             @Override

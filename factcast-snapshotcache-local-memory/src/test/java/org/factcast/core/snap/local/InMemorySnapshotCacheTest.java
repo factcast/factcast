@@ -66,4 +66,17 @@ public class InMemorySnapshotCacheTest {
       Assertions.assertThat(underTest.find(id)).isEmpty();
     }
   }
+
+  @Nested
+  class WhenOverwritingSnapshot {
+
+    @Test
+    void returnsLatest() {
+      underTest.store(id, new SnapshotData("foo".getBytes(), serId, UUID.randomUUID()));
+      final SnapshotData bar = new SnapshotData("bar".getBytes(), serId, UUID.randomUUID());
+      underTest.store(id, bar);
+
+      Assertions.assertThat(underTest.find(id)).isPresent().get().isEqualTo(bar);
+    }
+  }
 }
