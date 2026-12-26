@@ -9,11 +9,9 @@
     <version>0.13.1-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
-  <!--
-    End-to-end tests of a client against the factcast server docker image.
+  <!-- End-to-end tests of a client against the factcast server docker image.
     Each test class picks its server configuration from server-config/<name>
-    via @FactcastTestConfig(configDir = ...).
-  -->
+    via @FactcastTestConfig(configDir = ...). -->
   <artifactId>factcast-itests-server</artifactId>
   <dependencyManagement>
     <dependencies>

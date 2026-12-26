@@ -35,10 +35,10 @@ import org.factcast.core.subscription.observer.FactObserver;
 import org.factcast.factus.Factus;
 import org.factcast.test.AbstractFactCastIntegrationTest;
 import org.factcast.test.FactcastTestConfig;
-import org.springframework.test.context.TestPropertySource;
 import org.junit.jupiter.api.Test;
 import org.slf4j.event.Level;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.TestPropertySource;
 
 @Slf4j
 @FactcastTestConfig(
