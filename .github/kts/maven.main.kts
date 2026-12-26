@@ -51,24 +51,31 @@ val STORE_SHARD = mapOf(
     "shard" to "store",
     "buildScope" to "-pl factcast-store -am",
     "testScope" to "factcast-store",
+    "testFilter" to "",
 )
-// Each factcast-itests module runs in its own shard.
-val ITEST_GROUPS = mapOf(
-    "itests-factus" to listOf("factus"),
-    "itests-store" to listOf("store"),
-    "itests-server" to listOf("server"),
-).mapValues { (_, names) -> names.joinToString(",") { "factcast-itests/factcast-itests-$it" } }
-val IT_SHARDS = ITEST_GROUPS.map { (shard, modules) ->
-    mapOf(
-        "shard" to shard,
-        "buildScope" to "-pl $modules -am",
-        "testScope" to modules,
-    )
-} + STORE_SHARD + mapOf(
+// Each factcast-itests module runs in its own shard. factcast-itests-factus is the slowest one, so it is
+// split by a failsafe class filter: the snapshot cache tests (Oracle, MySQL, Mongo, JDBC, Redisson, local)
+// run separately from all other Factus client tests.
+val ITESTS_FACTUS = "factcast-itests/factcast-itests-factus"
+val SNAPSHOT_CACHE_TESTS = "*SnapshotCache*"
+fun itestShard(shard: String, module: String, testFilter: String = "") = mapOf(
+    "shard" to shard,
+    "buildScope" to "-pl $module -am",
+    "testScope" to module,
+    "testFilter" to testFilter,
+)
+val ITEST_SHARDS = listOf(
+    itestShard("itests-factus", ITESTS_FACTUS, "-Dit.test='!$SNAPSHOT_CACHE_TESTS'"),
+    itestShard("itests-factus-snapshotcache", ITESTS_FACTUS, "-Dit.test='$SNAPSHOT_CACHE_TESTS'"),
+    itestShard("itests-store", "factcast-itests/factcast-itests-store"),
+    itestShard("itests-server", "factcast-itests/factcast-itests-server"),
+)
+val IT_SHARDS = ITEST_SHARDS + STORE_SHARD + mapOf(
     "shard" to "other",
     "buildScope" to "",
-    "testScope" to (listOf("factcast-store") + ITEST_GROUPS.values.flatMap { it.split(",") })
+    "testScope" to (listOf("factcast-store") + ITEST_SHARDS.map { it.getValue("testScope") }.distinct())
         .joinToString(",") { "!$it" },
+    "testFilter" to "",
 )
 val IT_MATRIX = IT_SHARDS.map { it + ("postgresVersion" to DEFAULT_POSTGRES_VERSION) }
 val COMPATIBILITY_MATRIX = COMPATIBILITY_POSTGRES_VERSIONS.map { STORE_SHARD + ("postgresVersion" to it) }
@@ -107,7 +114,7 @@ fun JobBuilder<*>.integrationTestSteps() {
 
     run(
         name = "Test - Integration",
-        command = "./mvnw -B -Dpostgres.version=${expr("matrix.postgresVersion")} verify -DskipUnitTests -pl '${expr("matrix.testScope")}'",
+        command = "./mvnw -B -Dpostgres.version=${expr("matrix.postgresVersion")} verify -DskipUnitTests -pl '${expr("matrix.testScope")}' ${expr("matrix.testFilter")}",
     )
 }
 
