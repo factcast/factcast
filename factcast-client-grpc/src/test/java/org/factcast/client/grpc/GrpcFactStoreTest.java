@@ -382,6 +382,20 @@ class GrpcFactStoreTest {
   }
 
   @Test
+  void emptyKeyMaterialIsReportedAsDataLoss() {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var empty = MSG_CryptoKey.newBuilder().setKey(ByteString.EMPTY).build();
+    when(uncompressedBlockingStub.findKey(any())).thenReturn(empty);
+    when(uncompressedBlockingStub.getOrCreateKey(any())).thenReturn(empty);
+
+    var found = assertThrows(StatusRuntimeException.class, () -> uut.findKeyFor(id));
+    var created = assertThrows(StatusRuntimeException.class, () -> uut.getOrCreateKeyFor(id));
+
+    assertThat(found.getStatus().getCode()).isEqualTo(Status.Code.DATA_LOSS);
+    assertThat(created.getStatus().getCode()).isEqualTo(Status.Code.DATA_LOSS);
+  }
+
+  @Test
   void keyCreationRefreshesACachedOldProtocolAndSharesItsDeadlineWithTheHandshake() {
     var oldServer = conv.toProto(ServerConfig.of(ProtocolVersion.of(1, 8, 0), Map.of()));
     var upgraded = conv.toProto(ServerConfig.of(PROTOCOL_VERSION, Map.of()));

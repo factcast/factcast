@@ -16,6 +16,7 @@
 package org.factcast.factus.shred;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Collections;
@@ -114,6 +115,17 @@ public class CryptoSubjectIdTest {
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  @Test
+  void equalsHandlesIdentityAndForeignTypesWithoutResolving() {
+    var calls = new AtomicInteger();
+    var subject = CryptoSubjectId.of(() -> new UUID(0, calls.incrementAndGet()));
+
+    assertEquals(subject, subject);
+    assertNotEquals(subject, "not a subject");
+    assertNotEquals(null, subject);
+    assertEquals(0, calls.get());
   }
 
   @Test

@@ -24,14 +24,20 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.type.TypeFactory;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.crypto.spec.IvParameterSpec;
 import org.factcast.shred.keys.CryptoAlgorithm;
 import org.factcast.shred.keys.CryptoKey;
 import org.factcast.shred.keys.CryptoKeySize;
+import org.factcast.shred.keys.JDKCryptoKeyGenerator;
 import org.factcast.shred.metrics.CryptoMetrics;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.*;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -74,6 +80,89 @@ class CryptoContainerTest {
 
     assertTrue(failure.getOriginalMessage().contains("CryptoModule"));
     verifyNoInteractions(keyRepo, engine, mapper);
+  }
+
+  @Test
+  void passesStoredInitVectorToEngine() {
+    byte[] iv = new byte[16];
+    iv[0] = 7;
+    var key = CryptoKey.fromBytes(new byte[32]);
+    when(keyRepo.findKeyFor(subjectId, algo, size)).thenReturn(Optional.of(key));
+    var om = new ObjectMapper();
+    when(engine.decrypt(eq(algo), eq(key), any(), any())).thenReturn("42".getBytes());
+
+    var uut =
+        CryptoContainer.<Integer>fromDeserialization(
+            integerType, algo, size, subjectId, new byte[32], iv, engine, keyRepo, null, om);
+    iv[0] = 8; // later changes of the source must not leak into the container
+
+    assertEquals(42, uut.get());
+    var captor = ArgumentCaptor.forClass(IvParameterSpec.class);
+    verify(engine).decrypt(eq(algo), eq(key), any(), captor.capture());
+    assertEquals(7, captor.getValue().getIV()[0]);
+  }
+
+  @Test
+  void missingLegacyInitVectorIsRethrownWithoutMetrics() {
+    when(keyRepo.findKeyFor(any(), any(), any()))
+        .thenReturn(Optional.of(CryptoKey.fromBytes(new byte[32])));
+    when(engine.decrypt(any(), any(), any(), isNull()))
+        .thenThrow(new MissingLegacyInitVectorException());
+
+    var uut = withoutMetrics();
+
+    assertThrows(MissingLegacyInitVectorException.class, uut::get);
+    verifyNoInteractions(mapper);
+  }
+
+  @Test
+  void missingDigestAlgorithmIsReportedAsIllegalState() {
+    var key = CryptoKey.fromBytes(new byte[32]);
+    when(keyRepo.findKeyFor(subjectId, algo, size)).thenReturn(Optional.of(key));
+    when(engine.decrypt(eq(algo), eq(key), any(), isNull())).thenReturn("42".getBytes());
+    var uut =
+        CryptoContainer.<Integer>fromDeserialization(
+            integerType,
+            algo,
+            size,
+            subjectId,
+            new byte[32],
+            null,
+            engine,
+            keyRepo,
+            null,
+            new ObjectMapper());
+
+    try (var digest = mockStatic(MessageDigest.class, CALLS_REAL_METHODS)) {
+      digest
+          .when(() -> MessageDigest.getInstance("SHA-256"))
+          .thenThrow(new NoSuchAlgorithmException("SHA-256"));
+
+      var failure = assertThrows(IllegalStateException.class, uut::get);
+      assertInstanceOf(NoSuchAlgorithmException.class, failure.getCause());
+    }
+  }
+
+  @Test
+  void referenceTypedValuesRoundtrip() throws Exception {
+    record Event(CryptoContainer<AtomicReference<String>> value) {}
+
+    var om = new ObjectMapper();
+    om.registerModule(
+        new CryptoModule(
+            new JDKCryptoEngine("mysecret", true),
+            new InMemCryptoKeyRepository(new JDKCryptoKeyGenerator())));
+    var subject = CryptoSubjectId.of(UUID.randomUUID());
+    var event = new Event(new CryptoContainer<>(new AtomicReference<>("alice"), subject));
+
+    var json = om.writeValueAsString(event);
+    var replay = om.readValue(json, Event.class);
+
+    assertFalse(json.contains("alice"));
+    assertEquals("alice", replay.value().get().get());
+    // reserialization also takes the declared reference type
+    var again = om.readValue(om.writeValueAsString(replay), Event.class);
+    assertEquals("alice", again.value().get().get());
   }
 
   @Nested

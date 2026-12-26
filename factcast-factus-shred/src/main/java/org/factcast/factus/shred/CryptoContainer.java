@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonSerializable;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.exc.InvalidDefinitionException;
 import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -126,17 +127,24 @@ public class CryptoContainer<T> extends OptionalBehavior<T> implements JsonSeria
   @Override
   public void serialize(JsonGenerator generator, SerializerProvider provider)
       throws JsonMappingException {
-    provider.reportBadDefinition(
-        CryptoContainer.class,
-        "Cannot serialize CryptoContainer. Register CryptoModule on the ObjectMapper or use "
-            + "Fact.buildFrom(event).using(eventSerializer) with the configured Factus serializer.");
+    throw missingModule(generator, provider);
   }
 
   @Override
   public void serializeWithType(
       JsonGenerator generator, SerializerProvider provider, TypeSerializer typeSerializer)
       throws JsonMappingException {
-    serialize(generator, provider);
+    throw missingModule(generator, provider);
+  }
+
+  private static JsonMappingException missingModule(
+      JsonGenerator generator, SerializerProvider provider) {
+    // Same exception as SerializerProvider.reportBadDefinition, but thrown here.
+    return InvalidDefinitionException.from(
+        generator,
+        "Cannot serialize CryptoContainer. Register CryptoModule on the ObjectMapper or use "
+            + "Fact.buildFrom(event).using(eventSerializer) with the configured Factus serializer.",
+        provider.constructType(CryptoContainer.class));
   }
 
   @Override

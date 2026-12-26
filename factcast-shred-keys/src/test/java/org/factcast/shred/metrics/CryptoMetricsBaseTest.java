@@ -39,6 +39,36 @@ public class CryptoMetricsBaseTest {
     assertThrows(NullPointerException.class, () -> uut.notifyDecryptionFailure(null));
   }
 
+  @Test
+  public void notifyKeyLookUp() {
+    assertNotThrows(uut::notifyKeyLookUp);
+  }
+
+  @Test
+  public void notifyKeyCreation() {
+    assertNotThrows(uut::notifyKeyCreation);
+  }
+
+  @Test
+  public void notifyKeyCreationAfterConflict() {
+    assertNotThrows(uut::notifyKeyCreationAfterConflict);
+  }
+
+  @Test
+  public void timedFindKey() {
+    assertEquals("key", uut.timedFindKey(() -> "key"));
+  }
+
+  @Test
+  public void timedCreateKey() {
+    assertEquals("key", uut.timedCreateKey(() -> "key"));
+  }
+
+  @Test
+  public void nopIsABase() {
+    assertInstanceOf(CryptoMetrics.Base.class, new CryptoMetrics.NOP());
+  }
+
   public void assertNotThrows(Runnable r) {
     try {
       r.run();

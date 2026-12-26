@@ -951,6 +951,36 @@ public class FactStoreGrpcServiceTest {
   }
 
   @Test
+  void keyRequestsWithoutAuthenticatedFactCastUserAreRejected() {
+    var unauthenticated = new TestToken(new FactCastUser(FactCastAccount.GOD, "DISABLED"));
+    unauthenticated.setAuthenticated(false);
+    var request =
+        MSG_CryptoKeyRequest.newBuilder()
+            .setSubjectId(new ProtoConverter().toProto(UUID.randomUUID()))
+            .setAlgorithm("AES")
+            .setKeySizeBits(256)
+            .build();
+
+    for (Authentication auth : Arrays.asList(null, unauthenticated, new TokenWithoutPrincipal())) {
+      SecurityContextHolder.getContext().setAuthentication(auth);
+      StreamObserver<MSG_CryptoKey> find = mock(StreamObserver.class);
+      StreamObserver<MSG_CryptoKey> create = mock(StreamObserver.class);
+
+      uut.findKey(request, find);
+      uut.getOrCreateKey(request, create);
+
+      for (var response : List.of(find, create)) {
+        var error = ArgumentCaptor.forClass(Throwable.class);
+        verify(response).onError(error.capture());
+        verifyNoMoreInteractions(response);
+        assertThat(Status.fromThrowable(error.getValue()).getCode())
+            .isEqualTo(Status.Code.UNAUTHENTICATED);
+      }
+    }
+    verifyNoInteractions(backend);
+  }
+
+  @Test
   void getFactcastUserWithoutPrincipal() throws StatusException {
     SecurityContextHolder.setContext(
         new SecurityContext() {
