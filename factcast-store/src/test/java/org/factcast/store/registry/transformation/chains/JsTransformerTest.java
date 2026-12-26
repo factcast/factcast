@@ -100,7 +100,7 @@ class JsTransformerTest {
                 function transform(e) {\s
                   console.log('Starting Busy Wait...');\s
                   const date = Date.now();
-                  const milliseconds = 2000;
+                  const milliseconds = 200;
                   let currentDate = null;
                   do {
                     currentDate = Date.now();

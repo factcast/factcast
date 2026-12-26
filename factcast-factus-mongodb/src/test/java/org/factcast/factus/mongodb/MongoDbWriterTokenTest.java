@@ -33,7 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class MongoDbWriterTokenTest {
 
-  private final long KEEPALIVE_INTERVAL_SECONDS = 2;
+  private final long KEEPALIVE_INTERVAL_MILLIS = 500;
 
   @Mock SimpleLock lock;
   @Mock LockConfiguration lockConfiguration;
@@ -43,7 +43,7 @@ class MongoDbWriterTokenTest {
   void setUp() {
     uut =
         new MongoDbWriterToken(
-            lock, lockConfiguration, Duration.ofSeconds(KEEPALIVE_INTERVAL_SECONDS));
+            lock, lockConfiguration, Duration.ofMillis(KEEPALIVE_INTERVAL_MILLIS));
   }
 
   @Nested
@@ -105,7 +105,7 @@ class MongoDbWriterTokenTest {
       uut.liveness(
           new AtomicLong(
               System.currentTimeMillis()
-                  - Duration.ofSeconds(KEEPALIVE_INTERVAL_SECONDS + 3).toMillis()));
+                  - (KEEPALIVE_INTERVAL_MILLIS + 3000)));
       when(lock.extend(any(Duration.class), any(Duration.class)))
           .thenThrow(IllegalStateException.class);
       final Duration minDuration = Duration.ofSeconds(1L);
@@ -143,7 +143,7 @@ class MongoDbWriterTokenTest {
 
   @Nested
   class WhenRefreshing {
-    private final long keepaliveIntervalPassedMillis = (KEEPALIVE_INTERVAL_SECONDS * 1000) + 500;
+    private final long keepaliveIntervalPassedMillis = KEEPALIVE_INTERVAL_MILLIS + 500;
 
     @Test
     @DisplayName("schedules a task to extend the lock periodically")
@@ -156,7 +156,7 @@ class MongoDbWriterTokenTest {
       when(lockConfiguration.getLockAtMostFor()).thenReturn(maxDuration);
 
       // wait for it
-      verify(lock, after(KEEPALIVE_INTERVAL_SECONDS - 1).never()).extend(any(), any());
+      verify(lock, after(KEEPALIVE_INTERVAL_MILLIS - 100).never()).extend(any(), any());
 
       // half a second after the keepalive interval passed, we expect the lock to be extended.
       verify(lock, timeout(keepaliveIntervalPassedMillis).times(1))
