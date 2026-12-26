@@ -10,14 +10,12 @@
 @file:DependsOn("actions:cache:v6")
 @file:DependsOn("actions:cache__restore:v6")
 @file:DependsOn("actions:setup-java:v6")
-@file:DependsOn("codecov:codecov-action:v7")
 
 
 import io.github.typesafegithub.workflows.actions.actions.Cache
 import io.github.typesafegithub.workflows.actions.actions.CacheRestore
 import io.github.typesafegithub.workflows.actions.actions.Checkout
 import io.github.typesafegithub.workflows.actions.actions.SetupJava
-import io.github.typesafegithub.workflows.actions.codecov.CodecovAction
 import io.github.typesafegithub.workflows.domain.Concurrency
 import io.github.typesafegithub.workflows.domain.RunnerType
 import io.github.typesafegithub.workflows.domain.triggers.PullRequest
@@ -33,15 +31,17 @@ import io.github.typesafegithub.workflows.yaml.ConsistencyCheckJobConfig
 // The turbo builder (see .mvn/extensions.xml) together with -T1C builds independent modules in parallel.
 val COMPILE_ONLY = "./mvnw -B install -DskipTests -DskipITs -T1C -b turbo"
 
+val CHECKOUT_TIMEOUT_MINUTES = 1
+
 val MAVEN_CACHE_PATH = listOf("~/.m2/repository")
 val MAVEN_CACHE_KEY = "${'$'}{{ runner.os }}-maven-${'$'}{{ hashFiles('**/pom.xml') }}"
 val MAVEN_CACHE_RESTORE_KEYS = listOf("${'$'}{{ runner.os }}-maven-")
 
-// 15 is the default postgres version (see pom.xml); all integration tests run against it and upload to Codecov.
+// 15 is the default postgres version (see pom.xml); all integration tests run against it.
 // Only factcast-store talks to Postgres directly, so only that module is additionally checked against
 // further versions for compatibility.
 val DEFAULT_POSTGRES_VERSION = "15"
-val COMPATIBILITY_POSTGRES_VERSIONS = listOf("16")
+val COMPATIBILITY_POSTGRES_VERSIONS = listOf("16","17","18")
 
 // Integration tests are split into shards that run in parallel. Each shard first builds just what it needs
 // (no tests), then runs "verify -DskipUnitTests" on its modules only, resolving everything else from ~/.m2.
@@ -77,7 +77,7 @@ fun JobBuilder<*>.setupJdk() = uses(
 )
 
 workflow(
-    name = "Maven all in one",
+    name = "Maven",
     on = listOf(
         PullRequest(),
         Push(
@@ -104,7 +104,9 @@ workflow(
         uses(
             name = "Checkout",
             // full history for Sonar blame information
-            action = Checkout(fetchDepth = Checkout.FetchDepth.Infinite)
+            action = Checkout(fetchDepth = Checkout.FetchDepth.Infinite),
+            // usually takes ~10 s; fail fast instead of hanging (has been seen to stall for 9 minutes)
+            timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
         )
         // this job builds all modules, so it is the one that saves the Maven repository cache
         uses(
@@ -136,23 +138,14 @@ workflow(
 
         run(
             name = "Test - Unit",
-            command = "./mvnw -B test",
+            // modules are tested two at a time; within a module, surefire already runs test classes in parallel
+            command = "./mvnw -B test -T2",
         )
 
         run(
             name = "Sonar upload",
             env = mapOf(SONAR_TOKEN to expr { SONAR_2026 }),
             command = "./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=factcast -Dsonar.organization=factcast -Dsonar.host.url=https://sonarcloud.io "
-        )
-
-        // Codecov merges all uploads for a commit, so unit and integration coverage end up combined.
-        uses(
-            name = "Codecov upload",
-            action = CodecovAction(
-                _customVersion = "671740ac38dd9b0130fbe1cec585b89eea48d3de",
-                token = "${'$'}{{ secrets.CODECOV_TOKEN }}",
-                flags = listOf("unit"),
-            ),
         )
     }
 
@@ -172,7 +165,8 @@ workflow(
     ) {
         uses(
             name = "Checkout",
-            action = Checkout()
+            action = Checkout(),
+            timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
         )
         // restore only: shards build a subset of modules and must not save an incomplete repository
         uses(
@@ -193,16 +187,6 @@ workflow(
         run(
             name = "Test - Integration",
             command = "./mvnw -B -Dpostgres.version=${expr("matrix.postgresVersion")} verify -DskipUnitTests -pl '${expr("matrix.testScope")}'",
-        )
-
-        uses(
-            name = "Codecov upload",
-            condition = expr("matrix.postgresVersion == '$DEFAULT_POSTGRES_VERSION'"),
-            action = CodecovAction(
-                _customVersion = "671740ac38dd9b0130fbe1cec585b89eea48d3de",
-                token = "${'$'}{{ secrets.CODECOV_TOKEN }}",
-                flags = listOf("integration"),
-            ),
         )
     }
 }
