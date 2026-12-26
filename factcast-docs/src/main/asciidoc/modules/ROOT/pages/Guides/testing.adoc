@@ -163,7 +163,7 @@ void whenHandlingUserAddedFactEmailIsAdded() {
 Note the use of the convenient builder the `Fact` class is providing.
 
 Since the focus of this unit test is on `handleUserAdded`, we execute the method directly.
-https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-doc/src/test/java/org/factcast/itests/docexample/factcastlowlevel/UserEmailsProjectionTest.java[The full unit test]
+https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-server/src/test/java/org/factcast/itests/docexample/factcastlowlevel/UserEmailsLowLevelProjectionTest.java[The full unit test]
 also contains a test for the dispatching logic of the `apply` method, as well as a similar test for the
 `handleUserRemoved` method.
 
@@ -264,9 +264,9 @@ use the same scenario as before, an `UserEmailsProjection` which we will ask for
 
 These are the events we need to handle:
 
-- https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-doc/src/main/java/org/factcast/itests/docexample/factus/event/UserAdded.java[`UserAdded`]
+- https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-server/src/main/java/org/factcast/itests/docexample/factus/event/UserAdded.java[`UserAdded`]
   and
-- https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-doc/src/test/java/org/factcast/itests/docexample/factcastlowlevel/UserEmailsProjectionTest.java[The full unit test]
+- https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-server/src/main/java/org/factcast/itests/docexample/factus/event/UserRemoved.java[`UserRemoved`]
   .
 
 The `UserAdded` event contains two properties, the user ID and the email whereas `UserRemoved` only contains the user
@@ -418,4 +418,4 @@ The test concludes by checking if the state of the `UserEmailsProjection` was up
 == Full Example Code
 
 The code for all examples introduced here can be
-found https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-doc/[here].
+found https://github.com/factcast/factcast/tree/main/factcast-itests/factcast-itests-server/[here].

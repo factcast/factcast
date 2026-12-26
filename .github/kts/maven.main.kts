@@ -52,11 +52,11 @@ val STORE_SHARD = mapOf(
     "buildScope" to "-pl factcast-store -am",
     "testScope" to "factcast-store",
 )
-// The factcast-itests modules are grouped into shards of roughly equal runtime (measured in CI).
+// Each factcast-itests module runs in its own shard.
 val ITEST_GROUPS = mapOf(
     "itests-factus" to listOf("factus"),
     "itests-store" to listOf("store"),
-    "itests-other" to listOf("exception-handling", "security", "transformation", "novalidation", "tls", "doc"),
+    "itests-server" to listOf("server"),
 ).mapValues { (_, names) -> names.joinToString(",") { "factcast-itests/factcast-itests-$it" } }
 val IT_SHARDS = ITEST_GROUPS.map { (shard, modules) ->
     mapOf(
