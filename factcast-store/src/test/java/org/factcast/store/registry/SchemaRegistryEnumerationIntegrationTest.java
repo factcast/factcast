@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.factcast.itests.store;
+package org.factcast.store.registry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,12 +24,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 @ExtendWith(MockitoExtension.class)
-@SpringBootTest
+@SpringJUnitConfig(RegistryCacheTestConfiguration.class)
+@TestPropertySource(properties = RegistryCacheTestConfiguration.REGISTRY_PROPERTIES)
 @IntegrationTest
-public class SchemaRegistryEnumerationTest {
+public class SchemaRegistryEnumerationIntegrationTest {
   @Autowired SchemaRegistry schemaRegistry;
 
   @Test

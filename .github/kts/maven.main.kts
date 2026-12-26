@@ -61,7 +61,6 @@ val STORE_SHARD = mapOf(
 // Each factcast-itests module runs in its own shard.
 val ITEST_GROUPS = mapOf(
     "itests-factus" to listOf("factus"),
-    "itests-store" to listOf("store"),
     "itests-server" to listOf("server"),
 ).mapValues { (_, names) -> names.joinToString(",") { "factcast-itests/factcast-itests-$it" } }
 val IT_SHARDS = ITEST_GROUPS.map { (shard, modules) ->

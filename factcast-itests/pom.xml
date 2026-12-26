@@ -15,7 +15,6 @@
   <modules>
     <module>factcast-itests-factus</module>
     <module>factcast-itests-server</module>
-    <module>factcast-itests-store</module>
   </modules>
   <properties>
     <sonar.skip>true</sonar.skip>

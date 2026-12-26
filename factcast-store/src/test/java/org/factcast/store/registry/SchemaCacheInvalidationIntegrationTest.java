@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.factcast.itests.store;
+package org.factcast.store.registry;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,7 +31,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
@@ -39,9 +40,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.util.StreamUtils;
 
 @ExtendWith(MockitoExtension.class)
-@SpringBootTest
+@SpringJUnitConfig(RegistryCacheTestConfiguration.class)
+@TestPropertySource(properties = RegistryCacheTestConfiguration.REGISTRY_PROPERTIES)
 @IntegrationTest
-public class SchemaCacheTest {
+public class SchemaCacheInvalidationIntegrationTest {
 
   private static final long TIMEOUT = 10;
 
@@ -130,7 +132,7 @@ public class SchemaCacheTest {
 
       String schemaV3 =
           StreamUtils.copyToString(
-              new ClassPathResource("/example-registry/users/UserCreated/3/schema.json")
+              new ClassPathResource("/cache-test-registry/users/UserCreated/3/schema.json")
                   .getInputStream(),
               Charset.defaultCharset());
       JSONObject newSchemaV3 = new JSONObject(schemaV3);
@@ -190,7 +192,7 @@ public class SchemaCacheTest {
 
       String schemaV3 =
           StreamUtils.copyToString(
-              new ClassPathResource("/example-registry/users/UserCreated/3/schema.json")
+              new ClassPathResource("/cache-test-registry/users/UserCreated/3/schema.json")
                   .getInputStream(),
               Charset.defaultCharset());
 
