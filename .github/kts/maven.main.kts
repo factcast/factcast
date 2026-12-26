@@ -64,9 +64,46 @@ val IT_SHARDS = listOf(
         "testScope" to "!factcast-store,!factcast-itests/factcast-itests-factus",
     ),
 )
-val IT_MATRIX =
-    IT_SHARDS.map { it + ("postgresVersion" to DEFAULT_POSTGRES_VERSION) } +
-        COMPATIBILITY_POSTGRES_VERSIONS.map { STORE_SHARD + ("postgresVersion" to it) }
+val IT_MATRIX = IT_SHARDS.map { it + ("postgresVersion" to DEFAULT_POSTGRES_VERSION) }
+val COMPATIBILITY_MATRIX = COMPATIBILITY_POSTGRES_VERSIONS.map { STORE_SHARD + ("postgresVersion" to it) }
+
+// shards are independent, so let all of them finish to get the complete picture
+fun shardStrategy(matrix: List<Map<String, String>>) = mapOf(
+    "strategy" to mapOf(
+        "fail-fast" to false,
+        "matrix" to mapOf("include" to matrix),
+    ),
+)
+
+val IT_JOB_NAME = "Integration Tests (${expr("matrix.shard")}, Postgres ${expr("matrix.postgresVersion")})"
+
+fun JobBuilder<*>.integrationTestSteps() {
+    uses(
+        name = "Checkout",
+        action = Checkout(),
+        timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
+    )
+    // restore only: shards build a subset of modules and must not save an incomplete repository
+    uses(
+        name = "Cache - Maven Repository",
+        action = CacheRestore(
+            path = MAVEN_CACHE_PATH,
+            key = MAVEN_CACHE_KEY,
+            restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
+        ),
+    )
+    setupJdk()
+
+    run(
+        name = "Build with Maven, no testing",
+        command = "$COMPILE_ONLY ${expr("matrix.buildScope")}",
+    )
+
+    run(
+        name = "Test - Integration",
+        command = "./mvnw -B -Dpostgres.version=${expr("matrix.postgresVersion")} verify -DskipUnitTests -pl '${expr("matrix.testScope")}'",
+    )
+}
 
 fun JobBuilder<*>.setupJdk() = uses(
     name = "JDK 21",
@@ -96,7 +133,7 @@ workflow(
     val SONAR_2026 by Contexts.secrets
     val SONAR_TOKEN by Contexts.env
 
-    job(
+    val unitTests = job(
         id = "unit-tests",
         name = "Unit Tests & Sonar",
         runsOn = RunnerType.UbuntuLatest,
@@ -151,42 +188,23 @@ workflow(
 
     job(
         id = "integration-tests",
-        name = "Integration Tests (${expr("matrix.shard")}, Postgres ${expr("matrix.postgresVersion")})",
+        name = IT_JOB_NAME,
         runsOn = RunnerType.UbuntuLatest,
-        _customArguments = mapOf(
-            "strategy" to mapOf(
-                // shards are independent, so let all of them finish to get the complete picture
-                "fail-fast" to false,
-                "matrix" to mapOf(
-                    "include" to IT_MATRIX,
-                ),
-            ),
-        ),
+        _customArguments = shardStrategy(IT_MATRIX),
     ) {
-        uses(
-            name = "Checkout",
-            action = Checkout(),
-            timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
-        )
-        // restore only: shards build a subset of modules and must not save an incomplete repository
-        uses(
-            name = "Cache - Maven Repository",
-            action = CacheRestore(
-                path = MAVEN_CACHE_PATH,
-                key = MAVEN_CACHE_KEY,
-                restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
-            ),
-        )
-        setupJdk()
+        integrationTestSteps()
+    }
 
-        run(
-            name = "Build with Maven, no testing",
-            command = "$COMPILE_ONLY ${expr("matrix.buildScope")}",
-        )
-
-        run(
-            name = "Test - Integration",
-            command = "./mvnw -B -Dpostgres.version=${expr("matrix.postgresVersion")} verify -DskipUnitTests -pl '${expr("matrix.testScope")}'",
-        )
+    // Lower priority than the unit tests (which publish the Sonar report): only start once they are done,
+    // so they never compete for runners. Run even if the unit tests failed, as the results are independent.
+    job(
+        id = "postgres-compatibility",
+        name = IT_JOB_NAME,
+        runsOn = RunnerType.UbuntuLatest,
+        needs = listOf(unitTests),
+        condition = expr("!cancelled()"),
+        _customArguments = shardStrategy(COMPATIBILITY_MATRIX),
+    ) {
+        integrationTestSteps()
     }
 }
