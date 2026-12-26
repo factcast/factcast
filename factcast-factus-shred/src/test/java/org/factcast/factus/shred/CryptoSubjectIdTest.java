@@ -15,6 +15,8 @@
  */
 package org.factcast.factus.shred;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -25,8 +27,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 public class CryptoSubjectIdTest {
   @Test
   void testNullContracts() {
@@ -35,17 +35,18 @@ public class CryptoSubjectIdTest {
     CryptoSubjectId cryptoSubjectId = CryptoSubjectId.of(() -> null);
     assertThrows(NullPointerException.class, cryptoSubjectId::getId);
 
-    assertDoesNotThrow(()->CryptoSubjectId.of(UUID.randomUUID()));
+    assertDoesNotThrow(() -> CryptoSubjectId.of(UUID.randomUUID()));
   }
 
   @Test
   void formattingDoesNotResolveAnUnassignedOwner() {
     var calls = new AtomicInteger();
     var subject =
-        CryptoSubjectId.of(() -> {
-          calls.incrementAndGet();
-          return null;
-        });
+        CryptoSubjectId.of(
+            () -> {
+              calls.incrementAndGet();
+              return null;
+            });
 
     assertEquals("CryptoSubjectId[redacted]", String.valueOf(subject));
     assertEquals(0, calls.get());
@@ -79,12 +80,13 @@ public class CryptoSubjectIdTest {
     var attempts = new AtomicInteger();
     var original = UUID.randomUUID();
     var subject =
-        CryptoSubjectId.of(() ->
-            switch (attempts.incrementAndGet()) {
-              case 1 -> throw new IllegalStateException("Owner not available yet");
-              case 2 -> null;
-              default -> original;
-            });
+        CryptoSubjectId.of(
+            () ->
+                switch (attempts.incrementAndGet()) {
+                  case 1 -> throw new IllegalStateException("Owner not available yet");
+                  case 2 -> null;
+                  default -> original;
+                });
 
     assertThrows(IllegalStateException.class, subject::getId);
     assertThrows(NullPointerException.class, subject::getId);

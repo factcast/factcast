@@ -37,7 +37,7 @@ import org.factcast.shred.keys.CryptoKeySize;
 import org.factcast.shred.metrics.CryptoMetrics;
 import org.factcast.shred.metrics.DecryptionFailureReason;
 
-@SuppressWarnings({"OptionalAssignedToNull", "java:S2789","java:S2065","java:S107"})
+@SuppressWarnings({"OptionalAssignedToNull", "java:S2789", "java:S2065", "java:S107"})
 @Slf4j
 public class CryptoContainer<T> extends OptionalBehavior<T> implements JsonSerializable {
 
@@ -113,7 +113,8 @@ public class CryptoContainer<T> extends OptionalBehavior<T> implements JsonSeria
   @Getter private CryptoKeySize size;
 
   @Getter private CryptoSubjectId subjectId;
-@SuppressWarnings("java:S6218")
+
+  @SuppressWarnings("java:S6218")
   record EncryptionResult(byte[] encryptedBytes, IvParameterSpec iv) {}
 
   // Keep the original envelope for lazy decryption and replay after key deletion.

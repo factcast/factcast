@@ -64,7 +64,8 @@ class CryptoContainerTest {
     var value = new CryptoContainer<>("alice@example.org", subject);
 
     var objectMapper = new ObjectMapper();
-    var failure = assertThrows(JsonMappingException.class, () -> objectMapper.writeValueAsString(value));
+    var failure =
+        assertThrows(JsonMappingException.class, () -> objectMapper.writeValueAsString(value));
 
     assertTrue(failure.getOriginalMessage().contains("CryptoModule"));
     assertFalse(failure.getMessage().contains("alice@example.org"));
@@ -172,7 +173,7 @@ class CryptoContainerTest {
       @Test
       void ignoresNullMetrics() {
         // must not throw NPE
-        assertDoesNotThrow(()->withoutMetrics().value());
+        assertDoesNotThrow(() -> withoutMetrics().value());
       }
     }
 
