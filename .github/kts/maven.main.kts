@@ -183,14 +183,12 @@ workflow(
         setupJdk()
 
         run(
-            name = "Build with Maven, no testing",
-            command = COMPILE_ONLY,
-        )
-
-        run(
-            name = "Test - Unit",
-            // modules are tested two at a time; within a module, surefire already runs test classes in parallel
-            command = "./mvnw -B test -T2",
+            name = "Build & Test - Unit",
+            // One Maven run builds all modules and runs their unit tests. "install" (not just "test") so that the
+            // saved Maven repository cache contains all plugins the other jobs need.
+            // Modules are built two at a time; within a module, surefire already runs test classes in parallel.
+            // The turbo builder lets downstream modules compile while upstream tests are still running.
+            command = "./mvnw -B install -DskipITs -T2 -b turbo",
         )
 
         run(
