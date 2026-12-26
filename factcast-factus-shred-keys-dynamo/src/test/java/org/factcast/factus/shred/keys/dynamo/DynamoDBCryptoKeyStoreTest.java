@@ -119,7 +119,8 @@ class DynamoDBCryptoKeyStoreTest {
     when(dynamoDb.getItem(any(GetItemRequest.class))).thenReturn(GetItemResponse.builder().build());
     when(keyGenerator.generateKey(any(), any())).thenReturn(CryptoKey.fromBytes(new byte[0]));
 
-    assertThatThrownBy(() -> store().getOrCreateKeyFor(KEY_ID))
+    DynamoDBCryptoKeyStore store = store();
+    assertThatThrownBy(() -> store.getOrCreateKeyFor(KEY_ID))
         .isInstanceOf(CorruptCryptoKeyException.class);
     verify(dynamoDb, never()).updateItem(any(UpdateItemRequest.class));
   }
@@ -131,7 +132,8 @@ class DynamoDBCryptoKeyStoreTest {
     when(dynamoDb.updateItem(any(UpdateItemRequest.class)))
         .thenReturn(responseWithUpdatedKey(new byte[0]));
 
-    assertThatThrownBy(() -> store().getOrCreateKeyFor(KEY_ID))
+    DynamoDBCryptoKeyStore store = store();
+    assertThatThrownBy(() -> store.getOrCreateKeyFor(KEY_ID))
         .isInstanceOf(CorruptCryptoKeyException.class);
     verify(metrics, never()).notifyKeyCreation();
   }
@@ -230,7 +232,8 @@ class DynamoDBCryptoKeyStoreTest {
     when(dynamoDb.updateItem(any(UpdateItemRequest.class)))
         .thenReturn(UpdateItemResponse.builder().attributes(Map.of()).build());
 
-    assertThatThrownBy(() -> store().getOrCreateKeyFor(KEY_ID))
+    DynamoDBCryptoKeyStore store = store();
+    assertThatThrownBy(() -> store.getOrCreateKeyFor(KEY_ID))
         .isInstanceOf(CryptoKeyNotFoundAfterCreatingException.class)
         .hasMessage("Something weird happened. Check DynamoDB config.");
 
@@ -266,7 +269,8 @@ class DynamoDBCryptoKeyStoreTest {
     when(dynamoDb.updateItem(any(UpdateItemRequest.class)))
         .thenThrow(ConditionalCheckFailedException.builder().build());
 
-    assertThatThrownBy(() -> store().getOrCreateKeyFor(KEY_ID))
+    DynamoDBCryptoKeyStore store = store();
+        assertThatThrownBy(() -> store.getOrCreateKeyFor(KEY_ID))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("DynamoDB consistent read failed.");
 

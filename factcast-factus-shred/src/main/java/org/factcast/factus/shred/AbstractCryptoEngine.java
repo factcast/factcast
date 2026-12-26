@@ -56,14 +56,6 @@ public abstract class AbstractCryptoEngine implements CryptoEngine {
   }
 
   @Override
-  public abstract byte[] decrypt(
-      CryptoAlgorithm algorithm, CryptoKey key, byte[] ciphertext, IvParameterSpec storedIv);
-
-  @Override
-  public abstract byte[] encrypt(
-      byte[] plaintext, CryptoAlgorithm algorithm, CryptoKey key, IvParameterSpec iv);
-
-  @Override
   public byte[] decrypt(
       @NonNull CryptoAlgorithm algorithm, @NonNull CryptoKey key, @NonNull byte[] ciphertext) {
     return decrypt(algorithm, key, ciphertext, null);

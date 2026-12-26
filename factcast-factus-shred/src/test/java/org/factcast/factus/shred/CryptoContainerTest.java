@@ -63,8 +63,8 @@ class CryptoContainerTest {
     var subject = CryptoSubjectId.of(() -> fail("Serialization must not resolve the owner"));
     var value = new CryptoContainer<>("alice@example.org", subject);
 
-    var mapper = new ObjectMapper();
-    var failure = assertThrows(JsonMappingException.class, () -> mapper.writeValueAsString(value));
+    var objectMapper = new ObjectMapper();
+    var failure = assertThrows(JsonMappingException.class, () -> objectMapper.writeValueAsString(value));
 
     assertTrue(failure.getOriginalMessage().contains("CryptoModule"));
     assertFalse(failure.getMessage().contains("alice@example.org"));
@@ -172,7 +172,7 @@ class CryptoContainerTest {
       @Test
       void ignoresNullMetrics() {
         // must not throw NPE
-        withoutMetrics().value();
+        assertDoesNotThrow(()->withoutMetrics().value());
       }
     }
 
@@ -193,7 +193,8 @@ class CryptoContainerTest {
         when(keyRepo.findKeyFor(any(), any(), any()))
             .thenReturn(Optional.of(mock(CryptoKey.class)));
         when(engine.decrypt(any(), any(), any(), isNull())).thenReturn(new byte[32]);
-        when(mapper.readerFor(integerType)).thenReturn(mock(ObjectReader.class));
+        ObjectReader reader = mock(ObjectReader.class);
+        when(mapper.readerFor(integerType)).thenReturn(reader);
       }
     }
 

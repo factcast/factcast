@@ -22,6 +22,7 @@ import lombok.NonNull;
 import lombok.Value;
 
 @Value(staticConstructor = "of")
+@SuppressWarnings("java:S3329") // for compatibility reasons
 public class CryptoInitializationVector {
   @NonNull String initVector;
 

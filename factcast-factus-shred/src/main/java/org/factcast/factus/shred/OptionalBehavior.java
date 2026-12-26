@@ -27,10 +27,6 @@ abstract class OptionalBehavior<T> {
 
   abstract T value();
 
-  ////////////////////////////////////////
-  // stolen from optional
-  ////////////////////////////////////////
-
   public T get() {
     if (value() == null) {
       throw new NoSuchElementException("No value present");
