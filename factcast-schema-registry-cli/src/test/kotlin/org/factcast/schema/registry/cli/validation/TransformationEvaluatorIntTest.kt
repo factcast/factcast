@@ -12,18 +12,14 @@ import org.factcast.schema.registry.cli.domain.Event
 import org.factcast.schema.registry.cli.domain.Namespace
 import org.factcast.schema.registry.cli.domain.Transformation
 import org.factcast.schema.registry.cli.fixture
-import org.factcast.schema.registry.cli.fs.FileSystemService
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
+import org.factcast.schema.registry.cli.config.TransformerConfig
+import org.factcast.schema.registry.cli.fs.FileSystemServiceImpl
 
-@SpringBootTest
+// wired by hand instead of @SpringBootTest: starting a Spring context took most of this test's runtime
 class TransformationEvaluatorIntTest :
     StringSpec() {
-    @Autowired
-    private lateinit var uut: TransformationEvaluator
-
-    @Autowired
-    private lateinit var fs: FileSystemService
+    private val fs = FileSystemServiceImpl()
+    private val uut = TransformationEvaluator(TransformerConfig().transformer(), fs)
 
 
     val ns = mockk<Namespace>()
