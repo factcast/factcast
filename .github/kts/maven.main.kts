@@ -136,7 +136,7 @@ workflow(
 
     job(
         id = "unit-tests",
-        name = "Unit Tests & Sonar",
+        name = "Base Unit Tests & Sonar",
         runsOn = RunnerType.UbuntuLatest,
     ) {
         uses(

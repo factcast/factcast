@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   unit-tests:
-    name: 'Unit Tests & Sonar'
+    name: 'Base Unit Tests & Sonar'
     runs-on: 'ubuntu-latest'
     steps:
     - id: 'step-0'
