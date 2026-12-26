@@ -54,9 +54,9 @@ val STORE_SHARD = mapOf(
 )
 // The factcast-itests modules are grouped into shards of roughly equal runtime (measured in CI).
 val ITEST_GROUPS = mapOf(
-    "factus" to listOf("factus"),
-    "itests-a" to listOf("store", "tls", "doc"),
-    "itests-b" to listOf("exception-handling", "security", "transformation", "novalidation"),
+    "itests-factus" to listOf("factus"),
+    "itests-store" to listOf("store"),
+    "itests-other" to listOf("exception-handling", "security", "transformation", "novalidation", "tls", "doc"),
 ).mapValues { (_, names) -> names.joinToString(",") { "factcast-itests/factcast-itests-$it" } }
 val IT_SHARDS = ITEST_GROUPS.map { (shard, modules) ->
     mapOf(

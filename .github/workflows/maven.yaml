@@ -95,17 +95,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - shard: 'factus'
+        - shard: 'itests-factus'
           buildScope: '-pl factcast-itests/factcast-itests-factus -am'
           testScope: 'factcast-itests/factcast-itests-factus'
           postgresVersion: '15'
-        - shard: 'itests-a'
-          buildScope: '-pl factcast-itests/factcast-itests-store,factcast-itests/factcast-itests-tls,factcast-itests/factcast-itests-doc -am'
-          testScope: 'factcast-itests/factcast-itests-store,factcast-itests/factcast-itests-tls,factcast-itests/factcast-itests-doc'
+        - shard: 'itests-store'
+          buildScope: '-pl factcast-itests/factcast-itests-store -am'
+          testScope: 'factcast-itests/factcast-itests-store'
           postgresVersion: '15'
-        - shard: 'itests-b'
-          buildScope: '-pl factcast-itests/factcast-itests-exception-handling,factcast-itests/factcast-itests-security,factcast-itests/factcast-itests-transformation,factcast-itests/factcast-itests-novalidation -am'
-          testScope: 'factcast-itests/factcast-itests-exception-handling,factcast-itests/factcast-itests-security,factcast-itests/factcast-itests-transformation,factcast-itests/factcast-itests-novalidation'
+        - shard: 'itests-other'
+          buildScope: '-pl factcast-itests/factcast-itests-exception-handling,factcast-itests/factcast-itests-security,factcast-itests/factcast-itests-transformation,factcast-itests/factcast-itests-novalidation,factcast-itests/factcast-itests-tls,factcast-itests/factcast-itests-doc -am'
+          testScope: 'factcast-itests/factcast-itests-exception-handling,factcast-itests/factcast-itests-security,factcast-itests/factcast-itests-transformation,factcast-itests/factcast-itests-novalidation,factcast-itests/factcast-itests-tls,factcast-itests/factcast-itests-doc'
           postgresVersion: '15'
         - shard: 'store'
           buildScope: '-pl factcast-store -am'
@@ -113,7 +113,7 @@ jobs:
           postgresVersion: '15'
         - shard: 'other'
           buildScope: ''
-          testScope: '!factcast-store,!factcast-itests/factcast-itests-factus,!factcast-itests/factcast-itests-store,!factcast-itests/factcast-itests-tls,!factcast-itests/factcast-itests-doc,!factcast-itests/factcast-itests-exception-handling,!factcast-itests/factcast-itests-security,!factcast-itests/factcast-itests-transformation,!factcast-itests/factcast-itests-novalidation'
+          testScope: '!factcast-store,!factcast-itests/factcast-itests-factus,!factcast-itests/factcast-itests-store,!factcast-itests/factcast-itests-exception-handling,!factcast-itests/factcast-itests-security,!factcast-itests/factcast-itests-transformation,!factcast-itests/factcast-itests-novalidation,!factcast-itests/factcast-itests-tls,!factcast-itests/factcast-itests-doc'
           postgresVersion: '15'
     steps:
     - id: 'step-0'
