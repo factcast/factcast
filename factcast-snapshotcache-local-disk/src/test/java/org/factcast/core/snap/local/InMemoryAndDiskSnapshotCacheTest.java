@@ -18,8 +18,10 @@ package org.factcast.core.snap.local;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
+import org.awaitility.Awaitility;
 import org.factcast.factus.projection.SnapshotProjection;
 import org.factcast.factus.serializer.ProjectionMetaData;
 import org.factcast.factus.serializer.SnapshotSerializerId;
@@ -28,6 +30,7 @@ import org.factcast.factus.snapshot.SnapshotIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class InMemoryAndDiskSnapshotCacheTest {
 
@@ -109,6 +112,47 @@ class InMemoryAndDiskSnapshotCacheTest {
 
       Optional<SnapshotData> snapshot = underTest.find(id);
       assertThat(snapshot).isEmpty();
+    }
+  }
+
+  @Nested
+  class WithRealDiskRepository {
+    @TempDir Path snapshotDir;
+
+    InMemoryAndDiskSnapshotCache newCache() {
+      InMemoryAndDiskSnapshotProperties props = new InMemoryAndDiskSnapshotProperties();
+      props.setPathToSnapshots(snapshotDir.toString());
+      return new InMemoryAndDiskSnapshotCache(new SnapshotDiskRepositoryImpl(props));
+    }
+
+    @Test
+    void roundtrip() {
+      InMemoryAndDiskSnapshotCache cache = newCache();
+      SnapshotIdentifier id = new SnapshotIdentifier(foo.class, UUID.randomUUID());
+
+      // initially empty
+      assertThat(cache.find(id)).isEmpty();
+
+      // set and retrieve
+      SnapshotData foo =
+          new SnapshotData("foo".getBytes(), SnapshotSerializerId.of("narf"), UUID.randomUUID());
+      cache.store(id, foo);
+      assertThat(cache.find(id)).contains(foo);
+
+      // overwrite and retrieve
+      SnapshotData bar =
+          new SnapshotData("bar".getBytes(), SnapshotSerializerId.of("narf"), UUID.randomUUID());
+      cache.store(id, bar);
+      assertThat(cache.find(id)).contains(bar);
+
+      // the disk is written asynchronously; a new cache with an empty memory reads it from there
+      Awaitility.await().untilAsserted(() -> assertThat(newCache().find(id)).contains(bar));
+
+      // clear and make sure, it is cleared. Deleting from disk is asynchronous, too, and a find()
+      // on this cache before that would put the snapshot back into memory.
+      cache.remove(id);
+      Awaitility.await().untilAsserted(() -> assertThat(newCache().find(id)).isEmpty());
+      assertThat(cache.find(id)).isEmpty();
     }
   }
 }
