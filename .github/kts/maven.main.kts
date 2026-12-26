@@ -90,12 +90,25 @@ fun shardStrategy(matrix: List<Map<String, String>>) = mapOf(
 
 val IT_JOB_NAME = "Integration Tests (${expr("matrix.shard")}, Postgres ${expr("matrix.postgresVersion")})"
 
-fun JobBuilder<*>.integrationTestSteps() {
-    uses(
+// Checkout usually takes ~10 s, but has been seen to stall (once for 9 minutes). Each attempt is
+// limited to CHECKOUT_TIMEOUT_MINUTES; if the first one fails, a second attempt runs.
+fun JobBuilder<*>.checkoutWithRetry(fetchDepth: Checkout.FetchDepth? = null) {
+    val firstAttempt = uses(
         name = "Checkout",
-        action = Checkout(),
+        action = Checkout(fetchDepth = fetchDepth),
         timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
+        continueOnError = true,
     )
+    uses(
+        name = "Checkout (retry)",
+        action = Checkout(fetchDepth = fetchDepth),
+        timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
+        condition = expr("steps.${firstAttempt.id}.outcome == 'failure'"),
+    )
+}
+
+fun JobBuilder<*>.integrationTestSteps() {
+    checkoutWithRetry()
     // restore only: shards build a subset of modules and must not save an incomplete repository
     uses(
         name = "Cache - Maven Repository",
@@ -151,13 +164,8 @@ workflow(
         name = "Base Unit Tests & Sonar",
         runsOn = RunnerType.UbuntuLatest,
     ) {
-        uses(
-            name = "Checkout",
-            // full history for Sonar blame information
-            action = Checkout(fetchDepth = Checkout.FetchDepth.Infinite),
-            // usually takes ~10 s; fail fast instead of hanging (has been seen to stall for 9 minutes)
-            timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
-        )
+        // full history for Sonar blame information
+        checkoutWithRetry(Checkout.FetchDepth.Infinite)
         // this job builds all modules, so it is the one that saves the Maven repository cache
         uses(
             name = "Cache - Maven Repository",
@@ -204,11 +212,7 @@ workflow(
         name = "UI Tests",
         runsOn = RunnerType.UbuntuLatest,
     ) {
-        uses(
-            name = "Checkout",
-            action = Checkout(fetchDepth = Checkout.FetchDepth.Infinite),
-            timeoutMinutes = CHECKOUT_TIMEOUT_MINUTES,
-        )
+        checkoutWithRetry(Checkout.FetchDepth.Infinite)
         // restore only: this job builds a subset of modules and must not save an incomplete repository
         uses(
             name = "Cache - Maven Repository",
