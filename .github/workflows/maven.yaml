@@ -64,23 +64,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        postgresVersion:
-        - '15'
-        - '16'
-        shard:
-        - 'factus'
-        - 'store'
-        - 'other'
         include:
         - shard: 'factus'
           buildScope: '-pl factcast-itests/factcast-itests-factus -am'
           testScope: 'factcast-itests/factcast-itests-factus'
+          postgresVersion: '15'
         - shard: 'store'
           buildScope: '-pl factcast-store -am'
           testScope: 'factcast-store'
+          postgresVersion: '15'
         - shard: 'other'
           buildScope: ''
           testScope: '!factcast-store,!factcast-itests/factcast-itests-factus'
+          postgresVersion: '15'
+        - shard: 'store'
+          buildScope: '-pl factcast-store -am'
+          testScope: 'factcast-store'
+          postgresVersion: '16'
     steps:
     - id: 'step-0'
       name: 'Checkout'

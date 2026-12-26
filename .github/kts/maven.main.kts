@@ -37,31 +37,36 @@ val MAVEN_CACHE_PATH = listOf("~/.m2/repository")
 val MAVEN_CACHE_KEY = "${'$'}{{ runner.os }}-maven-${'$'}{{ hashFiles('**/pom.xml') }}"
 val MAVEN_CACHE_RESTORE_KEYS = listOf("${'$'}{{ runner.os }}-maven-")
 
+// 15 is the default postgres version (see pom.xml); all integration tests run against it and upload to Codecov.
+// Only factcast-store talks to Postgres directly, so only that module is additionally checked against
+// further versions for compatibility.
+val DEFAULT_POSTGRES_VERSION = "15"
+val COMPATIBILITY_POSTGRES_VERSIONS = listOf("16")
+
 // Integration tests are split into shards that run in parallel. Each shard first builds just what it needs
 // (no tests), then runs "verify -DskipUnitTests" on its modules only, resolving everything else from ~/.m2.
 // Any module not explicitly listed falls into the "other" shard, so new modules are covered automatically.
+val STORE_SHARD = mapOf(
+    "shard" to "store",
+    "buildScope" to "-pl factcast-store -am",
+    "testScope" to "factcast-store",
+)
 val IT_SHARDS = listOf(
     mapOf(
         "shard" to "factus",
         "buildScope" to "-pl factcast-itests/factcast-itests-factus -am",
         "testScope" to "factcast-itests/factcast-itests-factus",
     ),
-    mapOf(
-        "shard" to "store",
-        "buildScope" to "-pl factcast-store -am",
-        "testScope" to "factcast-store",
-    ),
+    STORE_SHARD,
     mapOf(
         "shard" to "other",
         "buildScope" to "",
         "testScope" to "!factcast-store,!factcast-itests/factcast-itests-factus",
     ),
 )
-
-// 15 is the default postgres version (see pom.xml), its results are uploaded to Codecov.
-// Further versions are checked for compatibility only.
-val DEFAULT_POSTGRES_VERSION = "15"
-val POSTGRES_VERSIONS = listOf(DEFAULT_POSTGRES_VERSION, "16")
+val IT_MATRIX =
+    IT_SHARDS.map { it + ("postgresVersion" to DEFAULT_POSTGRES_VERSION) } +
+        COMPATIBILITY_POSTGRES_VERSIONS.map { STORE_SHARD + ("postgresVersion" to it) }
 
 fun JobBuilder<*>.setupJdk() = uses(
     name = "JDK 21",
@@ -160,9 +165,7 @@ workflow(
                 // shards are independent, so let all of them finish to get the complete picture
                 "fail-fast" to false,
                 "matrix" to mapOf(
-                    "postgresVersion" to POSTGRES_VERSIONS,
-                    "shard" to IT_SHARDS.map { it["shard"] },
-                    "include" to IT_SHARDS,
+                    "include" to IT_MATRIX,
                 ),
             ),
         ),
