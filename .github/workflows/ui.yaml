@@ -8,6 +8,9 @@ on:
   push:
     branches:
     - 'main'
+concurrency:
+  group: '${{ github.workflow }}-${{ github.event_name == ''pull_request'' && github.head_ref || github.run_id }}'
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: 'ubuntu-latest'
@@ -33,7 +36,7 @@ jobs:
         cache: 'maven'
     - id: 'step-3'
       name: 'Build with Maven, no testing'
-      run: './mvnw -B clean install -DskipTests'
+      run: './mvnw -B clean install -DskipTests -DskipITs -T1C -b turbo -pl factcast-server-ui -am'
     - id: 'step-4'
       name: 'Test - UI'
       run: 'cd factcast-server-ui ; ../mvnw -B -Dui verify'

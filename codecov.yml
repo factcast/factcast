@@ -1,6 +1,8 @@
 codecov:
   notify:
     require_ci_to_pass: yes
+    # coverage is uploaded in parts (unit tests + one per integration test shard, see .github/kts/maven.main.kts)
+    after_n_builds: 4
 
 coverage:
   precision: 2

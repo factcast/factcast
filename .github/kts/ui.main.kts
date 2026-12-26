@@ -12,6 +12,7 @@
 import io.github.typesafegithub.workflows.actions.actions.Cache
 import io.github.typesafegithub.workflows.actions.actions.Checkout
 import io.github.typesafegithub.workflows.actions.actions.SetupJava
+import io.github.typesafegithub.workflows.domain.Concurrency
 import io.github.typesafegithub.workflows.domain.RunnerType
 import io.github.typesafegithub.workflows.domain.actions.CustomAction
 import io.github.typesafegithub.workflows.domain.triggers.PullRequest
@@ -28,8 +29,12 @@ workflow(
         ),
     ),
     sourceFile = __FILE__,
-    consistencyCheckJobConfig = ConsistencyCheckJobConfig.Disabled
-
+    consistencyCheckJobConfig = ConsistencyCheckJobConfig.Disabled,
+    // cancel superseded runs of the same PR; pushes to main get a unique group and are never cancelled
+    concurrency = Concurrency(
+        group = "${'$'}{{ github.workflow }}-${'$'}{{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}",
+        cancelInProgress = true,
+    ),
 ) {
     job(
         id = "build",
@@ -63,7 +68,8 @@ workflow(
 
         run(
             name = "Build with Maven, no testing",
-            command = "./mvnw -B clean install -DskipTests",
+            // only build what the UI module needs; since failsafe 3.7.0, -DskipTests no longer skips ITs
+            command = "./mvnw -B clean install -DskipTests -DskipITs -T1C -b turbo -pl factcast-server-ui -am",
         )
 
         run(
