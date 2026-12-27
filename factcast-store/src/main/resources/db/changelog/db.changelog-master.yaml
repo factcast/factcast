@@ -892,3 +892,15 @@ databaseChangeLog:
             relativeToChangelogFile: true
             splitStatements: false
             stripComments: true
+
+  - changeSet:
+      id: issue5143_drop_factstream_horizon
+      author: uweschaefer
+      comment: drop the persisted horizon, which is unused since 0.13.0
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: factcast/issue5143/drop_factstream_horizon.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: true
