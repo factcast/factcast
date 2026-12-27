@@ -21,20 +21,27 @@ import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.factcast.core.store.CryptoKeyId;
 import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.core.store.ReadOnlyKeyStoreException;
 import org.factcast.shred.keys.CryptoKeyGenerator;
 import org.factcast.shred.keys.JDKCryptoKeyGenerator;
+import org.factcast.store.CryptoKeyDataSource;
 import org.factcast.store.StoreConfigurationProperties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.annotation.Configurations;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.util.ClassUtils;
 
 class PgCryptoKeyStoreAutoConfigurationTest {
@@ -80,6 +87,101 @@ class PgCryptoKeyStoreAutoConfigurationTest {
               assertThat(context.getBean(CryptoKeyStore.class))
                   .isInstanceOf(PgCryptoKeyStore.class);
               assertThat(context.getBeansOfType(DataSource.class).values()).containsExactly(facts);
+            });
+  }
+
+  @Test
+  void dedicatedKeyPoolHasItsOwnTypeAndStaysOutOfPlainDataSourceInjection() {
+    runner
+        .withPropertyValues(
+            "spring.liquibase.enabled=false",
+            "factcast.store.key-database.url=jdbc:postgresql://localhost/keys")
+        .withBean(DataSourceConsumer.class)
+        .run(
+            context -> {
+              assertThat(context).hasNotFailed();
+              assertThat(context.getBean("shredKeyDataSource"))
+                  .isInstanceOf(CryptoKeyDataSource.class);
+              // Plain DataSource injection still resolves to the fact database only.
+              assertThat(context.getBean(DataSourceConsumer.class).dataSource()).isSameAs(facts);
+              verifyNoInteractions(facts);
+            });
+  }
+
+  @Test
+  void closingTheContextClosesTheDedicatedKeyPool() {
+    var pool = new AtomicReference<org.apache.tomcat.jdbc.pool.DataSource>();
+    runner
+        .withPropertyValues(
+            "spring.liquibase.enabled=false",
+            "factcast.store.key-database.url=jdbc:postgresql://localhost/keys")
+        .run(
+            context -> {
+              var keys = context.getBean(CryptoKeyDataSource.class);
+              var tomcat = (org.apache.tomcat.jdbc.pool.DataSource) keys.getTargetDataSource();
+              // Start the pool without opening any connection.
+              tomcat.setInitialSize(0);
+              tomcat.setMinIdle(0);
+              tomcat.createPool();
+              pool.set(tomcat);
+              assertThat(tomcat.getPool()).isNotNull();
+            });
+    assertThat(pool.get().getPool()).isNull();
+  }
+
+  record DataSourceConsumer(DataSource dataSource) {}
+
+  record KeyDataSourceConsumer(CryptoKeyDataSource dataSource) {}
+
+  @Test
+  void dedicatedKeyPoolIsInjectableByTypeWithoutQualifier() {
+    runner
+        .withPropertyValues(
+            "spring.liquibase.enabled=false",
+            "factcast.store.key-database.url=jdbc:postgresql://localhost/keys")
+        .withBean(KeyDataSourceConsumer.class)
+        .run(
+            context ->
+                assertThat(context.getBean(KeyDataSourceConsumer.class).dataSource())
+                    .isSameAs(context.getBean("shredKeyDataSource")));
+  }
+
+  @Test
+  void isOrderedAfterBootsDataSourceAutoConfiguration() {
+    assertThat(
+            Configurations.getClasses(
+                AutoConfigurations.of(
+                    PgCryptoKeyStoreAutoConfiguration.class, DataSourceAutoConfiguration.class)))
+        .containsExactly(
+            DataSourceAutoConfiguration.class, PgCryptoKeyStoreAutoConfiguration.class);
+  }
+
+  @Test
+  void bootStillCreatesTheFactDataSourceNextToTheDedicatedKeyPool() {
+    // No DataSource bean of our own: Boot has to build the fact pool from spring.datasource.*.
+    new ApplicationContextRunner()
+        .withConfiguration(
+            AutoConfigurations.of(
+                PgCryptoKeyStoreAutoConfiguration.class,
+                DataSourceAutoConfiguration.class,
+                JdbcTemplateAutoConfiguration.class,
+                DataSourceTransactionManagerAutoConfiguration.class))
+        .withBean(StoreConfigurationProperties.class, StoreConfigurationProperties::new)
+        .withBean(DataSourceConsumer.class)
+        .withPropertyValues(
+            "spring.liquibase.enabled=false",
+            "spring.datasource.url=jdbc:postgresql://localhost/facts",
+            "factcast.store.key-database.url=jdbc:postgresql://localhost/keys")
+        .run(
+            context -> {
+              assertThat(context).hasNotFailed().hasBean("dataSource");
+              var facts = context.getBean("dataSource", DataSource.class);
+              var keys = context.getBean(CryptoKeyDataSource.class);
+              assertThat(facts).isNotSameAs(keys).isNotInstanceOf(CryptoKeyDataSource.class);
+              assertThat(context.getBean(DataSourceConsumer.class).dataSource()).isSameAs(facts);
+              assertThat(context.getBean(JdbcTemplate.class).getDataSource()).isSameAs(facts);
+              assertThat(context.getBean(JdbcTransactionManager.class).getDataSource())
+                  .isSameAs(facts);
             });
   }
 

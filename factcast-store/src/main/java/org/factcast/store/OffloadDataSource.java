@@ -24,7 +24,7 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
  * exists mostly for clairty. As a sideeffect, we have the opportunity to fix it to only provide
  * read-only connections.
  */
-public class OffloadDataSource extends DelegatingDataSource {
+public class OffloadDataSource extends DelegatingDataSource implements AutoCloseable {
 
   public OffloadDataSource(@Nonnull DataSource delegate) {
     super(delegate);
@@ -44,5 +44,11 @@ public class OffloadDataSource extends DelegatingDataSource {
     // not a guarantee, better use separate RO user
     connection.setReadOnly(true);
     return connection;
+  }
+
+  /** Closes the delegate's connection pool, which Spring would otherwise leave open on shutdown. */
+  @Override
+  public void close() throws Exception {
+    PoolClosing.close(getTargetDataSource());
   }
 }

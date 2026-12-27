@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.google.common.eventbus.EventBus;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.sql.DataSource;
 import org.factcast.store.OffloadDataSource;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.internal.filter.blacklist.Blacklist;
@@ -31,11 +33,16 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 
 class PgFactStoreInternalConfigurationTest {
 
@@ -85,6 +92,56 @@ class PgFactStoreInternalConfigurationTest {
               "factcast.store.offload.enabled=true", "factcast.store.offload.url=" + OFFLOAD_URL)
           .run(context -> assertThat(context).hasSingleBean(OffloadDataSource.class));
     }
+
+    @Test
+    void closingTheContextClosesTheOffloadPool() {
+      var pool = new AtomicReference<org.apache.tomcat.jdbc.pool.DataSource>();
+      contextRunner
+          .withPropertyValues(
+              "factcast.store.offload.enabled=true", "factcast.store.offload.url=" + OFFLOAD_URL)
+          .run(
+              context -> {
+                var offload = context.getBean(OffloadDataSource.class);
+                var tomcat = (org.apache.tomcat.jdbc.pool.DataSource) offload.getTargetDataSource();
+                // Start the pool without opening any connection.
+                tomcat.setInitialSize(0);
+                tomcat.setMinIdle(0);
+                tomcat.createPool();
+                pool.set(tomcat);
+                assertThat(tomcat.getPool()).isNotNull();
+              });
+      assertThat(pool.get().getPool()).isNull();
+    }
+
+    @Test
+    void applicationDataSourceStaysTheOnlyCandidateForPlainInjectionAndBootsJdbcSupport() {
+      DataSource facts = mock(DataSource.class);
+      contextRunner
+          .withConfiguration(
+              AutoConfigurations.of(
+                  DataSourceAutoConfiguration.class,
+                  JdbcTemplateAutoConfiguration.class,
+                  DataSourceTransactionManagerAutoConfiguration.class))
+          .withBean("dataSource", DataSource.class, () -> facts)
+          .withBean(DataSourceConsumer.class)
+          .withBean(OffloadConsumer.class)
+          .withPropertyValues(
+              "factcast.store.offload.enabled=true", "factcast.store.offload.url=" + OFFLOAD_URL)
+          .run(
+              context -> {
+                assertThat(context).hasNotFailed();
+                var offload = context.getBean(OffloadDataSource.class);
+                assertThat(context.getBean(DataSourceConsumer.class).dataSource()).isSameAs(facts);
+                assertThat(context.getBean(OffloadConsumer.class).dataSource()).isSameAs(offload);
+                assertThat(context.getBean(JdbcTemplate.class).getDataSource()).isSameAs(facts);
+                assertThat(context.getBean(JdbcTransactionManager.class).getDataSource())
+                    .isSameAs(facts);
+              });
+    }
+
+    record DataSourceConsumer(DataSource dataSource) {}
+
+    record OffloadConsumer(OffloadDataSource dataSource) {}
 
     @Test
     void enabledOffloadingRequiresUrl() {

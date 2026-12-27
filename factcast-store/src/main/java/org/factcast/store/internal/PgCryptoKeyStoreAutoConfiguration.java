@@ -22,10 +22,10 @@ import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.shred.keys.CryptoKeyGenerator;
 import org.factcast.shred.keys.JDKCryptoKeyGenerator;
 import org.factcast.shred.metrics.CryptoMetrics;
+import org.factcast.store.CryptoKeyDataSource;
 import org.factcast.store.IsReadAndWriteEnv;
 import org.factcast.store.IsReadOnlyEnv;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
@@ -36,11 +36,16 @@ import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Fallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.util.Assert;
 
+// After Boot's DataSource configuration: the fallback key pool must not make it back off.
 @AutoConfiguration(
-    afterName = "org.factcast.factus.shred.keys.dynamo.DynamoCryptoKeyStoreAutoConfiguration",
+    afterName = {
+      "org.factcast.factus.shred.keys.dynamo.DynamoCryptoKeyStoreAutoConfiguration",
+      "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"
+    },
     beforeName =
         "org.factcast.factus.shred.spring.boot.autoconfiguration.CryptoShredAutoConfiguration")
 public class PgCryptoKeyStoreAutoConfiguration {
@@ -76,27 +81,29 @@ public class PgCryptoKeyStoreAutoConfiguration {
               + " factcast-factus-shred-keys-dynamo or remove the setting to use PostgreSQL.");
     }
 
-    // A second pool must never replace the fact datasource or participate in its autowiring.
-    @Bean(defaultCandidate = false)
+    // A fallback never replaces the fact datasource for plain DataSource injection.
+    @Bean
+    @Fallback
     @Nullable
-    DataSource shredKeyDataSource(KeyDatabaseProperties properties) {
+    CryptoKeyDataSource shredKeyDataSource(KeyDatabaseProperties properties) {
       if (properties.url() == null) {
         return null;
       }
-      return DataSourceBuilder.create()
-          .url(properties.url())
-          .username(properties.username())
-          .password(properties.password())
-          .build();
+      return new CryptoKeyDataSource(
+          DataSourceBuilder.create()
+              .url(properties.url())
+              .username(properties.username())
+              .password(properties.password())
+              .build());
     }
 
     @Bean(defaultCandidate = false)
     @IsReadAndWriteEnv
     @ConditionalOnBooleanProperty(name = "spring.liquibase.enabled", matchIfMissing = true)
-    SpringLiquibase shredKeyLiquibase(
-        DataSource facts, @Qualifier("shredKeyDataSource") ObjectProvider<DataSource> keys) {
+    SpringLiquibase shredKeyLiquibase(DataSource facts, ObjectProvider<CryptoKeyDataSource> keys) {
       var liquibase = new SpringLiquibase();
-      liquibase.setDataSource(keys.getIfAvailable(() -> facts));
+      DataSource dedicated = keys.getIfAvailable();
+      liquibase.setDataSource(dedicated == null ? facts : dedicated);
       liquibase.setChangeLog("classpath:/db/changelog/db.changelog-shred-key.yaml");
       return liquibase;
     }
@@ -111,7 +118,7 @@ public class PgCryptoKeyStoreAutoConfiguration {
     @DependsOnDatabaseInitialization
     CryptoKeyStore pgCryptoKeyStore(
         JdbcTemplate jdbc,
-        @Qualifier("shredKeyDataSource") ObjectProvider<DataSource> keys,
+        ObjectProvider<CryptoKeyDataSource> keys,
         CryptoKeyGenerator generator,
         ObjectProvider<CryptoMetrics> metrics) {
       var dedicated = keys.getIfAvailable();

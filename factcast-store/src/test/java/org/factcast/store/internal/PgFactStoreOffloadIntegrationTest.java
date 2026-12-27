@@ -269,12 +269,6 @@ class PgFactStoreOffloadIntegrationTest {
       releasePhase1Query.countDown();
     }
 
-    void close() {
-      if (target instanceof org.apache.tomcat.jdbc.pool.DataSource tomcatDataSource) {
-        tomcatDataSource.close();
-      }
-    }
-
     void reset() {
       connections.set(0);
       queryBlockingFailure.set(null);

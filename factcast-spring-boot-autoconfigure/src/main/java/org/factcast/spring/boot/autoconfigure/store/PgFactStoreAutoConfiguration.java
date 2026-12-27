@@ -29,8 +29,12 @@ import org.springframework.context.annotation.*;
 
 @SuppressWarnings("resource")
 @Slf4j
+// After Boot's DataSource configuration: the fallback offload pool must not make it back off.
 @AutoConfiguration(
-    afterName = "org.factcast.factus.shred.keys.dynamo.DynamoCryptoKeyStoreAutoConfiguration",
+    afterName = {
+      "org.factcast.factus.shred.keys.dynamo.DynamoCryptoKeyStoreAutoConfiguration",
+      "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"
+    },
     beforeName =
         "org.factcast.factus.shred.spring.boot.autoconfiguration.CryptoShredAutoConfiguration")
 @EnableConfigurationProperties
