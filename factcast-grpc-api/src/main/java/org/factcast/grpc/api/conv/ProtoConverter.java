@@ -16,7 +16,7 @@
 package org.factcast.grpc.api.conv;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.google.protobuf.ProtocolStringList;
+import com.google.protobuf.*;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -412,5 +412,24 @@ public class ProtoConverter {
 
   public FactStreamPosition fromProto(MSG_UUID id, MSG_Serial serial) {
     return FactStreamPosition.of(fromProto(id), fromProto(serial));
+  }
+
+  public MSG_CryptoKeyRequest toProto(
+      @NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits) {
+    if (keySizeBits < 1) {
+      throw new IllegalArgumentException("Key size must be positive");
+    }
+    return MSG_CryptoKeyRequest.newBuilder()
+        .setSubjectId(toProto(subjectId))
+        .setAlgorithm(algorithm)
+        .setKeySizeBits(keySizeBits)
+        .build();
+  }
+
+  public byte[] fromProto(MSG_CryptoKey key) {
+    if (key.getKey().isEmpty()) {
+      throw new IllegalStateException("Key repository returned an empty key");
+    }
+    return key.getKey().toByteArray();
   }
 }

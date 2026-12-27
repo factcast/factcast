@@ -35,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.factcast.core.DuplicateFactException;
 import org.factcast.core.Fact;
 import org.factcast.core.spec.FactSpec;
+import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.core.store.FactStore;
 import org.factcast.core.store.StateToken;
 import org.factcast.core.subscription.InternalSubscription;
@@ -60,8 +61,8 @@ import org.springframework.beans.factory.annotation.Value;
  */
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 @Slf4j
-public class GrpcFactStore implements FactStore {
-  public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 8, 0);
+public class GrpcFactStore implements FactStore, CryptoKeyStore {
+  public static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.of(1, 9, 0);
 
   private final CompressionCodecs codecs;
 
@@ -232,6 +233,26 @@ public class GrpcFactStore implements FactStore {
           responseMessage = stubs.blocking().serialOf(protoMessage);
           return converter.fromProto(responseMessage);
         });
+  }
+
+  @Override
+  public Optional<byte[]> findKeyFor(
+      @NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits) {
+    var request = converter.toProto(subjectId, algorithm, keySizeBits);
+    return callAndHandle(
+        () -> {
+          var result = stubs.blocking().findKeyFor(request);
+          return result.hasKey()
+              ? Optional.of(converter.fromProto(result.getKey()))
+              : Optional.empty();
+        });
+  }
+
+  @Override
+  public byte[] getOrCreateKeyFor(
+      @NonNull UUID subjectId, @NonNull String algorithm, int keySizeBits) {
+    var request = converter.toProto(subjectId, algorithm, keySizeBits);
+    return callAndHandle(() -> converter.fromProto(stubs.blocking().getOrCreateKeyFor(request)));
   }
 
   @PostConstruct
