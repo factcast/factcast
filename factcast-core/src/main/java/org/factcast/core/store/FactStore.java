@@ -37,7 +37,18 @@ import org.factcast.core.subscription.observer.FactObserver;
  * @author uwe.schaefer@prisma-capacity.eu
  */
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-public interface FactStore {
+public interface FactStore extends CryptoKeyOperations {
+
+  // Key support is optional for existing stores. An empty lookup would imply a missing key.
+  @Override
+  default Optional<byte[]> findKeyFor(@NonNull CryptoKeyId id) {
+    throw new UnsupportedCryptoKeyStoreException();
+  }
+
+  @Override
+  default byte[] getOrCreateKeyFor(@NonNull CryptoKeyId id) {
+    throw new UnsupportedCryptoKeyStoreException();
+  }
 
   void publish(@NonNull List<? extends Fact> factsToPublish);
 

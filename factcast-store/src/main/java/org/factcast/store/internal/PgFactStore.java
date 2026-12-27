@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
 import lombok.*;
+import lombok.experimental.Delegate;
 import lombok.extern.slf4j.Slf4j;
 import org.factcast.core.*;
 import org.factcast.core.spec.FactSpec;
@@ -51,6 +52,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Slf4j
 public class PgFactStore extends AbstractFactStore {
 
+  @Delegate private final CryptoKeyStore cryptoKeyStore;
   @NonNull private final JdbcTemplate jdbcTemplate;
   @NonNull private final SchemaRegistry schemaRegistry;
 
@@ -74,6 +76,7 @@ public class PgFactStore extends AbstractFactStore {
       @NonNull JdbcTemplate jdbcTemplate,
       @NonNull PgSubscriptionFactory subscriptionFactory,
       @NonNull TokenStore tokenStore,
+      @NonNull CryptoKeyStore cryptoKeyStore,
       @NonNull SchemaRegistry schemaRegistry,
       @NonNull FactTableWriteLock lock,
       @NonNull FactTransformerService factTransformerService,
@@ -84,6 +87,7 @@ public class PgFactStore extends AbstractFactStore {
       @NonNull PlatformTransactionManager platformTransactionManager) {
     super(tokenStore);
 
+    this.cryptoKeyStore = cryptoKeyStore;
     this.jdbcTemplate = jdbcTemplate;
     this.subscriptionFactory = subscriptionFactory;
     this.schemaRegistry = schemaRegistry;

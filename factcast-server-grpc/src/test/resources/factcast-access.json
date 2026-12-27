@@ -1,0 +1,11 @@
+{
+  "accounts": [
+    { "id": "publisher", "roles": ["events"], "cryptoKeyAccess": true },
+    { "id": "reader", "roles": [], "cryptoKeyAccess": true },
+    { "id": "events", "roles": ["events"] },
+    { "id": "disabled", "roles": ["events"], "cryptoKeyAccess": false }
+  ],
+  "roles": [
+    { "id": "events", "read": { "include": ["*"] }, "write": { "include": ["*"] } }
+  ]
+}

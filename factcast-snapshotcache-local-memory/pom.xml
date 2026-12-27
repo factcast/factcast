@@ -85,6 +85,14 @@
         <version>${maven.compiler.version}</version>
         <configuration>
           <release>17</release>
+          <annotationProcessorPaths
+            combine.children="append">
+            <path>
+              <groupId>org.springframework.boot</groupId>
+              <artifactId>spring-boot-configuration-processor</artifactId>
+              <version>${spring-boot.version}</version>
+            </path>
+          </annotationProcessorPaths>
         </configuration>
       </plugin>
     </plugins>

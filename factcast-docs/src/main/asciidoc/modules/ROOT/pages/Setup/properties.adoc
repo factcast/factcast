@@ -83,6 +83,33 @@
 
 ---
 
+== CryptoShred
+
+See xref:Setup/security.adoc#_using_server_side_cryptoshred_keys[Using server-side CryptoShred keys] for migration and access settings.
+
+=== Client
+
+[cols="2,3,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.factus.cryptoshred.grpc.enabled |Use the FactCast gRPC connection to look up and create keys. Requires protocol 1.9 or later on both sides. A custom `CryptoKeyRepository` takes precedence. |false
+|factcast.factus.cryptoshred.legacyInitVector |Shared IV required for fixed-IV writes and for reading facts without a stored `iv`. Falls back to `cryptoshred.initVector`. |---
+|factcast.factus.cryptoshred.useRandomInitVector |Generate a fresh IV for each write and store it with the encrypted data. Enable only when all readers support stored IVs. Falls back to `cryptoshred.useRandomInitVector`. |false
+|===
+
+=== Server
+
+[cols="2,3,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.factus.cryptoshred.cloud.aws.dynamo.tablename |Table name required by `factcast-factus-shred-keys-dynamo`. The module also requires a `DynamoDbClient` and takes precedence over PostgreSQL. Setting this property prevents fallback to PostgreSQL, even when the value is empty. |---
+|factcast.store.key-database.url |JDBC URL for the xref:Setup/postgresql-key-store.adoc[PostgreSQL key store]. Omit all key database settings to share the facts database. |---
+|factcast.store.key-database.username |User for the separate key database. Requires a key database URL. |---
+|factcast.store.key-database.password |Password for the separate key database. Requires a key database URL. |---
+|===
+
+---
+
 == Snapshots
 
 [#inmem-snapshots]

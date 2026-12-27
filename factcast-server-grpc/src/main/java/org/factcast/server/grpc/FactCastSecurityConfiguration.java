@@ -20,6 +20,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 import java.util.Collections;
 import lombok.Generated;
 import lombok.extern.slf4j.Slf4j;
+import org.factcast.grpc.api.gen.RemoteFactStoreGrpc;
 import org.factcast.server.security.auth.FactCastSecurityProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -57,18 +58,25 @@ public class FactCastSecurityConfiguration {
   @Bean
   @GlobalServerInterceptor
   AuthenticationProcessInterceptor authenticationProcessInterceptor(
-      GrpcSecurity grpc,
-      FactCastSecurityProperties p,
-      AuthenticationProvider authenticationProvider)
+      GrpcSecurity grpc, FactCastSecurityProperties p, AuthenticationManager authenticationManager)
       throws Exception {
     if (p.isEnabled()) {
       return grpc.authorizeRequests(requests -> requests.allRequests().authenticated())
           .httpBasic(withDefaults())
-          .authenticationProvider(authenticationProvider)
+          .authenticationManager(authenticationManager)
           .build();
     }
 
-    return grpc.authorizeRequests(requests -> requests.allRequests().authenticated())
+    // The fallback identity for unsecured fact access must never grant remote key access.
+    return grpc.authorizeRequests(
+            requests ->
+                requests
+                    .methods(
+                        RemoteFactStoreGrpc.getFindKeyMethod().getFullMethodName(),
+                        RemoteFactStoreGrpc.getGetOrCreateKeyMethod().getFullMethodName())
+                    .denyAll()
+                    .allRequests()
+                    .authenticated())
         .authenticationExtractor(
             (headers, attributes, method) ->
                 new UsernamePasswordAuthenticationToken("security_disabled", "security_disabled"))

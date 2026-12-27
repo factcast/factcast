@@ -13,6 +13,7 @@
   <packaging>pom</packaging>
   <name>${project.groupId}:${project.artifactId}</name>
   <modules>
+    <module>factcast-itests-cryptoshred</module>
     <module>factcast-itests-factus</module>
     <module>factcast-itests-server</module>
   </modules>

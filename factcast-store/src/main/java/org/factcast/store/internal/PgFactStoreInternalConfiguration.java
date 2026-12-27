@@ -20,7 +20,6 @@ import com.google.common.eventbus.*;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.annotation.Nullable;
-import java.lang.annotation.*;
 import java.util.concurrent.*;
 import javax.sql.DataSource;
 import liquibase.integration.spring.SpringLiquibase;
@@ -135,6 +134,7 @@ public class PgFactStoreInternalConfiguration {
       JdbcTemplate jdbcTemplate,
       PgSubscriptionFactory subscriptionFactory,
       TokenStore tokenStore,
+      CryptoKeyStore cryptoKeyStore,
       SchemaRegistry schemaRegistry,
       FactTableWriteLock lock,
       FactTransformerService factTransformerService,
@@ -147,6 +147,7 @@ public class PgFactStoreInternalConfiguration {
         jdbcTemplate,
         subscriptionFactory,
         tokenStore,
+        cryptoKeyStore,
         schemaRegistry,
         lock,
         factTransformerService,
@@ -160,7 +161,7 @@ public class PgFactStoreInternalConfiguration {
   @Bean
   public PgSubscriptionFactory pgSubscriptionFactory(
       PgConnectionSupplier connectionSupplier,
-      @Offload @Nullable OffloadDataSource offloadDataSource,
+      @Nullable OffloadDataSource offloadDataSource,
       EventBus eventBus,
       PgFactIdToSerialMapper pgFactIdToSerialMapper,
       StoreConfigurationProperties props,
@@ -367,14 +368,14 @@ public class PgFactStoreInternalConfiguration {
   @Configuration(proxyBeanMethods = false)
   static class OffloadConfiguration {
 
-    // we don't want it to be injected without the qualifying annotation as a Datasource, so
-    // defaultCandidate=false
-    @Bean(defaultCandidate = false)
+    // A fallback never replaces the fact datasource for plain DataSource injection; consumers
+    // inject the replica by its type.
+    @Bean
+    @Fallback
     @ConditionalOnProperty(
         prefix = StoreConfigurationProperties.PROPERTIES_PREFIX + ".offload",
         name = "enabled",
         havingValue = "true")
-    @Offload
     OffloadDataSource offloadDataSource(StoreConfigurationProperties props) {
       StoreConfigurationProperties.OffloadDataSourceProperties offload = props.getOffload();
       Preconditions.checkArgument(
@@ -418,9 +419,4 @@ public class PgFactStoreInternalConfiguration {
       }
     }
   }
-
-  @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD, ElementType.TYPE})
-  @Retention(RetentionPolicy.RUNTIME)
-  @Qualifier
-  public @interface Offload {}
 }

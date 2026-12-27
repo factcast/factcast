@@ -29,7 +29,14 @@ import org.springframework.context.annotation.*;
 
 @SuppressWarnings("resource")
 @Slf4j
-@AutoConfiguration
+// After Boot's DataSource configuration: the fallback offload pool must not make it back off.
+@AutoConfiguration(
+    afterName = {
+      "org.factcast.factus.shred.keys.dynamo.DynamoCryptoKeyStoreAutoConfiguration",
+      "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"
+    },
+    beforeName =
+        "org.factcast.factus.shred.spring.boot.autoconfiguration.CryptoShredAutoConfiguration")
 @EnableConfigurationProperties
 @ConditionalOnClass(PgFactStoreConfiguration.class)
 @Import(PgFactStoreConfiguration.class)

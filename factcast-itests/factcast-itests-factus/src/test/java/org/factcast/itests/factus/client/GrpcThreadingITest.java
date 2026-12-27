@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ForkJoinPool;
 import lombok.Getter;
 import lombok.NonNull;
@@ -71,17 +72,23 @@ public class GrpcThreadingITest extends AbstractFactCastIntegrationTest {
       var s1 = new TestProjection(platformTransactionManager, jdbcTemplate, 1);
       var s2 = new TestProjection(platformTransactionManager, jdbcTemplate, 2);
 
-      ForkJoinPool.commonPool()
-          .invokeAll(
-              List.of(
-                  () -> {
-                    factus.subscribeAndBlock(s1).awaitCatchup();
-                    return null;
-                  },
-                  () -> {
-                    factus.subscribeAndBlock(s2).awaitCatchup();
-                    return null;
-                  }));
+      // ExecutorService declares InterruptedException on every JDK; ForkJoinPool only from JDK 22.
+      ExecutorService pool = ForkJoinPool.commonPool();
+      try {
+        pool.invokeAll(
+            List.of(
+                () -> {
+                  factus.subscribeAndBlock(s1).awaitCatchup();
+                  return null;
+                },
+                () -> {
+                  factus.subscribeAndBlock(s2).awaitCatchup();
+                  return null;
+                }));
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException("Interrupted while waiting for subscriptions", e);
+      }
 
       assertThat(s1.txSeen().size()).isEqualTo(s2.txSeen().size());
     }

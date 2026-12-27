@@ -20,6 +20,8 @@
 ** xref:Setup/fatjar-tls.adoc[Fat Jar (TLS)]
 ** xref:Setup/ports.adoc[Ports]
 ** xref:Setup/security.adoc[Security]
+** xref:Setup/postgresql-key-store.adoc[PostgreSQL key store]
+** xref:Setup/shredding-keys.adoc[Shredding keys]
 ** gRPC Client
 *** xref:Setup/gRPC Client/index.adoc[Overview]
 *** xref:Setup/gRPC Client/grpc-config-basicauth.adoc[Basic Auth]

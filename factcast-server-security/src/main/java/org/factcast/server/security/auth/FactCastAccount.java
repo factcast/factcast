@@ -29,7 +29,7 @@ public class FactCastAccount implements Serializable {
   @Serial private static final long serialVersionUID = 42;
 
   public static final FactCastAccount GOD =
-      new FactCastAccount("GODMODE") {
+      new FactCastAccount("GODMODE", null, false) {
         @Override
         public boolean canRead(String ns) {
           return true;
@@ -49,6 +49,14 @@ public class FactCastAccount implements Serializable {
   @VisibleForTesting
   @Getter(AccessLevel.PROTECTED)
   private List<FactCastRole> roles;
+
+  @JsonProperty("cryptoKeyAccess")
+  @Setter(AccessLevel.NONE)
+  private boolean cryptoKeyAccess = true;
+
+  public FactCastAccount(String id, List<FactCastRole> roles) {
+    this(id, roles, true);
+  }
 
   public void initialize(FactCastAccessConfiguration config) {
     if (id == null) {

@@ -102,4 +102,21 @@ class FactCastUserTest {
       verify(account, times(1)).canWrite(NS);
     }
   }
+
+  @Nested
+  class WhenCheckingKeyAccess {
+    @BeforeEach
+    void setup() {
+      when(account.id()).thenReturn("abc");
+      underTest = new FactCastUser(account, "secret");
+    }
+
+    @Test
+    void delegates() {
+      when(account.cryptoKeyAccess()).thenReturn(true, false);
+
+      Assertions.assertThat(underTest.canAccessKeys()).isTrue();
+      Assertions.assertThat(underTest.canAccessKeys()).isFalse();
+    }
+  }
 }

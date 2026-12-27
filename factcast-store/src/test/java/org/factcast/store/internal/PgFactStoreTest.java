@@ -33,6 +33,8 @@ import org.assertj.core.util.Lists;
 import org.factcast.core.DuplicateFactException;
 import org.factcast.core.Fact;
 import org.factcast.core.spec.FactSpec;
+import org.factcast.core.store.CryptoKeyId;
+import org.factcast.core.store.CryptoKeyStore;
 import org.factcast.core.store.State;
 import org.factcast.core.store.StateToken;
 import org.factcast.core.store.TokenStore;
@@ -81,6 +83,7 @@ class PgFactStoreTest {
   @NonNull
   PgMetrics metrics;
 
+  @Mock @NonNull CryptoKeyStore cryptoKeyStore;
   @Mock @NonNull TokenStore tokenStore;
 
   @Mock @NonNull FactStreamHorizonProvider horizonProvider;
@@ -93,6 +96,19 @@ class PgFactStoreTest {
   @Mock PlatformTransactionManager platformTransactionManager;
 
   @InjectMocks PgFactStore underTest;
+
+  @Test
+  void delegatesBothKeyOperationsToTheConfiguredStore() {
+    var id = new CryptoKeyId(UUID.randomUUID(), "AES", 256);
+    var key = new byte[32];
+    when(cryptoKeyStore.findKeyFor(id)).thenReturn(Optional.of(key));
+    when(cryptoKeyStore.getOrCreateKeyFor(id)).thenReturn(key);
+
+    assertThat(underTest.findKeyFor(id)).hasValue(key);
+    assertThat(underTest.getOrCreateKeyFor(id)).containsExactly(key);
+    verify(cryptoKeyStore).findKeyFor(id);
+    verify(cryptoKeyStore).getOrCreateKeyFor(id);
+  }
 
   @Nested
   class WhenFetchingById {
