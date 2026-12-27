@@ -46,7 +46,7 @@ class MongoDbWriterTokenManagerTest {
 
   @BeforeEach
   void setUp() {
-    uut = new MongoDbWriterTokenManager(lockProvider, KEY, Duration.ofMillis(100));
+    uut = new MongoDbWriterTokenManager(lockProvider, KEY);
   }
 
   @Nested
@@ -99,7 +99,7 @@ class MongoDbWriterTokenManagerTest {
     @Test
     @SneakyThrows
     void returnsNullIfLockCouldNotBeObtainedAfterMultipleAttempts() {
-      Duration maxWaitDuration = Duration.ofMillis(250);
+      Duration maxWaitDuration = Duration.ofSeconds(1);
       when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.empty());
 
       final WriterToken res = uut.acquireWriteToken(maxWaitDuration);
