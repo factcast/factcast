@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "factcast.factus.snapshot.compress",
+      "type": "java.lang.Boolean",
+      "description": "Whether to compress serialized snapshots before sending them to the snapshot cache.",
+      "defaultValue": true
+    }
+  ]
+}
