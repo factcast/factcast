@@ -275,16 +275,16 @@ To migrate the existing timestamps to the new table, please execute the followin
 -- Examples provided in PSQL syntax, please adapt accordingly.
 
 -- For performance it might be best to drop the temp index if it was created before
-DROP INDEX IF EXISTS factcast_snapshot_last_accessed_index;
+DROP INDEX IF EXISTS factcast_snapshot_access_index;
 
 -- migrate existing timestamps
-INSERT INTO factcast_snapshot_last_accessed(projection_class, aggregate_id, last_accessed)
+INSERT INTO factcast_snapshot_access(projection_class, aggregate_id, last_accessed)
     (SELECT projection_class, aggregate_id, last_accessed::date FROM factcast_snapshot)
 ON CONFLICT DO NOTHING;
 -- should not happen, but you never know
 
 -- recreate index
-CREATE INDEX IF NOT EXISTS factcast_snapshot_last_accessed_index ON factcast_snapshot_last_accessed USING BTREE (last_accessed DESC);
+CREATE INDEX IF NOT EXISTS factcast_snapshot_access_index ON factcast_snapshot_access USING BTREE (last_accessed DESC);
 ----
 
 If your table name differs from the default one, please provide it via the new application property with the name:

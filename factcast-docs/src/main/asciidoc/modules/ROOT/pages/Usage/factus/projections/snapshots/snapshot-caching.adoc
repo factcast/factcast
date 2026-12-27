@@ -102,14 +102,14 @@ As well as a second table to store the timestamps of the last access per snapsho
 
 [source,sql]
 ----
-CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed
+CREATE TABLE IF NOT EXISTS factcast_snapshot_access
 (
     projection_class VARCHAR(512),
     aggregate_id     VARCHAR(36) NULL,
     last_accessed    DATE        NOT NULL DEFAULT CURRENT_DATE,
     PRIMARY KEY (projection_class, aggregate_id)
 );
-CREATE INDEX IF NOT EXISTS factcast_snapshot_last_accessed_index ON factcast_snapshot_last_accessed USING BTREE (last_accessed);
+CREATE INDEX IF NOT EXISTS factcast_snapshot_access_index ON factcast_snapshot_access USING BTREE (last_accessed);
 ----
 
 **MySQL & MariaDB**
@@ -131,7 +131,7 @@ As well as a second table to store the timestamps of the last access per snapsho
 
 [source,sql]
 ----
-CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed
+CREATE TABLE IF NOT EXISTS factcast_snapshot_access
 (
     projection_class VARCHAR(512) NOT NULL,
     aggregate_id VARCHAR(36) NULL,
@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed
     UNIQUE KEY (projection_class, aggregate_id)
 );
 
-CREATE INDEX factcast_snapshot_last_accessed_index ON factcast_snapshot_last_accessed (last_accessed) USING BTREE;
+CREATE INDEX factcast_snapshot_access_index ON factcast_snapshot_access (last_accessed) USING BTREE;
 ----
 
 **Oracle**
@@ -162,16 +162,16 @@ As well as a second table to store the timestamps of the last access per snapsho
 
 [source,sql]
 ----
-CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed
+CREATE TABLE IF NOT EXISTS factcast_snapshot_access
 (
     projection_class VARCHAR2(512),
     aggregate_id VARCHAR2(36) NULL,
     last_accessed DATE DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT uq_factcast_snapshot_last_accessed
+    CONSTRAINT uq_factcast_snapshot_access
         UNIQUE (projection_class, aggregate_id)
 );
 
-CREATE INDEX factcast_snapshot_last_accessed_index ON factcast_snapshot_last_accessed (last_accessed);
+CREATE INDEX factcast_snapshot_access_index ON factcast_snapshot_access (last_accessed);
 ----
 
 For further details, see the xref:ROOT:Setup/properties.adoc#jdbc-snapshots[JDBC Properties].

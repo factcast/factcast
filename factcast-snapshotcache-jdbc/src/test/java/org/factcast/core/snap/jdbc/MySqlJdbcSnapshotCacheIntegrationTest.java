@@ -50,12 +50,12 @@ class MySqlJdbcSnapshotCacheIntegrationTest extends AbstractJdbcSnapshotCacheInt
         """);
     statement.execute(
         """
-        CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed (
+        CREATE TABLE IF NOT EXISTS factcast_snapshot_access (
             projection_class VARCHAR(512) NOT NULL,
             aggregate_id VARCHAR(36) NULL,
             last_accessed DATE NOT NULL DEFAULT (CURRENT_DATE),
             UNIQUE KEY (projection_class, aggregate_id),
-            INDEX factcast_snapshot_last_accessed_index (last_accessed)
+            INDEX factcast_snapshot_access_index (last_accessed)
         )
         """);
   }

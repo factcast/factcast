@@ -24,8 +24,6 @@
 |Property |Description |Default
 |factcast.store.persistent-transformation-cache |If transformed fact payloads are persistently cached into Postgres. |false
 |factcast.store.in-mem-transformation-cache-capacity |When using the inmem implementation of the transformation cache, this is the max number of entries cached. The minimum value here is 100. |100
-|factcast.store.delete-transformations-stale-for-days |When using the persistent implementation of the transformation cache, this is the minimum number of days a transformation result is not read before it is considered stale. This should free some space in a regular cleanup job. Setting this to `-1` disables cleanup of transformation results from the cache. |`-1` (disabled)
-|factcast.store.transformation-cache-compact-cron |Defines the cron schedule for compacting the transformation result cache. |`0 0 0 * * *` (at midnight)
 |===
 
 ---
@@ -52,7 +50,7 @@
 |factcast.store.tail-creation-timeout |Index creation can hang for a long time in case of many open transactions. To avoid this, you can specify a timeout.; We will subtract 5 seconds from the given duration before applying it to setTimeout. |`23h59m`
 |factcast.store.tail-indexing-fast-update-enabled |Controls if, when creating tail indexes, fastUpdate feature will be used. Note that depending on the pending list, this may introduce pauses when inserting facts (flushing the list). |true
 |factcast.store.tail-indexing-pending-list-limit |Maximum size of the pending list when using factUpdate. (See https://www.postgresql.org/docs/16/gin-tips.html). |4096
-|factcast.store.transformation-cache-page-size |Defines the max number of facts being scheduled for transformation in one go. Must be positive and not exceed 32000. |100
+|factcast.store.transformation-cache-page-size |Defines the max number of facts being scheduled for transformation in one go. Must be between 10 and 5000. |100
 |factcast.store.transformation-cache-buffer-size |Defines the max number of transformed facts being buffered in memory that will be flushed to the database in one go. Must be positive and not exceed 9999. |50
 |factcast.store.size-of-thread-pool-for-subscriptions |This is the number of threads we create for handling new subscriptions requests. It's implemented via a fixed thread pool. As soon as the subscription request finishes or enters phase 3 (follow) the thread is freed up again. In earlier versions we used the common FJP which limits the parallelism to the number of cores - 1. If you ever encounter too much database load or too high waiting time for subscriptions this can be an option. |100
 |factcast.store.size-of-thread-pool-for-buffered-transformations |This is the number of threads we create for handling buffered transformations. It's implemented via work stealing thread pool. In early versions we used the common FJP which limits the parallelism to the number of cores - 1. |25
@@ -92,7 +90,7 @@
 [cols="1,1,1",options="header"]
 |===
 |Property |Description |Default
-|factcast.snapshot.local.mem.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
+|factcast.snapshot.local.mem.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |10
 |===
 
 [#inmemanddisk-snapshots]
@@ -125,7 +123,7 @@
 |Property |Description |Default
 |factcast.snapshot.jdbc.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
 |factcast.snapshot.jdbc.snapshot-table-name |Optional name of the table for the snapshots. When not provided the default will be used |factcast_snapshot
-|factcast.snapshot.jdbc.snapshot-access-table-name |Optional name of the table for the snapshots access timestamp. When not provided the default will be used |factcast_snapshot_last_accessed
+|factcast.snapshot.jdbc.snapshot-access-table-name |Optional name of the table for the snapshots access timestamp. When not provided the default will be used |factcast_snapshot_access
 |===
 
 [#mongodb-snapshots]
@@ -198,8 +196,8 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 [cols="1,1,1,1",options="header"]
 |===
 |Property |Description |Default |Example
-|spring.grpc.server.keep-alive.permit-without-calls |Configures whether clients are allowed to send keep-alive HTTP/2 PINGs even if there are no outstanding RPCs on the connection |false |true
-|spring.grpc.server.keep-alive.permit-time |Specifies the most aggressive keep-alive time in seconds clients are permitted to configure. Defaults to 5min. |300 |100
+|spring.grpc.server.keepalive.permit.without-calls |Configures whether clients are allowed to send keep-alive HTTP/2 PINGs even if there are no outstanding RPCs on the connection |false |true
+|spring.grpc.server.keepalive.permit.time |Specifies the most aggressive keep-alive time in seconds clients are permitted to configure. Defaults to 5min. |300 |100
 |factcast.grpc.bandwidth.number-of-follow-requests-allowed-per-client-per-minute |After the given number of follow requests from the same client per minute, subscriptions are rejected with RESOURCE_EXHAUSTED |5 |5
 |factcast.grpc.bandwidth.initial-number-of-follow-requests-allowed-per-client |Ramp-up to compensate for client startup |50 |50
 |factcast.grpc.bandwidth.number-of-catchup-requests-allowed-per-client-per-minute |After the given number of catchup requests from the same client per minute, subscriptions are rejected with RESOURCE_EXHAUSTED |6000 |6000
@@ -210,8 +208,8 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 === gRPC Server Recommended Settings
 
 ----
-spring.grpc.server.keep-alive.permit-without-calls=true
-spring.grpc.server.keep-alive.permit-time=100
+spring.grpc.server.keepalive.permit.without-calls=true
+spring.grpc.server.keepalive.permit.time=100
 ----
 
 ---

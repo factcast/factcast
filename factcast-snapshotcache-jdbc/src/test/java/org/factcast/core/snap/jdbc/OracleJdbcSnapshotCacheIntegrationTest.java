@@ -54,17 +54,17 @@ class OracleJdbcSnapshotCacheIntegrationTest extends AbstractJdbcSnapshotCacheIn
         """);
     statement.execute(
         """
-        CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed (
+        CREATE TABLE IF NOT EXISTS factcast_snapshot_access (
             projection_class VARCHAR2(512),
             aggregate_id VARCHAR2(36) NULL,
             last_accessed DATE DEFAULT SYSDATE NOT NULL,
-            CONSTRAINT uq_factcast_snapshot_last_accessed UNIQUE (projection_class, aggregate_id)
+            CONSTRAINT uq_factcast_snapshot_access UNIQUE (projection_class, aggregate_id)
         )
         """);
     statement.execute(
         """
-        CREATE INDEX IF NOT EXISTS factcast_snapshot_last_accessed_index
-            ON factcast_snapshot_last_accessed (last_accessed)
+        CREATE INDEX IF NOT EXISTS factcast_snapshot_access_index
+            ON factcast_snapshot_access (last_accessed)
         """);
   }
 }

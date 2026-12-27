@@ -27,7 +27,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class IndexCheck {
   private final JdbcTemplate jdbc;
 
-  @Scheduled(cron = "${factcast.store.indexCheckCron:0 0 3 * * *}")
+  @Scheduled(cron = "${factcast.store.index-check-cron:0 0 3 * * *}")
   public void checkIndexes() {
     log.debug("checking indexes");
     List<String> invalid = jdbc.queryForList(PgConstants.BROKEN_INDEX_NAMES, String.class);

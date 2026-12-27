@@ -54,9 +54,9 @@ class PostgresJdbcSnapshotCacheIntegrationTest extends AbstractJdbcSnapshotCache
         """
         CREATE TABLE IF NOT EXISTS factcast_snapshot(projection_class VARCHAR(512), aggregate_id VARCHAR(36) NULL, last_fact_id VARCHAR(36),
             bytes BYTEA, snapshot_serializer_id VARCHAR(128), PRIMARY KEY (projection_class, aggregate_id));
-        CREATE TABLE IF NOT EXISTS factcast_snapshot_last_accessed(projection_class VARCHAR(512), aggregate_id VARCHAR(36) NULL,
+        CREATE TABLE IF NOT EXISTS factcast_snapshot_access(projection_class VARCHAR(512), aggregate_id VARCHAR(36) NULL,
             last_accessed DATE NOT NULL DEFAULT CURRENT_DATE, PRIMARY KEY (projection_class, aggregate_id));
-        CREATE INDEX IF NOT EXISTS factcast_snapshot_last_accessed_index ON factcast_snapshot_last_accessed(last_accessed);
+        CREATE INDEX IF NOT EXISTS factcast_snapshot_access_index ON factcast_snapshot_access(last_accessed);
         """);
   }
 

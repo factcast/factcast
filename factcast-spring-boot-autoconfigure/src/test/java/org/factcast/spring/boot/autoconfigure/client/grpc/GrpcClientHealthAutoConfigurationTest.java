@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.Map;
 import org.factcast.client.grpc.GrpcHealthIndicator;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.health.contributor.Status;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 
 @ExtendWith(MockitoExtension.class)
 class GrpcClientHealthAutoConfigurationTest {
@@ -49,6 +52,32 @@ class GrpcClientHealthAutoConfigurationTest {
       when(grpcHealthContributor.isHealthy()).thenReturn(true);
       assertThat(underTest.grpcChannelHealthIndicator(grpcHealthContributor).health().getStatus())
           .isEqualTo(Status.UP);
+    }
+  }
+
+  @Nested
+  class WhenEvaluatingConditions {
+    @Test
+    void enabledByDefault() {
+      assertThat(isActiveWith(Map.of())).isTrue();
+    }
+
+    @Test
+    void canBeDisabled() {
+      assertThat(isActiveWith(Map.of("factcast.grpc.client.health-check-enabled", "false")))
+          .isFalse();
+    }
+
+    private boolean isActiveWith(Map<String, Object> properties) {
+      try (var ctx = new AnnotationConfigApplicationContext()) {
+        ctx.getEnvironment()
+            .getPropertySources()
+            .addFirst(new MapPropertySource("test", properties));
+        ctx.registerBean(GrpcHealthIndicator.class, () -> mock(GrpcHealthIndicator.class));
+        ctx.register(GrpcClientHealthAutoConfiguration.class);
+        ctx.refresh();
+        return ctx.containsBean("grpcChannelHealthIndicator");
+      }
     }
   }
 }
