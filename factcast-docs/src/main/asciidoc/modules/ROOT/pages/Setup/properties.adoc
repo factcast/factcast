@@ -134,7 +134,7 @@
 |===
 |Property |Description |Default
 |factcast.snapshot.mongodb.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
-|spring.data.mongodb.database |Name of the database the snapshots are stored in. Note that the snapshot cache does not read `spring.mongodb.database`, which replaced this property in Spring Boot 4. |factcast
+|spring.mongodb.database |Name of the database the snapshots are stored in. If it is not set, the former name `spring.data.mongodb.database` is used as a fallback. |factcast
 |===
 
 == Snapshot Serializers
