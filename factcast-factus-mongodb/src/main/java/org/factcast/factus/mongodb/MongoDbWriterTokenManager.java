@@ -15,11 +15,13 @@
  */
 package org.factcast.factus.mongodb;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import lombok.NonNull;
@@ -38,6 +40,7 @@ public class MongoDbWriterTokenManager {
 
   protected static final Duration MIN_LEASE_DURATION_SECONDS = Duration.ofSeconds(1);
   protected static final Duration MAX_LEASE_DURATION_SECONDS = Duration.ofSeconds(60);
+  private static final long INITIAL_RETRY_INTERVAL_MILLISECONDS = 500;
   private static final long MAX_RETRY_INTERVAL_MILLISECONDS = 30_000;
 
   @NonNull private final LockProvider lockProvider;
@@ -67,22 +70,31 @@ public class MongoDbWriterTokenManager {
   private Optional<SimpleLock> tryToAcquireLock(
       @NonNull LockConfiguration lockConfig, @NonNull ZonedDateTime retryUntil) {
     try {
-      long retryBackoffDuration = 500;
-      do {
+      long retryInterval = INITIAL_RETRY_INTERVAL_MILLISECONDS;
+      while (true) {
         log.debug("Trying to acquire lock for projection: {}", projectionKey);
         Optional<SimpleLock> acquiredLock = lockProvider.lock(lockConfig);
         if (acquiredLock.isPresent()) {
           log.debug("Acquired lock for projection: {}", projectionKey);
           return acquiredLock;
         }
-        Thread.sleep(retryBackoffDuration);
-        retryBackoffDuration =
-            Math.min(MAX_RETRY_INTERVAL_MILLISECONDS * 1000, retryBackoffDuration * 2);
-      } while (ZonedDateTime.now().isBefore(retryUntil));
+        long remaining = ChronoUnit.MILLIS.between(ZonedDateTime.now(), retryUntil);
+        if (remaining <= 0) {
+          return Optional.empty();
+        }
+        // never sleep past the deadline, so that there is a last attempt when it is reached
+        sleep(Math.min(retryInterval, remaining));
+        retryInterval = Math.min(MAX_RETRY_INTERVAL_MILLISECONDS, retryInterval * 2);
+      }
     } catch (InterruptedException e) {
       log.info("Interrupted while trying to acquire lock: {}", e.getMessage());
       Thread.currentThread().interrupt();
     }
     return Optional.empty();
+  }
+
+  @VisibleForTesting
+  void sleep(long millis) throws InterruptedException {
+    Thread.sleep(millis);
   }
 }

@@ -21,11 +21,15 @@ import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.times;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import lombok.SneakyThrows;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
+import org.factcast.factus.FactusConstants;
 import org.factcast.factus.projection.WriterToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -42,11 +46,23 @@ class MongoDbWriterTokenManagerTest {
 
   @Mock private LockProvider lockProvider;
 
+  private final List<Long> pauses = new ArrayList<>();
+  private boolean reallySleep = true;
+
   MongoDbWriterTokenManager uut;
 
   @BeforeEach
   void setUp() {
-    uut = new MongoDbWriterTokenManager(lockProvider, KEY);
+    uut =
+        new MongoDbWriterTokenManager(lockProvider, KEY) {
+          @Override
+          void sleep(long millis) throws InterruptedException {
+            pauses.add(millis);
+            if (reallySleep) {
+              super.sleep(millis);
+            }
+          }
+        };
   }
 
   @Nested
@@ -76,6 +92,7 @@ class MongoDbWriterTokenManagerTest {
     @Test
     @SneakyThrows
     void returnsLockWhenSuccessfulAfterMultipleAttempts() {
+      reallySleep = false;
       Duration maxWaitDuration = Duration.ofSeconds(7);
       SimpleLock lock = mock(SimpleLock.class);
       when(lockProvider.lock(any(LockConfiguration.class)))
@@ -97,16 +114,40 @@ class MongoDbWriterTokenManagerTest {
     }
 
     @Test
-    @SneakyThrows
     void returnsNullIfLockCouldNotBeObtainedAfterMultipleAttempts() {
-      Duration maxWaitDuration = Duration.ofSeconds(1);
       when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.empty());
 
-      final WriterToken res = uut.acquireWriteToken(maxWaitDuration);
+      final WriterToken res = uut.acquireWriteToken(Duration.ofMillis(700));
 
-      // After 3. attempt, we waited 1,5 seconds and abort.
-      verify(lockProvider, times(2)).lock(captor.capture());
       assertThat(res).isNull();
+      // the second pause is limited to the time left, followed by a last attempt
+      assertThat(pauses).hasSizeGreaterThanOrEqualTo(2).startsWith(500L);
+      assertThat(pauses.get(1)).isPositive().isLessThanOrEqualTo(200L);
+      verify(lockProvider, times(pauses.size() + 1)).lock(any(LockConfiguration.class));
+    }
+
+    @Test
+    void triesOnlyOnceWithoutWaiting() {
+      when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.empty());
+
+      assertThat(uut.acquireWriteToken(Duration.ZERO)).isNull();
+
+      assertThat(pauses).isEmpty();
+      verify(lockProvider).lock(any(LockConfiguration.class));
+    }
+
+    @Test
+    void limitsRetryIntervalTo30Seconds() {
+      reallySleep = false;
+      SimpleLock lock = mock(SimpleLock.class);
+      AtomicInteger attempts = new AtomicInteger();
+      when(lockProvider.lock(any(LockConfiguration.class)))
+          .thenAnswer(i -> attempts.incrementAndGet() < 10 ? Optional.empty() : Optional.of(lock));
+
+      assertThat(uut.acquireWriteToken(FactusConstants.FOREVER)).isNotNull();
+
+      assertThat(pauses)
+          .containsExactly(500L, 1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L, 30000L);
     }
   }
 }
