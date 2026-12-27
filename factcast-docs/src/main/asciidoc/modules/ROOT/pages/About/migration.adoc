@@ -1,6 +1,50 @@
 = Migration Guide
 :icons: font
 
+== Upgrading to 0.13.1
+
+=== Properties That Now Take Effect
+
+The following properties were ignored when set as documented.
+If you have set any of them, check that the configured value is still what you want before upgrading:
+
+* `factcast.store.index-check-cron`
+* `factcast.store.tail-management-cron`
+* `factcast.store.schema-store-refresh-cron`
+* `factcast.grpc.client.health-check-enabled`
+
+The camelCase notation of the cron properties (for example, `factcast.store.indexCheckCron`) continues to work.
+
+The undocumented property `factcast.grpc.client.health` is no longer read.
+If you used it to disable the client health check, set `factcast.grpc.client.health-check-enabled` to `false` instead.
+
+=== Database of the MongoDB SnapshotCache
+
+_This only applies if you are using `factcast-snapshotcache-mongodb` in your project._
+
+The snapshot cache now reads the database name from `spring.mongodb.database`, which replaced `spring.data.mongodb.database` in Spring Boot 4.
+The old property is still used as a fallback, and the default remains `factcast`.
+
+If you have already set `spring.mongodb.database`, snapshots will be stored in that database from now on.
+Existing snapshots are not moved, so they will be rebuilt once.
+The old ones stay in the previous database, in the GridFS bucket `factus_snapshots`, and can be removed manually when you no longer need them.
+
+=== Table Name in the JDBC SnapshotCache Scripts
+
+_This only applies if you are using `factcast-snapshotcache-jdbc` in your project._
+
+The documented SQL scripts created the table `factcast_snapshot_last_accessed`, although the default of `factcast.snapshot.jdbc.snapshot-access-table-name` is `factcast_snapshot_access`.
+The scripts now use the default name.
+
+If you created the table with the old name and set the property accordingly, you do not need to change anything.
+To switch to the default name, stop all instances that use the table, rename it and remove the property:
+
+[source,sql]
+----
+-- Example provided in PSQL syntax, please adapt accordingly.
+ALTER TABLE factcast_snapshot_last_accessed RENAME TO factcast_snapshot_access;
+----
+
 == Upgrading to 0.13.0
 
 === Mandatory migration path from 0.12.x to 0.13.0
