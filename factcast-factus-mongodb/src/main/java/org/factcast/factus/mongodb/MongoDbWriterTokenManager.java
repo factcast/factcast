@@ -55,10 +55,7 @@ public class MongoDbWriterTokenManager {
 
   @Nullable
   public WriterToken acquireWriteToken(@NonNull Duration maxWait) {
-    final LockConfiguration lockConfiguration = getLockConfiguration(projectionKey + "_lock");
-    Optional<SimpleLock> acquiredLock =
-        tryToAcquireLock(lockConfiguration, ZonedDateTime.now().plus(maxWait));
-    return acquiredLock.map(l -> new MongoDbWriterToken(l, lockConfiguration)).orElse(null);
+    return tryToAcquireToken(ZonedDateTime.now().plus(maxWait)).orElse(null);
   }
 
   private static LockConfiguration getLockConfiguration(String lockKey) {
@@ -67,16 +64,18 @@ public class MongoDbWriterTokenManager {
   }
 
   @SuppressWarnings("java:S2142")
-  private Optional<SimpleLock> tryToAcquireLock(
-      @NonNull LockConfiguration lockConfig, @NonNull ZonedDateTime retryUntil) {
+  private Optional<WriterToken> tryToAcquireToken(@NonNull ZonedDateTime retryUntil) {
     try {
       long retryInterval = INITIAL_RETRY_INTERVAL_MILLISECONDS;
       while (true) {
         log.debug("Trying to acquire lock for projection: {}", projectionKey);
-        Optional<SimpleLock> acquiredLock = lockProvider.lock(lockConfig);
+        // the lease starts when the configuration is created, so every attempt needs a new one.
+        // Otherwise, the lock might already be expired when it is acquired.
+        LockConfiguration lockConfiguration = getLockConfiguration(projectionKey + "_lock");
+        Optional<SimpleLock> acquiredLock = lockProvider.lock(lockConfiguration);
         if (acquiredLock.isPresent()) {
           log.debug("Acquired lock for projection: {}", projectionKey);
-          return acquiredLock;
+          return Optional.of(new MongoDbWriterToken(acquiredLock.get(), lockConfiguration));
         }
         long remaining = ChronoUnit.MILLIS.between(ZonedDateTime.now(), retryUntil);
         if (remaining <= 0) {
