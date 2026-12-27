@@ -14,6 +14,15 @@
   <properties></properties>
   <dependencyManagement>
     <dependencies>
+      <!-- must be first, because spring-boot-dependencies manages an older
+        version of the driver -->
+      <dependency>
+        <groupId>org.mongodb</groupId>
+        <artifactId>mongodb-driver-bom</artifactId>
+        <version>${mongodb-driver.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.factcast</groupId>
         <artifactId>factcast-internal-dep-boot</artifactId>
