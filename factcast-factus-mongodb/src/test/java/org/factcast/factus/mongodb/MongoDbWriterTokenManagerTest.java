@@ -21,6 +21,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.times;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -134,6 +135,22 @@ class MongoDbWriterTokenManagerTest {
 
       assertThat(pauses).isEmpty();
       verify(lockProvider).lock(any(LockConfiguration.class));
+    }
+
+    @Test
+    void leaseStartsWithTheSuccessfulAttempt() {
+      SimpleLock lock = mock(SimpleLock.class);
+      when(lockProvider.lock(any(LockConfiguration.class)))
+          .thenReturn(Optional.empty())
+          .thenReturn(Optional.of(lock));
+
+      assertThat(uut.acquireWriteToken(Duration.ofSeconds(7))).isNotNull();
+
+      verify(lockProvider, times(2)).lock(captor.capture());
+      Instant firstLeaseEnd = captor.getAllValues().get(0).getLockAtMostUntil();
+      Instant secondLeaseEnd = captor.getAllValues().get(1).getLockAtMostUntil();
+      // the pause of 500 ms must not shorten the lease (100 ms tolerance for clock adjustments)
+      assertThat(secondLeaseEnd).isAfter(firstLeaseEnd.plusMillis(400));
     }
 
     @Test
