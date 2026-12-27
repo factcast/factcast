@@ -83,7 +83,7 @@ public class HttpIndexFetcherTest {
         new TestHttpServer(
             config -> config.routes.get("/registry/index.json", ctx -> ctx.res().setStatus(404)))) {
       URL baseUrl = URI.create("http://localhost:" + s.port() + "/registry").toURL();
-      uut = new HttpIndexFetcher(baseUrl, registryMetrics);
+      uut = new HttpIndexFetcher(baseUrl, ValidationConstants.OK_HTTP, registryMetrics, 1, 2);
 
       assertThrows(SchemaRegistryUnavailableException.class, () -> uut.fetchIndex());
 
@@ -104,7 +104,7 @@ public class HttpIndexFetcherTest {
 
     uut =
         new HttpIndexFetcher(
-            URI.create("http://ibm.com").toURL(), client, mock(RegistryMetrics.class));
+            URI.create("http://ibm.com").toURL(), client, mock(RegistryMetrics.class), 1, 2);
 
     Request request = new Request.Builder().url("http://ibm.com").get().build();
     Response fail =

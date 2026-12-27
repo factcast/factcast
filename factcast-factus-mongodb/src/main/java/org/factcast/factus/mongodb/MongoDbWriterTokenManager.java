@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import lombok.AccessLevel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +32,7 @@ import org.bson.Document;
 import org.factcast.factus.projection.WriterToken;
 
 @Slf4j
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class MongoDbWriterTokenManager {
 
   public static final String LOCK_COLLECTION_NAME = "factcast_locks";
@@ -42,6 +43,12 @@ public class MongoDbWriterTokenManager {
 
   @NonNull private final LockProvider lockProvider;
   @NonNull private final String projectionKey;
+  @NonNull private final Duration initialRetryInterval;
+
+  public MongoDbWriterTokenManager(
+      @NonNull LockProvider lockProvider, @NonNull String projectionKey) {
+    this(lockProvider, projectionKey, Duration.ofMillis(500));
+  }
 
   public static MongoDbWriterTokenManager create(
       @NonNull MongoDatabase database, @NonNull String projectionKey) {
@@ -67,7 +74,7 @@ public class MongoDbWriterTokenManager {
   private Optional<SimpleLock> tryToAcquireLock(
       @NonNull LockConfiguration lockConfig, @NonNull ZonedDateTime retryUntil) {
     try {
-      long retryBackoffDuration = 500;
+      long retryBackoffDuration = initialRetryInterval.toMillis();
       do {
         log.debug("Trying to acquire lock for projection: {}", projectionKey);
         Optional<SimpleLock> acquiredLock = lockProvider.lock(lockConfig);

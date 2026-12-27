@@ -60,7 +60,8 @@ public class HttpRegistryFileFetcherTest {
   public void testFetchThrowsOn404() throws Exception {
     try (TestHttpServer s = new TestHttpServer()) {
       URL baseUrl = URI.create("http://localhost:" + s.port() + "/registry/").toURL();
-      var uut = new HttpRegistryFileFetcher(baseUrl, registryMetrics);
+      var uut =
+          new HttpRegistryFileFetcher(baseUrl, ValidationConstants.OK_HTTP, registryMetrics, 1, 2);
 
       assertThrows(
           RegistryFileFetchException.class,
@@ -134,7 +135,8 @@ public class HttpRegistryFileFetcherTest {
     Call call = mock(Call.class);
     OkHttpClient client = mock(OkHttpClient.class);
     HttpRegistryFileFetcher uut =
-        new HttpRegistryFileFetcher(URI.create("http://ibm.com").toURL(), client, registryMetrics);
+        new HttpRegistryFileFetcher(
+            URI.create("http://ibm.com").toURL(), client, registryMetrics, 1, 2);
     when(client.newCall(any())).thenReturn(call);
 
     Request request = new Request.Builder().url("http://ibm.com").get().build();
