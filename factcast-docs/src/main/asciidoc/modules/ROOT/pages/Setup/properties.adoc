@@ -134,6 +134,7 @@
 |===
 |Property |Description |Default
 |factcast.snapshot.mongodb.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
+|spring.data.mongodb.database |Name of the database the snapshots are stored in. Note that the snapshot cache does not read `spring.mongodb.database`, which replaced this property in Spring Boot 4. |factcast
 |===
 
 == Snapshot Serializers
@@ -211,6 +212,21 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 spring.grpc.server.keepalive.permit.without-calls=true
 spring.grpc.server.keepalive.permit.time=100
 ----
+
+---
+
+[#security]
+
+== Security
+
+See xref:ROOT:Setup/security.adoc[Security] for how to configure accounts and roles.
+
+[cols="1,1,1,1",options="header"]
+|===
+|Property |Description |Default |Example
+|factcast.security.enabled |Enables or disables authentication and authorisation on the FactCast server. |true |false
+|factcast.access.secrets.<account> |Secret of the given account. Needs to be defined for every account in the access configuration. Do not store secrets in plaintext on production systems. |none |factcast.access.secrets.brain=world
+|===
 
 ---
 
