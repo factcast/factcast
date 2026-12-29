@@ -85,19 +85,6 @@ class InLockedOperationTest {
     task.get(10, TimeUnit.SECONDS);
   }
 
-  @Test
-  @SuppressWarnings("deprecation")
-  void preservesManualGuardAcrossCall() {
-    InLockedOperation.enterLockedOperation();
-    try {
-      InLockedOperation.call(() -> null);
-      assertGuarded();
-    } finally {
-      InLockedOperation.exitLockedOperation();
-    }
-    InLockedOperation.assertNotInLockedOperation();
-  }
-
   private static void assertGuarded() {
     assertThrows(IllegalStateException.class, InLockedOperation::assertNotInLockedOperation);
   }

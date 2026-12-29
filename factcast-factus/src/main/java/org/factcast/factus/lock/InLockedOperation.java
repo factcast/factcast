@@ -26,9 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public final class InLockedOperation {
-  private static final ThreadLocalScope LOCAL = new ThreadLocalScope();
   private static final OperationScope SCOPE = createScope();
-  private static volatile boolean manualScopeUsed;
 
   private InLockedOperation() {}
 
@@ -36,26 +34,8 @@ public final class InLockedOperation {
     return SCOPE.call(operation);
   }
 
-  /**
-   * @deprecated Use {@link #call(Supplier)} to restore the previous scope automatically.
-   */
-  @Deprecated
-  public static void enterLockedOperation() {
-    LOCAL.enter();
-    manualScopeUsed = true;
-  }
-
-  /**
-   * @deprecated Use {@link #call(Supplier)} instead of manually entering and exiting.
-   */
-  @Deprecated
-  public static void exitLockedOperation() {
-    LOCAL.exit();
-  }
-
   public static void assertNotInLockedOperation() {
-    // Only consult the legacy thread-local on newer JDKs if a caller still uses manual entry.
-    if (SCOPE.active() || (manualScopeUsed && LOCAL.active())) {
+    if (SCOPE.active()) {
       throw new IllegalStateException(
           "Currently within locked operation 'Locked.attempt(...)', hence this operation is not"
               + " allowed");
@@ -71,7 +51,7 @@ public final class InLockedOperation {
         log.warn("ScopedValue is unavailable, falling back to ThreadLocal", e);
       }
     }
-    return LOCAL;
+    return new ThreadLocalScope();
   }
 
   private interface OperationScope {
@@ -81,33 +61,23 @@ public final class InLockedOperation {
   }
 
   private static final class ThreadLocalScope implements OperationScope {
-    private final ThreadLocal<Integer> depth = ThreadLocal.withInitial(() -> 0);
+    private final ThreadLocal<Boolean> marker = new ThreadLocal<>();
 
     @Override
     public boolean active() {
-      return depth.get() > 0;
-    }
-
-    private void enter() {
-      depth.set(depth.get() + 1);
-    }
-
-    private void exit() {
-      int remaining = depth.get() - 1;
-      if (remaining > 0) {
-        depth.set(remaining);
-      } else {
-        depth.remove();
-      }
+      return Boolean.TRUE.equals(marker.get());
     }
 
     @Override
     public <T> T call(Supplier<T> operation) {
-      enter();
+      if (active()) {
+        return operation.get();
+      }
+      marker.set(true);
       try {
         return operation.get();
       } finally {
-        exit();
+        marker.remove();
       }
     }
   }
