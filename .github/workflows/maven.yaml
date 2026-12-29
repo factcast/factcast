@@ -64,6 +64,42 @@ jobs:
       env:
         SONAR_TOKEN: '${{ secrets.SONAR_2026 }}'
       run: './mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=factcast -Dsonar.organization=factcast -Dsonar.host.url=https://sonarcloud.io '
+  factus-jdk25:
+    name: 'Factus Unit Tests (JDK 25)'
+    runs-on: 'ubuntu-latest'
+    steps:
+    - id: 'step-0'
+      name: 'Checkout'
+      continue-on-error: true
+      timeout-minutes: 1
+      uses: 'actions/checkout@v7'
+    - id: 'step-1'
+      name: 'Checkout (retry)'
+      timeout-minutes: 1
+      uses: 'actions/checkout@v7'
+      if: '${{ steps.step-0.outcome == ''failure'' }}'
+    - id: 'step-2'
+      name: 'Cache - Maven Repository'
+      uses: 'actions/cache/restore@v6'
+      with:
+        path: '~/.m2/repository'
+        key: '${{ runner.os }}-maven-${{ hashFiles(''**/pom.xml'') }}'
+        restore-keys: '${{ runner.os }}-maven-'
+    - id: 'step-3'
+      name: 'Cache - Maven Wrapper'
+      uses: 'actions/cache/restore@v6'
+      with:
+        path: '~/.m2/wrapper'
+        key: '${{ runner.os }}-maven-wrapper-${{ hashFiles(''.mvn/wrapper/maven-wrapper.properties'') }}'
+    - id: 'step-4'
+      name: 'JDK 25'
+      uses: 'actions/setup-java@v6'
+      with:
+        java-version: '25'
+        distribution: 'corretto'
+    - id: 'step-5'
+      name: 'Test Factus with ScopedValue'
+      run: './mvnw -B -pl factcast-factus -am test'
   ui-tests:
     name: 'UI Tests'
     runs-on: 'ubuntu-latest'

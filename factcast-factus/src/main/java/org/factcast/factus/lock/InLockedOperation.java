@@ -15,6 +15,7 @@
  */
 package org.factcast.factus.lock;
 
+import com.google.common.annotations.VisibleForTesting;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.util.function.Supplier;
@@ -32,6 +33,11 @@ public final class InLockedOperation {
 
   public static <T> T call(Supplier<T> operation) {
     return SCOPE.call(operation);
+  }
+
+  @VisibleForTesting
+  static boolean isScopedValueBound() {
+    return SCOPE instanceof ScopedValueScope scoped && scoped.active();
   }
 
   public static void assertNotInLockedOperation() {

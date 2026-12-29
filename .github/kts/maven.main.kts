@@ -105,9 +105,8 @@ fun JobBuilder<*>.checkoutWithRetry(fetchDepth: Checkout.FetchDepth? = null) {
     )
 }
 
-fun JobBuilder<*>.integrationTestSteps() {
-    checkoutWithRetry()
-    // restore only: shards build a subset of modules and must not save an incomplete repository
+// Jobs that build only a subset of modules must not save an incomplete repository.
+fun JobBuilder<*>.restoreMavenCaches() {
     uses(
         name = "Cache - Maven Repository",
         action = CacheRestore(
@@ -123,6 +122,11 @@ fun JobBuilder<*>.integrationTestSteps() {
             key = MAVEN_WRAPPER_CACHE_KEY,
         ),
     )
+}
+
+fun JobBuilder<*>.integrationTestSteps() {
+    checkoutWithRetry()
+    restoreMavenCaches()
     setupJdk()
 
     run(
@@ -136,11 +140,11 @@ fun JobBuilder<*>.integrationTestSteps() {
     )
 }
 
-fun JobBuilder<*>.setupJdk() = uses(
-    name = "JDK 21",
+fun JobBuilder<*>.setupJdk(version: String = "21") = uses(
+    name = "JDK $version",
     action = SetupJava(
         distribution = SetupJava.Distribution.Corretto,
-        javaVersion = "21",
+        javaVersion = version,
     ),
 )
 
@@ -217,28 +221,27 @@ workflow(
         )
     }
 
+    job(
+        id = "factus-jdk25",
+        name = "Factus Unit Tests (JDK 25)",
+        runsOn = RunnerType.UbuntuLatest,
+    ) {
+        checkoutWithRetry()
+        restoreMavenCaches()
+        setupJdk("25")
+        run(
+            name = "Test Factus with ScopedValue",
+            command = "./mvnw -B -pl factcast-factus -am test",
+        )
+    }
+
     val uiTests = job(
         id = "ui-tests",
         name = "UI Tests",
         runsOn = RunnerType.UbuntuLatest,
     ) {
         checkoutWithRetry(Checkout.FetchDepth.Infinite)
-        // restore only: this job builds a subset of modules and must not save an incomplete repository
-        uses(
-            name = "Cache - Maven Repository",
-            action = CacheRestore(
-                path = MAVEN_CACHE_PATH,
-                key = MAVEN_CACHE_KEY,
-                restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
-            ),
-        )
-        uses(
-            name = "Cache - Maven Wrapper",
-            action = CacheRestore(
-                path = MAVEN_WRAPPER_CACHE_PATH,
-                key = MAVEN_WRAPPER_CACHE_KEY,
-            ),
-        )
+        restoreMavenCaches()
         setupJdk()
 
         run(

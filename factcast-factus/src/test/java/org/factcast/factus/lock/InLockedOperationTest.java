@@ -26,6 +26,16 @@ import org.junit.jupiter.api.condition.JRE;
 class InLockedOperationTest {
 
   @Test
+  @EnabledForJreRange(min = JRE.JAVA_25)
+  void bindsScopedValueOnlyDuringCall() {
+    assertFalse(InLockedOperation.isScopedValueBound());
+    assertTrue(
+        InLockedOperation.call(InLockedOperation::isScopedValueBound),
+        "Expected a ScopedValue binding on JDK 25 or later");
+    assertFalse(InLockedOperation.isScopedValueBound());
+  }
+
+  @Test
   void restoresOuterGuardAfterNestedFailure() {
     var failure = new IllegalArgumentException();
     var result =
