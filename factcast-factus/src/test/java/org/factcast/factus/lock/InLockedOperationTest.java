@@ -17,37 +17,87 @@ package org.factcast.factus.lock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.*;
-import org.mockito.InjectMocks;
-import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledForJreRange;
+import org.junit.jupiter.api.condition.JRE;
 
-@ExtendWith(MockitoExtension.class)
 class InLockedOperationTest {
 
-  @InjectMocks private InLockedOperation underTest;
+  @Test
+  @EnabledForJreRange(min = JRE.JAVA_25)
+  void bindsScopedValueOnlyDuringCall() {
+    assertFalse(InLockedOperation.isScopedValueBound());
+    assertTrue(
+        InLockedOperation.call(InLockedOperation::isScopedValueBound),
+        "Expected a ScopedValue binding on JDK 25 or later");
+    assertFalse(InLockedOperation.isScopedValueBound());
+  }
 
   @Test
-  void initialIsFalse() {
+  void restoresOuterGuardAfterNestedFailure() {
+    var failure = new IllegalArgumentException();
+    var result =
+        InLockedOperation.call(
+            () -> {
+              assertSame(
+                  failure,
+                  assertThrows(
+                      IllegalArgumentException.class,
+                      () ->
+                          InLockedOperation.call(
+                              () -> {
+                                throw failure;
+                              })));
+              assertGuarded();
+              return "done";
+            });
+
+    assertEquals("done", result);
     InLockedOperation.assertNotInLockedOperation();
   }
 
   @Test
-  void failsIfLocked() {
-    try {
-      InLockedOperation.enterLockedOperation();
-      assertThrows(
-          IllegalStateException.class, () -> InLockedOperation.assertNotInLockedOperation());
-    } finally {
-      InLockedOperation.exitLockedOperation();
-    }
+  void clearsGuardAfterFailure() {
+    var failure = new IllegalStateException("failed");
+    var thrown =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                InLockedOperation.call(
+                    () -> {
+                      assertGuarded();
+                      throw failure;
+                    }));
+
+    assertSame(failure, thrown);
+    InLockedOperation.assertNotInLockedOperation();
   }
 
   @Test
-  void doesNotFailIfUnLocked() {
-    InLockedOperation.enterLockedOperation();
-    InLockedOperation.exitLockedOperation();
+  @EnabledForJreRange(min = JRE.JAVA_21)
+  void guardsVirtualThreadDuringCall() throws Exception {
+    var task =
+        new FutureTask<Void>(
+            () -> {
+              InLockedOperation.assertNotInLockedOperation();
+              InLockedOperation.call(
+                  () -> {
+                    assertGuarded();
+                    assertEquals(
+                        Runtime.version().feature() >= 25, InLockedOperation.isScopedValueBound());
+                    return null;
+                  });
+              InLockedOperation.assertNotInLockedOperation();
+              return null;
+            });
+    // The test sources also target Java 17.
+    Thread.class.getMethod("startVirtualThread", Runnable.class).invoke(null, task);
+    task.get(10, TimeUnit.SECONDS);
+  }
 
-    InLockedOperation.assertNotInLockedOperation();
+  private static void assertGuarded() {
+    assertThrows(IllegalStateException.class, InLockedOperation::assertNotInLockedOperation);
   }
 }
