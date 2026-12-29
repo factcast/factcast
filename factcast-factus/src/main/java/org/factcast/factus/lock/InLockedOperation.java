@@ -15,33 +15,114 @@
  */
 package org.factcast.factus.lock;
 
+import com.google.common.annotations.VisibleForTesting;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.util.function.Supplier;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * This class is not so much for actual locking of concurrent access to factcast, but rather a
- * safeguard that makes sure that when inside of a ec.lock().attempt(), you publish to the
- * transaction and not to factus directly (which would be a mistake).
+ * Prevents direct Factus publication while a locked operation must publish through its transaction.
  */
 @Slf4j
-public class InLockedOperation {
-  private static final ThreadLocal<Boolean> isInLockedOperation =
-      ThreadLocal.withInitial(() -> false);
+public final class InLockedOperation {
+  private static final OperationScope SCOPE = createScope();
 
-  public static void enterLockedOperation() {
-    isInLockedOperation.set(true);
+  private InLockedOperation() {}
+
+  public static <T> T call(Supplier<T> operation) {
+    return SCOPE.call(operation);
   }
 
-  public static void exitLockedOperation() {
-    isInLockedOperation.set(false);
+  @VisibleForTesting
+  static boolean isScopedValueBound() {
+    return SCOPE instanceof ScopedValueScope scoped && scoped.active();
   }
 
   public static void assertNotInLockedOperation() {
-    if (isInLockedOperation.get()) {
+    if (SCOPE.active()) {
       throw new IllegalStateException(
           "Currently within locked operation 'Locked.attempt(...)', hence this operation is not"
               + " allowed");
     }
   }
 
-  private InLockedOperation() {}
+  private static OperationScope createScope() {
+    // ScopedValue exists as a preview API on 21–24. Only use the final API.
+    if (Runtime.version().feature() >= 25) {
+      try {
+        return new ScopedValueScope();
+      } catch (ReflectiveOperationException e) {
+        log.warn("ScopedValue is unavailable, falling back to ThreadLocal", e);
+      }
+    }
+    return new ThreadLocalScope();
+  }
+
+  private interface OperationScope {
+    boolean active();
+
+    <T> T call(Supplier<T> operation);
+  }
+
+  private static final class ThreadLocalScope implements OperationScope {
+    private final ThreadLocal<Boolean> marker = new ThreadLocal<>();
+
+    @Override
+    public boolean active() {
+      return Boolean.TRUE.equals(marker.get());
+    }
+
+    @Override
+    public <T> T call(Supplier<T> operation) {
+      if (active()) {
+        return operation.get();
+      }
+      marker.set(true);
+      try {
+        return operation.get();
+      } finally {
+        marker.remove();
+      }
+    }
+  }
+
+  private static final class ScopedValueScope implements OperationScope {
+    private final MethodHandle isBound;
+    private final MethodHandle run;
+
+    // Resolve the public API once so Factus can still compile with --release 17.
+    private ScopedValueScope() throws ReflectiveOperationException {
+      var type = Class.forName("java.lang.ScopedValue");
+      var key = type.getMethod("newInstance").invoke(null);
+      var carrier = type.getMethod("where", type, Object.class).invoke(null, key, true);
+      var lookup = MethodHandles.publicLookup();
+      isBound = lookup.unreflect(type.getMethod("isBound")).bindTo(key);
+      run = lookup.unreflect(carrier.getClass().getMethod("run", Runnable.class)).bindTo(carrier);
+    }
+
+    @Override
+    @SneakyThrows
+    public boolean active() {
+      return (boolean) isBound.invokeExact();
+    }
+
+    @Override
+    @SneakyThrows
+    public <T> T call(Supplier<T> operation) {
+      // Carrier.run accepts a standard Runnable. Carrier.call requires the JDK 25 CallableOp.
+      class Task implements Runnable {
+        T result;
+
+        @Override
+        public void run() {
+          result = operation.get();
+        }
+      }
+      var task = new Task();
+      run.invokeExact((Runnable) task);
+      return task.result;
+    }
+  }
 }
