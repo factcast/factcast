@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 class MongoDbDriverTest {
 
   /**
-   * Catches binary incompatibilities between mongodb-driver-sync and mongodb-driver-core
-   * that prevent client creation. No server is needed, as the client connects asynchronously.
+   * Catches binary incompatibilities between mongodb-driver-sync and mongodb-driver-core that
+   * prevent client creation. No server is needed, as the client connects asynchronously.
    */
   @Test
   void createsClient() {
