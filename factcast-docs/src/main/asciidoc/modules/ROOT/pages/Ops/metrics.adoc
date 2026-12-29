@@ -96,14 +96,14 @@ At the **time of writing (0.4.3)**, the metrics exposed by the namespaces group 
 |===
 |Operation |Type |Description
 |transformEvent |`timer` |Time to transform (upcast/downcast) a single fact.; Ref: xref:ROOT:Concept/transformation.adoc[transformation]
-|fetchRegistryFile |`timer` |Time to retrieve a file from the schema registry.; Ref: xref:ROOT:Concept/schema-registry.adoc[facts validation]
+|fetchRegistryFile |`timer` |Time per attempt to fetch and validate `registry.zip` from the xref:ROOT:Concept/schema-registry.adoc[HTTP schema registry]. Includes failed attempts and conditional requests that return `304 Not Modified`. Excludes the delay between Spring Retry attempts.
 |refreshRegistry |`timer` |Time to execute the schema registry refresh, in order to get the latest schema and transformation updates.
 |compactTransformationCache |`timer` |Time to delete old entries from the transformation cache.
 |transformationCache-hit |`meter` |Counts the number of hits from the transformation cache.
 |transformationCache-miss |`meter` |Counts the number of misses from the transformation cache.
 |missingTransformationInformation |`meter` |Counts the number of times that the server was not able to find transformation information from the schema registry.
 |transformationConflict |`meter` |Counts the number of conflicts encountered by the server during schema registry update, which is caused by trying to change an existing transformation.
-|registryFileFetchFailed |`meter` |Counts the number of times that the server was not able to get a json file from the schema registry.
+|registryFileFetchFailed |`meter` |Counts unexpected HTTP responses when fetching `registry.zip`, tagged with the status `code`. A `304 Not Modified` response is expected only for a conditional request.
 |schemaRegistryUnavailable |`meter` |Counts the number of times that the server was unable to reach the schema registry.
 |transformationFailed |`meter` |Counts the number of times that the server failed to transform a fact, using downcasting/upcasting scripts.
 |schemaConflict |`meter` |Counts the number of conflicts detected by the server on the facts schema returned by the schema registry.

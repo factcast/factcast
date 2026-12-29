@@ -30,16 +30,6 @@ public class ValidationConstants {
 
   public static final OkHttpClient OK_HTTP = new OkHttpClient();
 
-  public static final String HTTPHEADER_IF_MODIFIED_SINCE = "If-Modified-Since";
-
-  public static final String HTTPHEADER_E_TAG = "ETag";
-
-  public static final String HTTPHEADER_LAST_MODIFIED = "Last-Modified";
-
-  public static final int HTTP_OK = 200;
-
-  public static final int HTTP_NOT_MODIFIED = 304;
-
   public static Function<String, Schema> jsonString2SchemaV7() {
     return s -> {
       try {
