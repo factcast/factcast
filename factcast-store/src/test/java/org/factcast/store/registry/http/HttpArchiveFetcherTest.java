@@ -24,11 +24,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -60,6 +62,7 @@ import org.factcast.store.registry.InitialRegistryFetchFailed;
 import org.factcast.store.registry.NOPRegistryMetrics;
 import org.factcast.store.registry.SchemaRegistryUnavailableException;
 import org.factcast.store.registry.metrics.RegistryMetrics;
+import org.factcast.store.registry.metrics.RegistryMetricsImpl;
 import org.factcast.store.registry.transformation.TransformationKey;
 import org.factcast.store.registry.transformation.store.InMemTransformationStoreImpl;
 import org.factcast.store.registry.validation.schema.SchemaKey;
@@ -70,8 +73,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.retry.backoff.ThreadWaitSleeper;
 
 class HttpArchiveFetcherTest {
+  private static final int MAX_ATTEMPTS = 10;
   private static final String LAST_MODIFIED = "Tue, 01 Dec 2026 10:00:00 GMT";
   private static final String INDEX =
       "{\"schemes\":[{\"id\":\"ns/type/1/schema.json\",\"ns\":\"ns\",\"type\":\"type\",\"version\":1,\"hash\":\"abc\"}],\"transformations\":[{\"id\":\"ns/type/1-2/transform.js\",\"ns\":\"ns\",\"type\":\"type\",\"from\":1,\"to\":2,\"hash\":\"def\"}]}";
@@ -86,6 +91,7 @@ class HttpArchiveFetcherTest {
     "http://example.com/registry/, http://example.com/registry/registry.zip",
     "https://example.com, https://example.com/registry.zip",
     "https://example.com/, https://example.com/registry.zip",
+    "https://example.com/registry?branch=main, https://example.com/registry/registry.zip?branch=main",
     "https://example.com:8443/nested/registry, https://example.com:8443/nested/registry/registry.zip",
     "https://example.com:8443/nested/registry/, https://example.com:8443/nested/registry/registry.zip"
   })
@@ -121,6 +127,68 @@ class HttpArchiveFetcherTest {
   }
 
   @Test
+  void okHttpRetries503WithRetryAfterZeroWithinOneCall() throws Exception {
+    assertSuccessfulRetry("0", 1, 1);
+  }
+
+  @Test
+  void okHttpRetriesEach503WithRetryAfterZeroOncePerSpringAttempt() throws Exception {
+    // Three calls each receive two 503s, then the fourth call gets the archive.
+    assertSuccessfulRetry("0", 6, 4);
+  }
+
+  @Test
+  void springRetries503WithoutRetryAfterAcrossOkHttpCalls() throws Exception {
+    assertSuccessfulRetry(null, 6, 7);
+  }
+
+  private static void assertSuccessfulRetry(String retryAfter, int failures, int expectedCalls)
+      throws Exception {
+    byte[] archive = zip(Map.of("index.json", "{}"));
+    AtomicInteger requests = new AtomicInteger();
+    AtomicInteger calls = new AtomicInteger();
+    OkHttpClient client =
+        ValidationConstants.OK_HTTP
+            .newBuilder()
+            // Application interceptors run once per call, even when OkHttp retries the request.
+            .addInterceptor(
+                chain -> {
+                  calls.incrementAndGet();
+                  return chain.proceed(chain.request());
+                })
+            .build();
+
+    try (TestHttpServer server =
+        new TestHttpServer(
+            config ->
+                config.routes.get(
+                    "/registry/registry.zip",
+                    ctx -> {
+                      if (requests.incrementAndGet() <= failures) {
+                        if (retryAfter != null) {
+                          ctx.header("Retry-After", retryAfter);
+                        }
+                        ctx.status(503);
+                      } else {
+                        ctx.res().getOutputStream().write(archive);
+                      }
+                    }))) {
+      var fetcher =
+          new HttpArchiveFetcher(
+              URI.create("http://localhost:" + server.port() + "/registry/").toURL(),
+              client,
+              new NOPRegistryMetrics());
+      try {
+        assertThat(fetcher.fetchIndex()).isPresent();
+        assertThat(calls.get()).isEqualTo(expectedCalls);
+        assertThat(requests.get()).isEqualTo(failures + 1);
+      } finally {
+        fetcher.endFetch();
+      }
+    }
+  }
+
+  @Test
   void skipsStoresOnRefreshWhenArchiveHasNotChanged() throws Exception {
     AtomicInteger archiveRequests = new AtomicInteger();
     AtomicInteger indexRequests = new AtomicInteger();
@@ -140,13 +208,13 @@ class HttpArchiveFetcherTest {
       var schemaStore = spy(new InMemSchemaStoreImpl(metrics));
       var transformationStore = spy(new InMemTransformationStoreImpl(metrics));
       HttpSchemaRegistry registry =
-          new HttpSchemaRegistry(
-              URI.create("http://localhost:" + server.port() + "/registry/").toURL(),
-              schemaStore,
-              transformationStore,
-              metrics,
-              new StoreConfigurationProperties().setPersistentRegistry(false),
-              mock(LockProvider.class));
+          new HttpSchemaRegistryFactory(mock(LockProvider.class))
+              .createInstance(
+                  "http://localhost:" + server.port() + "/registry/",
+                  schemaStore,
+                  transformationStore,
+                  metrics,
+                  new StoreConfigurationProperties().setPersistentRegistry(false));
       registry.fetchInitial();
 
       assertEquals(1, archiveRequests.get());
@@ -337,6 +405,7 @@ class HttpArchiveFetcherTest {
   void retriesMissingArchiveAndCheckpointsOnlyAfterRecovery() throws Exception {
     AtomicReference<byte[]> archive = new AtomicReference<>();
     List<String> conditions = new CopyOnWriteArrayList<>();
+    var meters = new SimpleMeterRegistry();
     try (TestHttpServer server =
         new TestHttpServer(
             config ->
@@ -354,9 +423,15 @@ class HttpArchiveFetcherTest {
                         ctx.res().getOutputStream().write(archive.get());
                       }
                     }))) {
-      HttpSchemaRegistry registry = registry(server);
+      var metrics = new RegistryMetricsImpl(meters);
+      HttpSchemaRegistry registry = registry(server, new InMemSchemaStoreImpl(metrics), metrics);
 
       assertThatThrownBy(registry::fetchInitial).isInstanceOf(InitialRegistryFetchFailed.class);
+      var fetchTimer =
+          meters.get("factcast.registry.timer").tag("name", "fetchRegistryFile").timer();
+      assertThat(fetchTimer.count()).isEqualTo(MAX_ATTEMPTS);
+      assertThat(conditions).hasSize(MAX_ATTEMPTS).containsOnlyNulls();
+      conditions.clear();
 
       archive.set(
           zip(
@@ -365,9 +440,22 @@ class HttpArchiveFetcherTest {
                   "ns/type/1/schema.json", SCHEMA,
                   "ns/type/1-2/transform.js", TRANSFORMATION)));
       registry.refresh();
+      assertThat(fetchTimer.count()).isEqualTo(MAX_ATTEMPTS + 1);
       registry.refresh();
 
-      assertThat(conditions).containsExactly(null, null, LAST_MODIFIED);
+      assertThat(fetchTimer.count()).isEqualTo(MAX_ATTEMPTS + 2);
+      assertThat(
+              meters
+                  .get("factcast.registry.meter")
+                  .tag("name", "registryFileFetchFailed")
+                  .counters())
+          .singleElement()
+          .satisfies(
+              counter -> {
+                assertThat(counter.getId().getTag("code")).isEqualTo("404");
+                assertThat(counter.count()).isEqualTo(MAX_ATTEMPTS);
+              });
+      assertThat(conditions).containsExactly(null, LAST_MODIFIED);
       assertThat(registry.get(SchemaKey.of("ns", "type", 1))).isPresent();
       assertThat(registry.get(TransformationKey.of("ns", "type"))).hasSize(1);
     }
@@ -396,16 +484,20 @@ class HttpArchiveFetcherTest {
                     }))) {
       HttpSchemaRegistry registry = registry(server);
       registry.refresh();
+      assertThat(conditions).hasSize(1).containsOnlyNulls();
+      conditions.clear();
       modified.set(updated);
       archive.set("not a zip".getBytes(StandardCharsets.UTF_8));
 
       assertThatThrownBy(registry::refresh).isInstanceOf(SchemaRegistryUnavailableException.class);
+      assertThat(conditions).hasSize(MAX_ATTEMPTS).containsOnly(LAST_MODIFIED);
+      conditions.clear();
 
       archive.set(zip(Map.of("index.json", "{}")));
       registry.refresh();
       registry.refresh();
 
-      assertThat(conditions).containsExactly(null, LAST_MODIFIED, LAST_MODIFIED, updated);
+      assertThat(conditions).containsExactly(LAST_MODIFIED, updated);
     }
   }
 
@@ -497,9 +589,10 @@ class HttpArchiveFetcherTest {
       HttpSchemaRegistry registry = registry(server);
 
       assertThatThrownBy(registry::fetchInitial).isInstanceOf(InitialRegistryFetchFailed.class);
+      assertThat(archiveRequests.get()).isEqualTo(MAX_ATTEMPTS);
       assertThatThrownBy(registry::refresh).isInstanceOf(SchemaRegistryUnavailableException.class);
 
-      assertThat(archiveRequests.get()).isEqualTo(2);
+      assertThat(archiveRequests.get()).isEqualTo(2 * MAX_ATTEMPTS);
       assertThat(indexRequests.get()).isZero();
       assertThat(schemaRequests.get()).isZero();
       assertThat(transformationRequests.get()).isZero();
@@ -517,13 +610,16 @@ class HttpArchiveFetcherTest {
       TestHttpServer server, SchemaStore schemaStore, RegistryMetrics metrics) throws Exception {
     StoreConfigurationProperties properties =
         new StoreConfigurationProperties().setPersistentRegistry(false);
-    return new HttpSchemaRegistry(
-        URI.create("http://localhost:" + server.port() + "/registry/").toURL(),
-        schemaStore,
-        new InMemTransformationStoreImpl(metrics),
-        metrics,
-        properties,
-        mock(LockProvider.class));
+    // Keep the retry policy active without sleeping between repeated failures.
+    try (var ignored = mockConstruction(ThreadWaitSleeper.class)) {
+      return new HttpSchemaRegistry(
+          URI.create("http://localhost:" + server.port() + "/registry/").toURL(),
+          schemaStore,
+          new InMemTransformationStoreImpl(metrics),
+          metrics,
+          properties,
+          mock(LockProvider.class));
+    }
   }
 
   private static TestHttpServer server(

@@ -47,11 +47,6 @@ public class HttpSchemaRegistryFactory implements SchemaRegistryFactory<HttpSche
       throws MalformedURLException {
 
     return new HttpSchemaRegistry(
-        new URL(fullUrl + "/"),
-        schemaStore,
-        transformationStore,
-        registryMetrics,
-        props,
-        lockProvider);
+        new URL(fullUrl), schemaStore, transformationStore, registryMetrics, props, lockProvider);
   }
 }
