@@ -1,0 +1,1 @@
+ALTER TABLE notification SET LOGGED;

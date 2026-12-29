@@ -70,6 +70,15 @@ class PgAppendOnlyNotificationIntegrationTest {
   @Autowired PlatformTransactionManager transactionManager;
 
   @Test
+  void notificationTableIsLoggedForFollowersOnReadReplicas() {
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT relpersistence FROM pg_class WHERE oid = 'notification'::regclass",
+                String.class))
+        .isEqualTo("p");
+  }
+
+  @Test
   void publicationCommittedAfterSuppressedNudgePollWindowStillReachesFollower() throws Exception {
     Fact first = facts(1).get(0);
     Fact second = facts(1).get(0);
