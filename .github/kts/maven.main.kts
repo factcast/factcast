@@ -105,8 +105,9 @@ fun JobBuilder<*>.checkoutWithRetry(fetchDepth: Checkout.FetchDepth? = null) {
     )
 }
 
-// Jobs that build only a subset of modules must not save an incomplete repository.
-fun JobBuilder<*>.restoreMavenCaches() {
+fun JobBuilder<*>.integrationTestSteps() {
+    checkoutWithRetry()
+    // restore only: shards build a subset of modules and must not save an incomplete repository
     uses(
         name = "Cache - Maven Repository",
         action = CacheRestore(
@@ -122,11 +123,6 @@ fun JobBuilder<*>.restoreMavenCaches() {
             key = MAVEN_WRAPPER_CACHE_KEY,
         ),
     )
-}
-
-fun JobBuilder<*>.integrationTestSteps() {
-    checkoutWithRetry()
-    restoreMavenCaches()
     setupJdk()
 
     run(
@@ -203,6 +199,8 @@ workflow(
                 ),
             ),
         )
+        // Keep Maven and compilation on JDK 21. Only the second Factus test JVM needs JDK 25.
+        val jdk25 = setupJdk("25")
         setupJdk()
 
         run(
@@ -214,24 +212,16 @@ workflow(
             command = "./mvnw -B install -DskipITs -T2 -b turbo",
         )
 
+        // Reuse the JDK 21 bytecode so JaCoCo can combine both runtimes in the same XML report.
+        run(
+            name = "Factus Unit Tests (JDK 25)",
+            command = "./mvnw -B -pl factcast-factus -Djvm=${expr { jdk25.outputs.path }}/bin/java -Djacoco.append=true test",
+        )
+
         run(
             name = "Sonar upload",
             env = mapOf(SONAR_TOKEN to expr { SONAR_2026 }),
             command = "./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=factcast -Dsonar.organization=factcast -Dsonar.host.url=https://sonarcloud.io "
-        )
-    }
-
-    job(
-        id = "factus-jdk25",
-        name = "Factus Unit Tests (JDK 25)",
-        runsOn = RunnerType.UbuntuLatest,
-    ) {
-        checkoutWithRetry()
-        restoreMavenCaches()
-        setupJdk("25")
-        run(
-            name = "Test Factus with ScopedValue",
-            command = "./mvnw -B -pl factcast-factus -am test",
         )
     }
 
@@ -241,7 +231,22 @@ workflow(
         runsOn = RunnerType.UbuntuLatest,
     ) {
         checkoutWithRetry(Checkout.FetchDepth.Infinite)
-        restoreMavenCaches()
+        // restore only: this job builds a subset of modules and must not save an incomplete repository
+        uses(
+            name = "Cache - Maven Repository",
+            action = CacheRestore(
+                path = MAVEN_CACHE_PATH,
+                key = MAVEN_CACHE_KEY,
+                restoreKeys = MAVEN_CACHE_RESTORE_KEYS,
+            ),
+        )
+        uses(
+            name = "Cache - Maven Wrapper",
+            action = CacheRestore(
+                path = MAVEN_WRAPPER_CACHE_PATH,
+                key = MAVEN_WRAPPER_CACHE_KEY,
+            ),
+        )
         setupJdk()
 
         run(

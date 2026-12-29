@@ -85,6 +85,8 @@ class InLockedOperationTest {
               InLockedOperation.call(
                   () -> {
                     assertGuarded();
+                    assertEquals(
+                        Runtime.version().feature() >= 25, InLockedOperation.isScopedValueBound());
                     return null;
                   });
               InLockedOperation.assertNotInLockedOperation();
