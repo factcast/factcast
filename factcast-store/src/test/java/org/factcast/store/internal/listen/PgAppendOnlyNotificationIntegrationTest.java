@@ -79,6 +79,34 @@ class PgAppendOnlyNotificationIntegrationTest {
   }
 
   @Test
+  void publishesFactWhenNotificationsAreInALogicalPublication() {
+    Fact fact = facts(1).get(0);
+    new TransactionTemplate(transactionManager)
+        .executeWithoutResult(
+            status -> {
+              // Model an AWS RDS Blue/Green major upgrade by adding a logical publication to
+              // the test database. It includes updates and deletes on logged tables. PostgreSQL
+              // checks replica identity on the publisher even without a subscriber.
+              jdbc.execute("CREATE PUBLICATION notification_blue_green FOR ALL TABLES");
+
+              // wipe.sql empties notification, so the first fact triggers a nudge update.
+              store.publish(List.of(fact));
+
+              assertThat(store.fetchById(fact.id())).isPresent();
+              assertThat(
+                      jdbc.queryForList(
+                          "SELECT nudge FROM notification WHERE ns = ? AND type = ?",
+                          Boolean.class,
+                          NS,
+                          TYPE))
+                  .containsExactly(true);
+
+              // Keep the publication and the fact local to this test.
+              status.setRollbackOnly();
+            });
+  }
+
+  @Test
   void publicationCommittedAfterSuppressedNudgePollWindowStillReachesFollower() throws Exception {
     Fact first = facts(1).get(0);
     Fact second = facts(1).get(0);
