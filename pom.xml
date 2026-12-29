@@ -405,6 +405,9 @@
         <version>${maven.compiler.version}</version>
         <configuration>
           <useIncrementalCompilation>true</useIncrementalCompilation>
+          <!-- since JDK 23, javac does not run annotation processors (like lombok)
+            unless explicitly asked to -->
+          <proc>full</proc>
         </configuration>
       </plugin>
       <plugin>
