@@ -24,7 +24,6 @@ import org.factcast.core.subscription.SubscriptionRequestTO;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.StoreConfigurationProperties.CatchupStrategy;
 import org.factcast.store.internal.PgMetrics;
-import org.factcast.store.internal.catchup.chunked.PgChunkedCatchup;
 import org.factcast.store.internal.catchup.chunkedwithhold.PgChunkedWithHoldCursorCatchup;
 import org.factcast.store.internal.catchup.cursor.PgCursorCatchup;
 import org.factcast.store.internal.pipeline.PushbackServerPipeline;
@@ -57,25 +56,15 @@ class PgCatchUpFactoryImplTest {
 
     @Test
     void returnsFetchingInPhase2RegardlessOfStrategy() {
-      when(props.getCatchupStrategy()).thenReturn(CatchupStrategy.CURSOR);
+      when(props.getCatchupStrategy()).thenReturn(CatchupStrategy.CHUNKED_WITH_HOLD);
       underTest = new PgCatchUpFactoryImpl(props, metrics);
 
-      // even if CHUNKED is configured, PHASE_2 must use cursor
+      // even if CHUNKED_WITH_HOLD is configured, PHASE_2 must use cursor
       var result =
           underTest.create(request, pipeline, serial, horizon, ds, PgCatchupFactory.Phase.PHASE_2);
 
       assertThat(result).isInstanceOf(PgCursorCatchup.class);
       assertThat(((AbstractPgCatchup) result).horizon).isSameAs(horizon);
-    }
-
-    @Test
-    void returnsChunkedInPhase1WhenStrategyIsChunked() {
-      when(props.getCatchupStrategy()).thenReturn(CatchupStrategy.CHUNKED);
-
-      var result =
-          underTest.create(request, pipeline, serial, horizon, ds, PgCatchupFactory.Phase.PHASE_1);
-
-      assertThat(result).isInstanceOf(PgChunkedCatchup.class);
     }
 
     @Test

@@ -1,6 +1,14 @@
 = Migration Guide
 :icons: font
 
+== Upgrading to 0.13.1
+
+=== Catchup Strategy `CHUNKED` Has Been Removed
+
+The catchup strategy `CHUNKED`, deprecated since 0.11.1, is no longer available.
+If you have set `factcast.store.catchup-strategy` to `CHUNKED`, change it to `CHUNKED_WITH_HOLD` before upgrading, otherwise the FactCast Server will fail to start.
+If you use `CURSOR` (the default) or `CHUNKED_WITH_HOLD`, there is nothing to do.
+
 == Upgrading to 0.13.0
 
 === Mandatory migration path from 0.12.x to 0.13.0
