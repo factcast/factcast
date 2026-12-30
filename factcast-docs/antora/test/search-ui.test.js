@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process')
 const { once } = require('node:events')
 const { runInNewContext } = require('node:vm')
 
-test('shared UI provides grouped search and image lightboxes', { timeout: 60000 }, async () => {
+test('shared UI provides page version links, grouped search and image lightboxes', { timeout: 60000 }, async () => {
   const root = path.resolve('target/site')
   const lunr = require(path.join(root, '_/js/vendor/lunr.js'))
   let searchData
@@ -116,12 +116,36 @@ test('shared UI provides grouped search and image lightboxes', { timeout: 60000 
       const message = JSON.parse(data)
       if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params)
     })
-    async function openSearch(width, mobile, pathname = `/docs/${oldest}/About/index.html`) {
+    async function openPage(width, mobile, pathname) {
       await pageCall('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile })
       await pageCall('Page.navigate', { url: base + pathname })
       await waitFor("document.readyState === 'complete' && document.querySelector('#search-input')?.disabled === false")
+    }
+    async function openSearch(width, mobile, pathname = `/docs/${oldest}/About/index.html`) {
+      await openPage(width, mobile, pathname)
       if (width < 1024) await evaluate("document.querySelector('.navbar-burger').click()")
       await evaluate("document.querySelector('#search-input').focus()")
+    }
+    async function assertPageVersions() {
+      await openPage(1440, false, `/docs/${latest}/Setup/properties.html`)
+      const sidebar = '.nav-panel-explore .component.is-current .versions'
+      const links = selector => evaluate(`Array.from(document.querySelectorAll('${selector} a'), a => [a.textContent, a.pathname])`)
+      assert.equal(await evaluate(`document.querySelector('${sidebar} .is-current a').textContent`), latest)
+      if (versions.length === 1) return
+
+      assert.deepEqual(await links(sidebar), await links('.page-versions .version-menu'))
+      await evaluate("document.querySelector('.nav-panel-explore .context').click()")
+      await evaluate(`document.querySelector('${sidebar} li:last-child a').click()`)
+      await waitFor(`document.readyState === 'complete' && location.pathname === '/preview/docs/${oldest}/Setup/properties.html'`)
+      assert.equal(await evaluate(`document.querySelector('${sidebar} .is-current a').textContent`), oldest)
+      assert.equal(await evaluate(`document.querySelector('${sidebar} .is-latest a').textContent`), latest)
+      assert.deepEqual(await links(sidebar), await links('.page-versions .version-menu'))
+
+      // This page was introduced after the earliest release. Antora supplies its overview fallback.
+      await openPage(390, true, `/docs/${latest}/Concept/excluding-facts.html`)
+      assert.deepEqual(await links(sidebar), await links('.page-versions .version-menu'))
+      assert.equal(await evaluate(`document.querySelector('${sidebar} li:last-child.is-missing a').pathname`),
+        `/preview/docs/${oldest}/index.html`)
     }
     async function searchFor(query) {
       await pageCall('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
@@ -190,6 +214,7 @@ test('shared UI provides grouped search and image lightboxes', { timeout: 60000 
       assert.equal(await evaluate("document.querySelectorAll('.search-versions').length"), 0)
       await evaluate("document.querySelector('#search-input').focus()")
     }
+    await assertPageVersions()
     await openSearch(1440, false)
     await searchFor('factcast')
     const desktop = await groups()
