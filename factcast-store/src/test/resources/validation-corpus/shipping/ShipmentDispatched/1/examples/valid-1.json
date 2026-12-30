@@ -1,0 +1,17 @@
+{
+  "shipmentId": "S-42",
+  "weightKg": 2.5,
+  "parcels": 1,
+  "from": {
+    "street": "A 1",
+    "postalCode": "04109",
+    "city": "Leipzig"
+  },
+  "to": {
+    "street": "B 2",
+    "postalCode": "10115",
+    "city": "Berlin"
+  },
+  "carrier": "DHL",
+  "trackingUrl": "https://example.com/t/42"
+}

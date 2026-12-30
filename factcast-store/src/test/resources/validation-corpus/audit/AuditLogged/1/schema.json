@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "actor": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "system": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "system"
+          ]
+        }
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "before": {},
+          "after": {},
+          "meta": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "object",
+                "properties": {
+                  "app": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                  },
+                  "host": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "ip": {
+                        "type": "string",
+                        "format": "ipv4"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    "labels": {
+      "allOf": [
+        {
+          "type": "array"
+        },
+        {
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "uniqueItems": true
+        }
+      ]
+    }
+  },
+  "required": [
+    "actor",
+    "changes"
+  ]
+}

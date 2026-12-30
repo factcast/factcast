@@ -1,0 +1,20 @@
+{
+  "orderId": "0c5b7f3e-1d2a-4f6b-8c9d-0e1f2a3b4c5d",
+  "customerId": "C-1",
+  "placedAt": "2026-09-16T10:15:30Z",
+  "items": [
+    {
+      "sku": "ab",
+      "quantity": 0,
+      "unitPrice": {
+        "amount": 1,
+        "currency": "EUR",
+        "x": 1
+      }
+    }
+  ],
+  "total": {
+    "amount": 1,
+    "currency": "EUR"
+  }
+}

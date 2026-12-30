@@ -1,0 +1,102 @@
+{
+  "orderId": "0c5b7f3e-1d2a-4f6b-8c9d-0e1f2a3b4c5d",
+  "customerId": "C-1",
+  "placedAt": "2026-09-16T10:15:30.123Z",
+  "items": [
+    {
+      "sku": "ABC-123",
+      "quantity": 2,
+      "unitPrice": {
+        "amount": 9.99,
+        "currency": "EUR"
+      }
+    },
+    {
+      "sku": "XYZ-999",
+      "quantity": 1,
+      "unitPrice": {
+        "amount": 120,
+        "currency": "EUR"
+      },
+      "notes": "gift wrap"
+    },
+    {
+      "sku": "ABC-123",
+      "quantity": 2,
+      "unitPrice": {
+        "amount": 9.99,
+        "currency": "EUR"
+      }
+    },
+    {
+      "sku": "XYZ-999",
+      "quantity": 1,
+      "unitPrice": {
+        "amount": 120,
+        "currency": "EUR"
+      },
+      "notes": "gift wrap"
+    },
+    {
+      "sku": "ABC-123",
+      "quantity": 2,
+      "unitPrice": {
+        "amount": 9.99,
+        "currency": "EUR"
+      }
+    },
+    {
+      "sku": "XYZ-999",
+      "quantity": 1,
+      "unitPrice": {
+        "amount": 120,
+        "currency": "EUR"
+      },
+      "notes": "gift wrap"
+    },
+    {
+      "sku": "ABC-123",
+      "quantity": 2,
+      "unitPrice": {
+        "amount": 9.99,
+        "currency": "EUR"
+      }
+    },
+    {
+      "sku": "XYZ-999",
+      "quantity": 1,
+      "unitPrice": {
+        "amount": 120,
+        "currency": "EUR"
+      },
+      "notes": "gift wrap"
+    },
+    {
+      "sku": "ABC-123",
+      "quantity": 2,
+      "unitPrice": {
+        "amount": 9.99,
+        "currency": "EUR"
+      }
+    },
+    {
+      "sku": "XYZ-999",
+      "quantity": 1,
+      "unitPrice": {
+        "amount": 120,
+        "currency": "EUR"
+      },
+      "notes": "gift wrap"
+    }
+  ],
+  "total": {
+    "amount": 1399.4,
+    "currency": "EUR"
+  },
+  "shippingAddress": {
+    "street": "Main St 1",
+    "city": "Leipzig",
+    "zip": "04109",
+    "country": "DE"
+  }
+}

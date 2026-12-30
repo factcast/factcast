@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "point": {
+      "type": "array",
+      "items": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "EPSG:4326",
+            "EPSG:3857"
+          ]
+        }
+      ],
+      "additionalItems": false
+    },
+    "range": {
+      "type": "array",
+      "items": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "additionalItems": {
+        "type": "string"
+      }
+    },
+    "ref": {
+      "$ref": "#/properties/point/items/0"
+    }
+  },
+  "required": [
+    "point"
+  ]
+}

@@ -110,6 +110,7 @@
       <groupId>com.google.guava</groupId>
       <artifactId>guava</artifactId>
     </dependency>
+    <!-- libraries for validating facts, see ValidationStrategy -->
     <dependency>
       <groupId>com.github.erosb</groupId>
       <artifactId>everit-json-schema</artifactId>
@@ -135,6 +136,31 @@
       <groupId>com.vaadin.external.google</groupId>
       <artifactId>android-json</artifactId>
       <version>0.0.20131108.vaadin1</version>
+    </dependency>
+    <!-- Before updating, read the release notes: even patch releases had breaking
+      changes. EveritComparisonTest has to be successful. -->
+    <dependency>
+      <groupId>org.sjf4j</groupId>
+      <artifactId>sjf4j-schema</artifactId>
+      <version>1.5.5</version>
+    </dependency>
+    <!-- everit-json-schema has these two as transitive dependencies. We use
+      them directly in order to validate formats without everit, see LegacyFormat -->
+    <dependency>
+      <groupId>commons-validator</groupId>
+      <artifactId>commons-validator</artifactId>
+      <version>1.9.0</version>
+      <exclusions>
+        <exclusion>
+          <groupId>commons-logging</groupId>
+          <artifactId>commons-logging</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.damnhandy</groupId>
+      <artifactId>handy-uri-templates</artifactId>
+      <version>2.1.8</version>
     </dependency>
     <!-- spring -->
     <dependency>

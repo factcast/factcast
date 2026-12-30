@@ -16,8 +16,8 @@
 package org.factcast.store.registry;
 
 import java.util.*;
-import org.everit.json.schema.Schema;
 import org.factcast.store.registry.transformation.*;
+import org.factcast.store.registry.validation.jsonschema.JsonSchema;
 import org.factcast.store.registry.validation.schema.SchemaKey;
 
 /**
@@ -29,7 +29,7 @@ public class NOPSchemaRegistry implements SchemaRegistry {
   private static final List<Transformation> EMPTY = new LinkedList<>();
 
   @Override
-  public Optional<Schema> get(SchemaKey key) {
+  public Optional<JsonSchema> get(SchemaKey key) {
     return Optional.empty();
   }
 

@@ -1,0 +1,15 @@
+{
+  "shipmentId": "S-42",
+  "weightKg": 0,
+  "from": {
+    "street": "A 1",
+    "postalCode": "4109",
+    "city": "Leipzig"
+  },
+  "to": {
+    "street": "B 2",
+    "city": "Berlin"
+  },
+  "carrier": "FedEx",
+  "trackingUrl": "not a uri"
+}

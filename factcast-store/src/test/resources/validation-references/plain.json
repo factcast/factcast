@@ -1,0 +1,6 @@
+{"type": "string", "format": "date",
+ "definitions": {
+   "tuple": {"items": [{"type": "integer"}, {"$ref": "#/definitions/text"}],
+             "additionalItems": {"$ref": "sub/relative.json"}},
+   "text": {"type": "string", "maxLength": 3}},
+ "container": {"text": {"$ref": "#/definitions/text", "type": "integer"}}}

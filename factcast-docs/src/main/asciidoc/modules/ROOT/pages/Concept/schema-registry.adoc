@@ -24,3 +24,35 @@ found https://github.com/factcast/factcast/tree/main/factcast-examples/factcast-
 which is generated from the module 'factcast-examples/factcast-example-schema-registry/'.
 
 See the xref:ROOT:Setup/properties.adoc[Properties]-Section on how to configure this.
+
+[#validation-strategy]
+
+== Validation Strategy
+
+There are two strategies for validating facts, which use different JSON Schema libraries.
+Set `factcast.store.validation-strategy` to choose one of them:
+
+`EVERIT` (default):: Uses https://github.com/everit-org/json-schema[everit-json-schema], as FactCast always did.
+This library is in maintenance mode.
+`SJF4J`:: Uses https://github.com/sjf4j-projects/sjf4j[SJF4J].
+It is faster, but needs more memory per schema.
+
+Both strategies support the drafts 04, 06 and 07 of JSON Schema.
+A schema that does not declare draft-04 or draft-06 in `$schema` is treated as draft-07.
+
+They accept and reject the same facts, except for some rare cases:
+
+* `SJF4J` does not distinguish `0.0` from `-0.0` in `enum`, `const` and `uniqueItems`.
+* `EVERIT` might consider two objects in an array with `uniqueItems` to be different although they are equal, if they have keys that differ only in case, like `id` and `ID`.
+* `SJF4J` does not load a schema that contains a number beyond the range of a double, like `1e400`.
+* If several schemas in a document have the same `$id`, it is not defined which of them is used.
+* If two documents with different drafts refer to the same third document, it is not defined which formats are validated there.
+* `SJF4J` rejects facts that are nested more than 2,000 levels deep.
+* `SJF4J` rejects a payload that is not valid JSON, like `{a: 1}`, during validation.
+`EVERIT` might tolerate it, so that publishing fails later in Postgres.
+
+The texts of the error messages a client receives when publishing an invalid fact are always different.
+For example, `#/age: expected type: Integer, found: String` becomes `#/age: expected type integer, found STRING`.
+Check that no client depends on these texts before switching.
+
+The property is read on startup, so FactCast has to be restarted in order to switch the strategy.

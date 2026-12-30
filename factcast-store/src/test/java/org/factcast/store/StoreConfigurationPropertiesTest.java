@@ -19,13 +19,35 @@ import static org.assertj.core.api.Assertions.*;
 
 import jakarta.validation.Validation;
 import java.util.Map;
+import org.factcast.store.StoreConfigurationProperties.ValidationStrategy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
 class StoreConfigurationPropertiesTest {
+
+  @Test
+  void validationStrategyDefaultsToEverit() {
+    assertThat(new StoreConfigurationProperties().getValidationStrategy())
+        .isSameAs(ValidationStrategy.EVERIT);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"EVERIT,EVERIT", "SJF4J,SJF4J", "sjf4j,SJF4J"})
+  void bindsValidationStrategy(String value, ValidationStrategy expected) {
+    Binder binder =
+        new Binder(
+            new MapConfigurationPropertySource(
+                Map.of("factcast.store.validation-strategy", value)));
+
+    StoreConfigurationProperties props =
+        binder.bindOrCreate("factcast.store", StoreConfigurationProperties.class);
+
+    assertThat(props.getValidationStrategy()).isSameAs(expected);
+  }
 
   @Test
   void safetyPollDefaultsToOneSecond() {

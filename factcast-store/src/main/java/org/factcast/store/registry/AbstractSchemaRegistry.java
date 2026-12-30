@@ -33,9 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
-import org.everit.json.schema.Schema;
 import org.factcast.store.StoreConfigurationProperties;
-import org.factcast.store.registry.http.ValidationConstants;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.transformation.Transformation;
 import org.factcast.store.registry.transformation.TransformationConflictException;
@@ -43,6 +41,9 @@ import org.factcast.store.registry.transformation.TransformationKey;
 import org.factcast.store.registry.transformation.TransformationSource;
 import org.factcast.store.registry.transformation.TransformationStore;
 import org.factcast.store.registry.transformation.TransformationStoreListener;
+import org.factcast.store.registry.validation.jsonschema.JsonSchema;
+import org.factcast.store.registry.validation.jsonschema.JsonSchemaEngine;
+import org.factcast.store.registry.validation.jsonschema.JsonSchemaEngines;
 import org.factcast.store.registry.validation.schema.SchemaConflictException;
 import org.factcast.store.registry.validation.schema.SchemaKey;
 import org.factcast.store.registry.validation.schema.SchemaSource;
@@ -64,17 +65,22 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
 
   protected final Object mutex = new Object();
 
-  final CacheLoader<SchemaKey, Optional<Schema>> schemaLoader =
+  final CacheLoader<SchemaKey, Optional<JsonSchema>> schemaLoader =
       new CacheLoader<>() {
 
         // optional is necessary because null as a return from load is not allowed by API
         @Override
-        public @NonNull Optional<Schema> load(@NonNull SchemaKey key) {
-          return schemaStore.get(key).map(ValidationConstants.jsonString2SchemaV7());
+        public @NonNull Optional<JsonSchema> load(@NonNull SchemaKey key) {
+          return schemaStore.get(key).map(schemaEngine()::compile);
+        }
+
+        private JsonSchemaEngine schemaEngine() {
+          return JsonSchemaEngines.forStrategy(
+              storeConfigurationProperties.getValidationStrategy());
         }
       };
 
-  private final LoadingCache<SchemaKey, Optional<Schema>> schemaNearCache =
+  private final LoadingCache<SchemaKey, Optional<JsonSchema>> schemaNearCache =
       CacheBuilder.newBuilder().maximumSize(10000).build(schemaLoader);
 
   public AbstractSchemaRegistry(
@@ -240,7 +246,7 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
 
   @SneakyThrows
   @Override
-  public Optional<Schema> get(@NonNull SchemaKey key) {
+  public Optional<JsonSchema> get(@NonNull SchemaKey key) {
     return schemaNearCache.get(key);
   }
 

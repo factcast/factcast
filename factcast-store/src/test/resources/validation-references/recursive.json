@@ -1,0 +1,4 @@
+{"$id": "recursive.json", "type": "object", "required": ["a"],
+ "properties": {"a": {"anyOf": [{"$ref": "#"}, {"type": "null"},
+                                {"$ref": "recursive.json#/properties/b"}]},
+                "b": {"type": "integer"}}}

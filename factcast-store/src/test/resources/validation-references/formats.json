@@ -1,0 +1,2 @@
+{"properties": {"a": {"format": "date"}, "b": {"format": "uri"}},
+ "definitions": {"a": {"$ref": "#/properties/a"}, "b": {"$ref": "#/properties/b"}}}

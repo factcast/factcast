@@ -1,0 +1,1 @@
+{"properties": {"a": {"maxLength": "3"}}, "definitions": {"ok": {"minLength": 2}}}

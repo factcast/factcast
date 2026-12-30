@@ -21,17 +21,19 @@ import static org.mockito.Mockito.*;
 import io.micrometer.core.instrument.Tags;
 import java.util.*;
 import lombok.SneakyThrows;
-import org.everit.json.schema.Schema;
 import org.factcast.core.Fact;
 import org.factcast.store.StoreConfigurationProperties;
+import org.factcast.store.StoreConfigurationProperties.ValidationStrategy;
 import org.factcast.store.registry.NOPRegistryMetrics;
 import org.factcast.store.registry.SchemaRegistry;
-import org.factcast.store.registry.http.ValidationConstants;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.metrics.RegistryMetrics.EVENT;
+import org.factcast.store.registry.validation.jsonschema.JsonSchema;
+import org.factcast.store.registry.validation.jsonschema.JsonSchemaEngines;
 import org.factcast.store.registry.validation.schema.SchemaKey;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 
 public class FactValidatorTest {
@@ -149,7 +151,7 @@ public class FactValidatorTest {
         }\
         """;
 
-    Schema schema = ValidationConstants.jsonString2SchemaV7(schemaJson);
+    JsonSchema schema = schema(schemaJson);
     when(sr.get(Mockito.any(SchemaKey.class))).thenReturn(Optional.of(schema));
 
     FactValidator uut = new FactValidator(props, sr, mock(RegistryMetrics.class));
@@ -199,7 +201,7 @@ public class FactValidatorTest {
         }\
         """;
 
-    Schema schema = ValidationConstants.jsonString2SchemaV7(schemaJson);
+    JsonSchema schema = schema(schemaJson);
     when(sr.get(Mockito.any(SchemaKey.class))).thenReturn(Optional.of(schema));
 
     FactValidator uut = new FactValidator(props, sr, registryMetrics);
@@ -235,12 +237,7 @@ public class FactValidatorTest {
         new FactValidator(
             mock(StoreConfigurationProperties.class), registry, mock(RegistryMetrics.class));
 
-    assertThat(
-            uut.tryValidate(
-                mock(SchemaKey.class),
-                ValidationConstants.jsonString2SchemaV7("{}"),
-                new JSONObject("{}")))
-        .isEmpty();
+    assertThat(uut.tryValidate(mock(SchemaKey.class), schema("{}"), "{}")).isEmpty();
   }
 
   @Test
@@ -258,12 +255,34 @@ public class FactValidatorTest {
             s -> s.contains("The schema for SchemaKey(ns=ns, type=type, version=1) is missing"));
   }
 
-  @Test
-  void testBrokenJson() {
+  @ParameterizedTest
+  @EnumSource
+  void testBrokenJson(ValidationStrategy strategy) {
     SchemaRegistry registry = mock(SchemaRegistry.class);
     Fact f = spy(Fact.builder().ns("ns").type("type").version(1).build("is b0rken}"));
     when(registry.get(SchemaKey.from(f)))
-        .thenReturn(Optional.of(ValidationConstants.jsonString2SchemaV7("{}")));
+        .thenReturn(Optional.of(JsonSchemaEngines.forStrategy(strategy).compile("{}")));
+    FactValidator uut =
+        new FactValidator(
+            mock(StoreConfigurationProperties.class), registry, mock(RegistryMetrics.class));
+
+    assertThat(uut.doValidate(f))
+        .first()
+        .extracting(FactValidationError::message)
+        .matches(s -> s.contains("Fact is not parseable"));
+  }
+
+  /** The JSON parser of everit finds this mistake only when validating the elements. */
+  @ParameterizedTest
+  @EnumSource
+  void testBrokenArray(ValidationStrategy strategy) {
+    SchemaRegistry registry = mock(SchemaRegistry.class);
+    Fact f = spy(Fact.builder().ns("ns").type("type").version(1).build("{\"a\": [1,,2]}"));
+    when(registry.get(SchemaKey.from(f)))
+        .thenReturn(
+            Optional.of(
+                JsonSchemaEngines.forStrategy(strategy)
+                    .compile("{\"properties\": {\"a\": {\"items\": {\"type\": \"integer\"}}}}")));
     FactValidator uut =
         new FactValidator(
             mock(StoreConfigurationProperties.class), registry, mock(RegistryMetrics.class));
@@ -275,8 +294,9 @@ public class FactValidatorTest {
   }
 
   @SneakyThrows
-  @Test
-  void testTryValidateWithError() {
+  @ParameterizedTest
+  @EnumSource
+  void testTryValidateWithError(ValidationStrategy strategy) {
     SchemaRegistry registry = mock(SchemaRegistry.class);
     FactValidator uut =
         new FactValidator(
@@ -285,8 +305,9 @@ public class FactValidatorTest {
     List<FactValidationError> errors =
         uut.tryValidate(
             mock(SchemaKey.class),
-            ValidationConstants.jsonString2SchemaV7(
-                """
+            JsonSchemaEngines.forStrategy(strategy)
+                .compile(
+                    """
                 {
                     "properties": {
                         "bubabi": {
@@ -299,11 +320,15 @@ public class FactValidatorTest {
                     ]
                 }\
                 """),
-            new JSONObject("{}"));
+            "{}");
     assertThat(errors)
         .hasSize(1)
         .first()
         .extracting(FactValidationError::message)
         .matches(s -> s.contains("required") && s.contains("bubabi"));
+  }
+
+  private static JsonSchema schema(String json) {
+    return JsonSchemaEngines.forStrategy(ValidationStrategy.EVERIT).compile(json);
   }
 }

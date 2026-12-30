@@ -1,0 +1,16 @@
+{
+  "accountId": "A-1",
+  "email": "peter@example.com",
+  "homepage": null,
+  "nickname": "pete",
+  "attributes": {
+    "strColour": "blue",
+    "numAge": 42,
+    "vip": true
+  },
+  "tags": [
+    "a",
+    "b",
+    "c"
+  ]
+}

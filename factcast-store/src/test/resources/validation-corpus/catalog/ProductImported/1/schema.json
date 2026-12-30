@@ -1,0 +1,209 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "field0": {
+      "type": "string",
+      "description": "field 0",
+      "maxLength": 200
+    },
+    "field1": {
+      "type": "integer",
+      "description": "field 1",
+      "minimum": 0
+    },
+    "field2": {
+      "type": "number",
+      "description": "field 2"
+    },
+    "field3": {
+      "type": "boolean",
+      "description": "field 3"
+    },
+    "field4": {
+      "type": "string",
+      "description": "field 4",
+      "maxLength": 200
+    },
+    "field5": {
+      "type": "integer",
+      "description": "field 5",
+      "minimum": 0
+    },
+    "field6": {
+      "type": "number",
+      "description": "field 6"
+    },
+    "field7": {
+      "type": "boolean",
+      "description": "field 7"
+    },
+    "field8": {
+      "type": "string",
+      "description": "field 8",
+      "maxLength": 200
+    },
+    "field9": {
+      "type": "integer",
+      "description": "field 9",
+      "minimum": 0
+    },
+    "field10": {
+      "type": "number",
+      "description": "field 10"
+    },
+    "field11": {
+      "type": "boolean",
+      "description": "field 11"
+    },
+    "field12": {
+      "type": "string",
+      "description": "field 12",
+      "maxLength": 200
+    },
+    "field13": {
+      "type": "integer",
+      "description": "field 13",
+      "minimum": 0
+    },
+    "field14": {
+      "type": "number",
+      "description": "field 14"
+    },
+    "field15": {
+      "type": "boolean",
+      "description": "field 15"
+    },
+    "field16": {
+      "type": "string",
+      "description": "field 16",
+      "maxLength": 200
+    },
+    "field17": {
+      "type": "integer",
+      "description": "field 17",
+      "minimum": 0
+    },
+    "field18": {
+      "type": "number",
+      "description": "field 18"
+    },
+    "field19": {
+      "type": "boolean",
+      "description": "field 19"
+    },
+    "field20": {
+      "type": "string",
+      "description": "field 20",
+      "maxLength": 200
+    },
+    "field21": {
+      "type": "integer",
+      "description": "field 21",
+      "minimum": 0
+    },
+    "field22": {
+      "type": "number",
+      "description": "field 22"
+    },
+    "field23": {
+      "type": "boolean",
+      "description": "field 23"
+    },
+    "field24": {
+      "type": "string",
+      "description": "field 24",
+      "maxLength": 200
+    },
+    "field25": {
+      "type": "integer",
+      "description": "field 25",
+      "minimum": 0
+    },
+    "field26": {
+      "type": "number",
+      "description": "field 26"
+    },
+    "field27": {
+      "type": "boolean",
+      "description": "field 27"
+    },
+    "field28": {
+      "type": "string",
+      "description": "field 28",
+      "maxLength": 200
+    },
+    "field29": {
+      "type": "integer",
+      "description": "field 29",
+      "minimum": 0
+    },
+    "field30": {
+      "type": "number",
+      "description": "field 30"
+    },
+    "field31": {
+      "type": "boolean",
+      "description": "field 31"
+    },
+    "field32": {
+      "type": "string",
+      "description": "field 32",
+      "maxLength": 200
+    },
+    "field33": {
+      "type": "integer",
+      "description": "field 33",
+      "minimum": 0
+    },
+    "field34": {
+      "type": "number",
+      "description": "field 34"
+    },
+    "field35": {
+      "type": "boolean",
+      "description": "field 35"
+    },
+    "field36": {
+      "type": "string",
+      "description": "field 36",
+      "maxLength": 200
+    },
+    "field37": {
+      "type": "integer",
+      "description": "field 37",
+      "minimum": 0
+    },
+    "field38": {
+      "type": "number",
+      "description": "field 38"
+    },
+    "field39": {
+      "type": "boolean",
+      "description": "field 39"
+    }
+  },
+  "required": [
+    "field0",
+    "field2",
+    "field4",
+    "field6",
+    "field8",
+    "field10",
+    "field12",
+    "field14",
+    "field16",
+    "field18",
+    "field20",
+    "field22",
+    "field24",
+    "field26",
+    "field28",
+    "field30",
+    "field32",
+    "field34",
+    "field36",
+    "field38"
+  ],
+  "additionalProperties": false
+}

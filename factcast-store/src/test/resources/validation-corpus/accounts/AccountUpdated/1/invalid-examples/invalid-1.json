@@ -1,0 +1,12 @@
+{
+  "accountId": "A-1",
+  "email": "peter",
+  "attributes": {
+    "Bad-Key": 1,
+    "strX": 5
+  },
+  "tags": [
+    "a",
+    "a"
+  ]
+}

@@ -1,0 +1,4 @@
+{"$schema": "http://json-schema.org/draft-04/schema#", "id": "http://localhost:1/x.json",
+ "minimum": 3, "exclusiveMinimum": true, "const": 1,
+ "definitions": {"a": {"id": "#anchor", "format": "date", "type": ["string", "null"]},
+                 "b": {"$ref": "#anchor"}, "c": {"$ref": "plain.json"}}}
