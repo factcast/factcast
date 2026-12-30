@@ -121,7 +121,7 @@ final class EveritComparison {
     try {
       List<String> errors = schema.validate(fact);
       return errors.isEmpty() ? VALID : INVALID;
-    } catch (JsonSchema.UnparseableJsonException e) {
+    } catch (UnparseableJsonException e) {
       return UNPARSEABLE;
     } catch (RuntimeException | StackOverflowError e) {
       return CRASHED + e;

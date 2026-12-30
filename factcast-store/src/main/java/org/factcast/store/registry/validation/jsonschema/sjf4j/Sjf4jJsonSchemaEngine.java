@@ -40,6 +40,8 @@ public final class Sjf4jJsonSchemaEngine implements JsonSchemaEngine {
   /** required by sjf4j, but of no relevance as upgraded schemas are self-contained */
   private static final URI SCHEMA_URI = URI.create("factcast:/schema");
 
+  private static final String PATTERN = "pattern";
+
   private static final PlanningOptions OPTIONS =
       PlanningOptions.builder().regexEngine(new FormatRegexEngine()).build();
 
@@ -61,10 +63,10 @@ public final class Sjf4jJsonSchemaEngine implements JsonSchemaEngine {
   /** sjf4j has no way to define formats, but it can be told how to evaluate a "pattern". */
   private static void writeFormat(ObjectNode schema, LegacyFormat format) {
     String pattern = FormatRegexEngine.patternFor(format);
-    if (schema.has("pattern")) {
-      schema.withArray("allOf").addObject().put("pattern", pattern);
+    if (schema.has(PATTERN)) {
+      schema.withArray("allOf").addObject().put(PATTERN, pattern);
     } else {
-      schema.put("pattern", pattern);
+      schema.put(PATTERN, pattern);
     }
   }
 }

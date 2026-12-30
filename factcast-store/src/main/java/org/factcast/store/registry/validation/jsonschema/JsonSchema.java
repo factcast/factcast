@@ -32,11 +32,4 @@ public interface JsonSchema {
    * @throws UnparseableJsonException if the given string is not a JSON object
    */
   List<String> validate(@NonNull String jsonObject);
-
-  /** thrown if the JSON to be validated cannot be parsed */
-  class UnparseableJsonException extends IllegalArgumentException {
-    public UnparseableJsonException(String message, Throwable cause) {
-      super(message, cause);
-    }
-  }
 }

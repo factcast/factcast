@@ -117,11 +117,15 @@ public final class SchemaUpgrader {
     checkAnnotations(schema);
 
     ObjectNode result = JSON.objectNode();
-    if (schema.has("$ref")) {
+    SchemaLocation reference = schema.optional("$ref");
+    if (reference != null) {
       // everything else is ignored
-      return result.put("$ref", reference(schema, schema.child("$ref").string()));
+      return result.put("$ref", reference(schema, reference.string()));
     }
-    addGenericKeywords(schema, result);
+    addType(schema, result);
+    addCombinations(schema, result);
+    addConst(schema, result);
+    addEnum(schema, result);
     addArrayKeywords(schema, result);
     addObjectKeywords(schema, result);
     addNumberKeywords(schema, result);
@@ -142,35 +146,32 @@ public final class SchemaUpgrader {
     }
   }
 
-  private void addGenericKeywords(SchemaLocation schema, ObjectNode result) throws IOException {
-    if (schema.has("type")) {
-      SchemaLocation type = schema.child("type");
-      if (type.node().isArray()) {
-        for (int i = 0; i < type.node().size(); i++) {
-          checkType(type.child(i));
-        }
-      } else {
-        checkType(type);
-      }
-      result.set("type", type.node());
+  private static void addType(SchemaLocation schema, ObjectNode result) {
+    SchemaLocation type = schema.optional("type");
+    if (type == null) {
+      return;
     }
+    if (type.node().isArray()) {
+      for (int i = 0; i < type.node().size(); i++) {
+        checkType(type.child(i));
+      }
+    } else {
+      checkType(type);
+    }
+    result.set("type", type.node());
+  }
+
+  private static void checkType(SchemaLocation type) {
+    type.require(TYPES.contains(type.string()), "a known type");
+  }
+
+  private void addCombinations(SchemaLocation schema, ObjectNode result) throws IOException {
     for (String keyword : new String[] {"allOf", "anyOf", "oneOf"}) {
       if (schema.has(keyword)) {
         result.set(keyword, schemas(schema.child(keyword).array()));
       }
     }
     addSchema(schema, "not", result);
-    if (schema.draft().isAtLeast(LegacyDraft.DRAFT_6) && schema.has("const")) {
-      addLiterals(LiteralSchemas.forConst(schema.child("const").node()), "const", result);
-    }
-    if (schema.has("enum")) {
-      SchemaLocation values = schema.child("enum").array();
-      for (int i = 0; i < values.node().size(); i++) {
-        // everit considers each value to be a schema, so it fails if there is an invalid identifier
-        values.child(i);
-      }
-      addLiterals(LiteralSchemas.forEnum((ArrayNode) values.node()), "enum", result);
-    }
     if (schema.draft().isAtLeast(LegacyDraft.DRAFT_7)) {
       addSchema(schema, "if", result);
       addSchema(schema, "then", result);
@@ -178,6 +179,30 @@ public final class SchemaUpgrader {
     }
   }
 
+  private static void addConst(SchemaLocation schema, ObjectNode result) {
+    if (!schema.draft().isAtLeast(LegacyDraft.DRAFT_6)) {
+      return;
+    }
+    SchemaLocation value = schema.optional("const");
+    if (value != null) {
+      addLiterals(LiteralSchemas.forConst(value.node()), "const", result);
+    }
+  }
+
+  private static void addEnum(SchemaLocation schema, ObjectNode result) {
+    SchemaLocation values = schema.optional("enum");
+    if (values == null) {
+      return;
+    }
+    values.array();
+    for (int i = 0; i < values.node().size(); i++) {
+      // everit considers each value to be a schema, so it fails if there is an invalid identifier
+      values.child(i);
+    }
+    addLiterals(LiteralSchemas.forEnum((ArrayNode) values.node()), "enum", result);
+  }
+
+  /** Has to be called after {@link #addCombinations}, which would replace "allOf". */
   private static void addLiterals(ObjectNode literals, String keyword, ObjectNode result) {
     if (literals.has(keyword)) {
       result.setAll(literals);
@@ -187,65 +212,83 @@ public final class SchemaUpgrader {
     }
   }
 
-  private static void checkType(SchemaLocation type) {
-    type.require(TYPES.contains(type.string()), "a known type");
-  }
-
   private void addArrayKeywords(SchemaLocation schema, ObjectNode result) throws IOException {
     addLimits(schema, "minItems", "maxItems", result);
     if (schema.optionalBoolean("uniqueItems")) {
       result.put("uniqueItems", true);
     }
-    JsonNode additionalItems =
-        schema.has("additionalItems") ? schema(schema.child("additionalItems")) : null;
-    if (schema.has("items")) {
-      SchemaLocation items = schema.child("items");
-      if (!items.node().isArray()) {
-        items.require(
-            items.node().isObject() || schema.draft() != LegacyDraft.DRAFT_4,
-            "an object or an array");
-        result.set("items", schema(items));
-      } else if (!items.node().isEmpty()) {
-        result.set("prefixItems", schemas(items));
-        if (additionalItems != null) {
-          result.set("items", additionalItems);
-        }
-      }
-    }
+    addItems(schema, result);
     if (schema.draft().isAtLeast(LegacyDraft.DRAFT_6)) {
       addSchema(schema, "contains", result);
     }
   }
 
+  private void addItems(SchemaLocation schema, ObjectNode result) throws IOException {
+    SchemaLocation additionalItems = schema.optional("additionalItems");
+    // has to be well-formed, even if it is not used
+    JsonNode upgraded = additionalItems == null ? null : schema(additionalItems);
+    SchemaLocation items = schema.optional("items");
+    if (items == null || (items.node().isArray() && items.node().isEmpty())) {
+      return;
+    }
+    if (items.node().isArray()) {
+      result.set("prefixItems", schemas(items));
+    } else {
+      requireSchemaOrArray(items);
+      upgraded = schema(items);
+    }
+    if (upgraded != null) {
+      result.set("items", upgraded);
+    }
+  }
+
+  private static void requireSchemaOrArray(SchemaLocation location) {
+    location.require(
+        location.node().isObject() || location.draft() != LegacyDraft.DRAFT_4,
+        "an object or an array");
+  }
+
   private void addObjectKeywords(SchemaLocation schema, ObjectNode result) throws IOException {
     addLimits(schema, "minProperties", "maxProperties", result);
-    if (schema.has("properties")) {
-      SchemaLocation properties = schema.child("properties").object();
-      ObjectNode upgraded = result.putObject("properties");
-      for (String name : properties.names()) {
-        SchemaLocation property = properties.child(name);
-        // everit considers this to be the identifier of a schema, even though it is not
-        if (!name.equals(schema.draft().idKeyword()) || property.node().isObject()) {
-          upgraded.set(name, schema(property));
-        }
-      }
-    }
-    if (schema.has("patternProperties")) {
-      SchemaLocation properties = schema.child("patternProperties").object();
-      ObjectNode upgraded = result.putObject("patternProperties");
-      for (String pattern : properties.names()) {
-        upgraded.set(pattern, schema(properties.child(pattern)));
-      }
-    }
+    addProperties(schema, result);
+    addPatternProperties(schema, result);
     addSchema(schema, "additionalProperties", result);
-    if (schema.has("required")) {
-      result.set("required", strings(schema.child("required").array()));
+    SchemaLocation required = schema.optional("required");
+    if (required != null) {
+      result.set("required", strings(required.array()));
     }
-    if (schema.has("dependencies")) {
-      addDependencies(schema.child("dependencies").object(), result);
+    SchemaLocation dependencies = schema.optional("dependencies");
+    if (dependencies != null) {
+      addDependencies(dependencies.object(), result);
     }
     if (schema.draft().isAtLeast(LegacyDraft.DRAFT_6)) {
       addSchema(schema, "propertyNames", result);
+    }
+  }
+
+  private void addProperties(SchemaLocation schema, ObjectNode result) throws IOException {
+    SchemaLocation properties = schema.optional("properties");
+    if (properties == null) {
+      return;
+    }
+    ObjectNode upgraded = result.putObject("properties");
+    for (String name : properties.object().names()) {
+      SchemaLocation property = properties.child(name);
+      // everit considers this to be the identifier of a schema, even though it is not
+      if (!name.equals(schema.draft().idKeyword()) || property.node().isObject()) {
+        upgraded.set(name, schema(property));
+      }
+    }
+  }
+
+  private void addPatternProperties(SchemaLocation schema, ObjectNode result) throws IOException {
+    SchemaLocation properties = schema.optional("patternProperties");
+    if (properties == null) {
+      return;
+    }
+    ObjectNode upgraded = result.putObject("patternProperties");
+    for (String pattern : properties.object().names()) {
+      upgraded.set(pattern, schema(properties.child(pattern)));
     }
   }
 
@@ -257,9 +300,7 @@ public final class SchemaUpgrader {
       if (dependency.node().isArray()) {
         dependentRequired.set(name, strings(dependency));
       } else {
-        dependency.require(
-            dependency.node().isObject() || dependencies.draft() != LegacyDraft.DRAFT_4,
-            "an object or an array");
+        requireSchemaOrArray(dependency);
         dependentSchemas.set(name, schema(dependency));
       }
     }
@@ -274,8 +315,8 @@ public final class SchemaUpgrader {
   private static void addNumberKeywords(SchemaLocation schema, ObjectNode result) {
     addNumberLimit(schema, "minimum", "exclusiveMinimum", result);
     addNumberLimit(schema, "maximum", "exclusiveMaximum", result);
-    if (schema.has("multipleOf")) {
-      SchemaLocation multipleOf = schema.child("multipleOf");
+    SchemaLocation multipleOf = schema.optional("multipleOf");
+    if (multipleOf != null) {
       multipleOf.require(
           multipleOf.node().isNumber() && multipleOf.node().doubleValue() != 0,
           "a number other than 0");
@@ -303,11 +344,13 @@ public final class SchemaUpgrader {
 
   private void addStringKeywords(SchemaLocation schema, ObjectNode result) {
     addLimits(schema, "minLength", "maxLength", result);
-    if (schema.has("pattern")) {
-      result.put("pattern", schema.child("pattern").string());
+    SchemaLocation pattern = schema.optional("pattern");
+    if (pattern != null) {
+      result.put("pattern", pattern.string());
     }
-    if (schema.has("format")) {
-      LegacyFormat format = schema.dialect().formats().get(schema.child("format").string());
+    SchemaLocation formatName = schema.optional("format");
+    if (formatName != null) {
+      LegacyFormat format = schema.dialect().formats().get(formatName.string());
       if (format != null) {
         formatWriter.write(result, format);
       }
@@ -388,15 +431,18 @@ public final class SchemaUpgrader {
     }
     int hash = absolute.indexOf('#');
     URI uri = URI.create(hash < 0 ? absolute : absolute.substring(0, hash));
-    DocumentKey key = new DocumentKey(uri, from.dialect());
-    SchemaDocument other = otherDocuments.get(key);
-    if (other == null) {
-      other = SchemaDocument.load(uri, from.dialect());
-      otherDocuments.put(key, other);
-    }
+    SchemaDocument other = otherDocument(uri, from.dialect());
     target = hash < 0 ? other.root() : other.find(absolute.substring(hash));
     // only now everit considers the draft of the other document, but no surrounding identifiers
     Dialect dialect = from.dialect().forReferenceTo(other.root().node());
     return new SchemaLocation(target.node(), other, dialect, target.pointer(), uri);
+  }
+
+  private SchemaDocument otherDocument(URI uri, Dialect dialect) throws IOException {
+    DocumentKey key = new DocumentKey(uri, dialect);
+    if (!otherDocuments.containsKey(key)) {
+      otherDocuments.put(key, SchemaDocument.load(uri, dialect));
+    }
+    return otherDocuments.get(key);
   }
 }

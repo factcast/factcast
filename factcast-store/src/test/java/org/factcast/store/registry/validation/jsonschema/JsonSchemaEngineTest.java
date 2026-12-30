@@ -132,7 +132,7 @@ class JsonSchemaEngineTest {
       JsonSchema schema = compile("{}");
 
       assertThatThrownBy(() -> schema.validate(payload))
-          .isInstanceOf(JsonSchema.UnparseableJsonException.class);
+          .isInstanceOf(UnparseableJsonException.class);
     }
 
     @ParameterizedTest
@@ -142,7 +142,7 @@ class JsonSchemaEngineTest {
           compile("{\"properties\": {\"a\": {\"items\": {\"type\": \"integer\"}}}}");
 
       assertThatThrownBy(() -> schema.validate(payload))
-          .isInstanceOf(JsonSchema.UnparseableJsonException.class);
+          .isInstanceOf(UnparseableJsonException.class);
     }
 
     @Test

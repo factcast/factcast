@@ -128,6 +128,15 @@ class SchemaUpgraderTest {
   }
 
   @Test
+  void doesNotCareAboutIdentifiersInUnknownKeywords() {
+    assertUpgraded(
+        """
+        {"$schema": "http://json-schema.org/draft-04/schema#", "const": {"id": "http://["}}
+        """,
+        "{}");
+  }
+
+  @Test
   void writesKnownFormats() {
     assertUpgraded(
         """

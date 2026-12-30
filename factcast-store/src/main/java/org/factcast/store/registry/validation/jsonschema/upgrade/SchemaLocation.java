@@ -84,6 +84,13 @@ record SchemaLocation(
     return child(String.valueOf(index));
   }
 
+  /**
+   * @return null if there is no such keyword
+   */
+  SchemaLocation optional(@NonNull String keyword) {
+    return has(keyword) ? child(keyword) : null;
+  }
+
   void require(boolean condition, String expected) {
     if (!condition) {
       throw new IllegalArgumentException(pointer + " must be " + expected + ", but is " + node);
@@ -114,10 +121,10 @@ record SchemaLocation(
    * @return the value of a boolean keyword, false if it does not exist
    */
   boolean optionalBoolean(String name) {
-    if (!has(name)) {
+    SchemaLocation child = optional(name);
+    if (child == null) {
       return false;
     }
-    SchemaLocation child = child(name);
     child.require(child.node().isBoolean(), "a boolean");
     return child.node().booleanValue();
   }

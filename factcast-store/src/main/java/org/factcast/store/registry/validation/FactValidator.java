@@ -26,6 +26,7 @@ import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.registry.SchemaRegistry;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.validation.jsonschema.JsonSchema;
+import org.factcast.store.registry.validation.jsonschema.UnparseableJsonException;
 import org.factcast.store.registry.validation.schema.SchemaKey;
 
 @RequiredArgsConstructor
@@ -63,7 +64,7 @@ public class FactValidator {
       JsonSchema jsonSchema = optSchema.get();
       try {
         return tryValidate(key, jsonSchema, fact.jsonPayload());
-      } catch (JsonSchema.UnparseableJsonException e) {
+      } catch (UnparseableJsonException e) {
         return Lists.newArrayList(
             new FactValidationError("Fact is not parseable. " + e.getMessage()));
       }

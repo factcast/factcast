@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.NonNull;
 import org.factcast.store.registry.validation.jsonschema.JsonSchema;
+import org.factcast.store.registry.validation.jsonschema.UnparseableJsonException;
 import org.sjf4j.schema.SchemaPlan;
 import org.sjf4j.schema.ValidationResult;
 

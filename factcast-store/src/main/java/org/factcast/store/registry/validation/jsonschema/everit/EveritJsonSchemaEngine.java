@@ -23,6 +23,7 @@ import org.everit.json.schema.ValidationException;
 import org.everit.json.schema.loader.SchemaLoader;
 import org.factcast.store.registry.validation.jsonschema.JsonSchema;
 import org.factcast.store.registry.validation.jsonschema.JsonSchemaEngine;
+import org.factcast.store.registry.validation.jsonschema.UnparseableJsonException;
 import org.json.JSONException;
 import org.json.JSONObject;
 

@@ -73,6 +73,11 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
         public @NonNull Optional<JsonSchema> load(@NonNull SchemaKey key) {
           return schemaStore.get(key).map(schemaEngine()::compile);
         }
+
+        private JsonSchemaEngine schemaEngine() {
+          return JsonSchemaEngines.forStrategy(
+              storeConfigurationProperties.getValidationStrategy());
+        }
       };
 
   private final LoadingCache<SchemaKey, Optional<JsonSchema>> schemaNearCache =
@@ -237,10 +242,6 @@ public abstract class AbstractSchemaRegistry implements SchemaRegistry {
             }
           });
     }
-  }
-
-  private JsonSchemaEngine schemaEngine() {
-    return JsonSchemaEngines.forStrategy(storeConfigurationProperties.getValidationStrategy());
   }
 
   @SneakyThrows
