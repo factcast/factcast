@@ -33,8 +33,9 @@ document contents remain unchanged. Only the blog module
 from the current default-branch checkout is added to the newest stable version;
 development documentation and historical blog snapshots are excluded.
 
-Each release has permanent URLs under `/docs/<version>/`. Antora's native selectors
-switch between those versions. The site root and stable document links use the
+Each release has permanent URLs under `/docs/<version>/`. Both the sidebar and
+toolbar version selectors keep you on the same page. If a release lacks that
+page, its link opens the release overview. The site root and stable document links use the
 highest stable version. Compatibility pages under `/docs/latest/` redirect to the
 same page in that version and preserve query strings and anchors; image and
 attachment URLs under that prefix remain available too.
