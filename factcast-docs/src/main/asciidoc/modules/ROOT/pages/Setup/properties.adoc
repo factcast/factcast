@@ -224,7 +224,7 @@ See xref:ROOT:Setup/security.adoc[Security] for how to configure accounts and ro
 [cols="1,1,1,1",options="header"]
 |===
 |Property |Description |Default |Example
-|factcast.security.enabled |Enables or disables authentication and authorisation on the FactCast server. |true |false
+|factcast.security.enabled |Set to false to allow gRPC clients to connect without credentials. Use this only when neither a `FactCastAccessConfiguration` (including one loaded from `factcast-access.json`) nor a custom `UserDetailsService` is configured. |true |false
 |factcast.access.secrets.<account> |Secret of the given account. Needs to be defined for every account in the access configuration. Do not store secrets in plaintext on production systems. |none |factcast.access.secrets.brain=world
 |===
 
