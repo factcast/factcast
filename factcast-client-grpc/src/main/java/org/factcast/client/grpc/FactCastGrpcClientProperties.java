@@ -15,6 +15,7 @@
  */
 package org.factcast.client.grpc;
 
+import com.google.common.primitives.Ints;
 import java.time.Duration;
 import lombok.Data;
 import lombok.experimental.Accessors;
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.unit.DataSize;
 
 @Configuration
 @ConfigurationProperties(prefix = FactCastGrpcClientProperties.FACTCAST_GRPC_CLIENT_PREFIX)
@@ -34,7 +36,8 @@ public class FactCastGrpcClientProperties implements InitializingBean {
 
   public static final String FACTCAST_GRPC_CLIENT_PREFIX = "factcast.grpc.client";
 
-  private int maxInboundMessageSize = GrpcConstants.DEFAULT_CLIENT_INBOUND_MESSAGE_SIZE;
+  private DataSize maxInboundMessageSize =
+      DataSize.ofBytes(GrpcConstants.DEFAULT_CLIENT_INBOUND_MESSAGE_SIZE);
 
   private boolean enableFastForward = true;
 
@@ -73,8 +76,14 @@ public class FactCastGrpcClientProperties implements InitializingBean {
   private boolean healthCheckEnabled = true;
 
   @Override
-  public void afterPropertiesSet() throws Exception {
-    maxInboundMessageSize = GrpcConstants.calculateMaxInboundMessageSize(maxInboundMessageSize);
+  public void afterPropertiesSet() {
+    int bytes = GrpcConstants.calculateMaxInboundMessageSize(maxInboundMessageSizeInBytes());
+    maxInboundMessageSize = DataSize.ofBytes(bytes);
+  }
+
+  int maxInboundMessageSizeInBytes() {
+    // Avoid overflow before the gRPC limits are applied to large sizes such as 4GB.
+    return Ints.saturatedCast(maxInboundMessageSize.toBytes());
   }
 
   @Data
