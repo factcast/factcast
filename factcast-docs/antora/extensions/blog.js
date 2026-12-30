@@ -216,7 +216,8 @@ function metadata(post, from, { overview = false } = {}) {
   if (overview) {
     return `<div class="blog-metadata">${summary}<p>${date}${tags ? ` | ${tags}` : ''}${author}</p></div>\n`
   }
-  return `<div class="blog-metadata"><p>${date}${author}</p>${summary}${tags ? `<p>${tags}</p>` : ''}</div>\n`
+  // Lunr extracts plain text, so keep word boundaries between metadata paragraphs.
+  return `<div class="blog-metadata"><p>${date}${author}</p> ${summary}${tags ? ` <p>${tags}</p>` : ''}</div>\n`
 }
 
 function createListing(catalog, posts, relative, title, tags, pageSize, source, existing) {
