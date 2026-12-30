@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "bookingId": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string",
+      "enum": [
+        "yearly",
+        "quarterly",
+        "monthly",
+        "day-ahead",
+        "within-day"
+      ]
+    },
+    "capacity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "firm"
+            },
+            "kwhPerHour": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "kind",
+            "kwhPerHour"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "interruptible"
+            },
+            "kwhPerHour": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "interruptionLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "required": [
+            "kind",
+            "kwhPerHour",
+            "interruptionLevel"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "price": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string"
+    }
+  },
+  "if": {
+    "properties": {
+      "product": {
+        "const": "within-day"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "price"
+    ]
+  },
+  "else": {
+    "required": [
+      "runtime"
+    ]
+  },
+  "dependencies": {
+    "price": [
+      "currency"
+    ]
+  },
+  "required": [
+    "bookingId",
+    "product",
+    "capacity"
+  ]
+}

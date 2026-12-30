@@ -1,0 +1,9 @@
+{
+  "bookingId": "B-3",
+  "product": "within-day",
+  "capacity": {
+    "kind": "firm",
+    "kwhPerHour": 100,
+    "interruptionLevel": 1
+  }
+}

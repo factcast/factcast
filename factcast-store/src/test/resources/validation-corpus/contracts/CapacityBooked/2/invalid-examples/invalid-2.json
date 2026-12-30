@@ -1,0 +1,13 @@
+{
+  "bookingId": "B-4",
+  "product": "yearly",
+  "capacity": {
+    "kind": "firm",
+    "kwhPerHour": 0
+  },
+  "price": 1,
+  "runtime": {
+    "start": "2026-13-01",
+    "end": "x"
+  }
+}

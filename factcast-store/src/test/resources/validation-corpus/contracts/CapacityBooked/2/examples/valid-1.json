@@ -1,0 +1,15 @@
+{
+  "bookingId": "B-1",
+  "product": "yearly",
+  "capacity": {
+    "kind": "interruptible",
+    "kwhPerHour": 5000,
+    "interruptionLevel": 2
+  },
+  "runtime": {
+    "start": "2026-10-01",
+    "end": "2027-10-01"
+  },
+  "price": 1.25,
+  "currency": "EUR"
+}

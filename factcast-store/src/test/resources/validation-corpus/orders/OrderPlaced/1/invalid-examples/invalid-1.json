@@ -1,0 +1,10 @@
+{
+  "orderId": "x",
+  "customerId": "C-1",
+  "placedAt": "16.09.2026",
+  "items": [],
+  "total": {
+    "amount": -1,
+    "currency": "euro"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://example.com/shipping/ShipmentDispatched/1",
+  "type": "object",
+  "definitions": {
+    "address": {
+      "type": "object",
+      "properties": {
+        "street": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        },
+        "city": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "street",
+        "postalCode",
+        "city"
+      ]
+    }
+  },
+  "properties": {
+    "shipmentId": {
+      "type": "string"
+    },
+    "weightKg": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMinimum": true,
+      "maximum": 31.5
+    },
+    "parcels": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "from": {
+      "$ref": "#/definitions/address"
+    },
+    "to": {
+      "$ref": "#/definitions/address"
+    },
+    "carrier": {
+      "enum": [
+        "DHL",
+        "UPS",
+        "DPD",
+        "GLS"
+      ]
+    },
+    "trackingUrl": {
+      "type": "string",
+      "format": "uri"
+    }
+  },
+  "required": [
+    "shipmentId",
+    "weightKg",
+    "from",
+    "to",
+    "carrier"
+  ]
+}

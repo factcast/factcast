@@ -21,15 +21,12 @@ import io.micrometer.core.instrument.Tags;
 import java.util.*;
 import java.util.stream.*;
 import lombok.RequiredArgsConstructor;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
 import org.factcast.core.Fact;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.registry.SchemaRegistry;
 import org.factcast.store.registry.metrics.RegistryMetrics;
+import org.factcast.store.registry.validation.jsonschema.JsonSchema;
 import org.factcast.store.registry.validation.schema.SchemaKey;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 @RequiredArgsConstructor
 public class FactValidator {
@@ -61,13 +58,12 @@ public class FactValidator {
   @VisibleForTesting
   List<FactValidationError> doValidate(Fact fact) {
     SchemaKey key = SchemaKey.from(fact);
-    Optional<Schema> optSchema = registry.get(key);
+    Optional<JsonSchema> optSchema = registry.get(key);
     if (optSchema.isPresent()) {
-      Schema jsonSchema = optSchema.get();
+      JsonSchema jsonSchema = optSchema.get();
       try {
-        JSONObject toValidate = new JSONObject(fact.jsonPayload());
-        return tryValidate(key, jsonSchema, toValidate);
-      } catch (JSONException e) {
+        return tryValidate(key, jsonSchema, fact.jsonPayload());
+      } catch (JsonSchema.UnparseableJsonException e) {
         return Lists.newArrayList(
             new FactValidationError("Fact is not parseable. " + e.getMessage()));
       }
@@ -87,17 +83,15 @@ public class FactValidator {
   }
 
   @VisibleForTesting
-  List<FactValidationError> tryValidate(SchemaKey key, Schema jsonSchema, JSONObject toValidate) {
-    try {
-      jsonSchema.validate(toValidate);
+  List<FactValidationError> tryValidate(SchemaKey key, JsonSchema jsonSchema, String toValidate) {
+    List<String> errors = jsonSchema.validate(toValidate);
+    if (errors.isEmpty()) {
       return VALIDATION_OK;
-    } catch (ValidationException e) {
-      List<String> errors = e.getAllMessages();
-      registryMetrics.count(
-          RegistryMetrics.EVENT.FACT_VALIDATION_FAILED,
-          Tags.of(RegistryMetrics.TAG_IDENTITY_KEY, key.toString()));
-      return errors.stream().map(FactValidationError::new).collect(Collectors.toList());
     }
+    registryMetrics.count(
+        RegistryMetrics.EVENT.FACT_VALIDATION_FAILED,
+        Tags.of(RegistryMetrics.TAG_IDENTITY_KEY, key.toString()));
+    return errors.stream().map(FactValidationError::new).collect(Collectors.toList());
   }
 
   @VisibleForTesting

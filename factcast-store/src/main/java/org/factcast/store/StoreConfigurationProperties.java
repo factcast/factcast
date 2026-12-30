@@ -18,6 +18,7 @@ package org.factcast.store;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import java.util.*;
@@ -86,6 +87,18 @@ public class StoreConfigurationProperties implements InitializingBean {
    * server.
    */
   boolean validationEnabled = true;
+
+  public enum ValidationStrategy {
+    EVERIT,
+    SJF4J
+  }
+
+  /**
+   * If validation is enabled, this selects the library used to validate facts against their schema.
+   * Apart from rare cases (see the documentation), all strategies accept and reject the same facts,
+   * but differ in performance and in the texts of the error messages.
+   */
+  @NotNull ValidationStrategy validationStrategy = ValidationStrategy.EVERIT;
 
   /**
    * If validation is enabled, this controls if the local snapshot of the registry is persisted to

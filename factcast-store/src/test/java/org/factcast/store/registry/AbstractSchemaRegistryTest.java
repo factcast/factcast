@@ -27,17 +27,21 @@ import java.util.Set;
 import lombok.experimental.FieldDefaults;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
-import org.everit.json.schema.Schema;
 import org.factcast.store.StoreConfigurationProperties;
+import org.factcast.store.StoreConfigurationProperties.ValidationStrategy;
 import org.factcast.store.registry.metrics.RegistryMetrics;
 import org.factcast.store.registry.metrics.RegistryMetrics.EVENT;
 import org.factcast.store.registry.transformation.TransformationStore;
+import org.factcast.store.registry.validation.jsonschema.JsonSchema;
+import org.factcast.store.registry.validation.jsonschema.JsonSchemaEngines;
 import org.factcast.store.registry.validation.schema.SchemaKey;
 import org.factcast.store.registry.validation.schema.SchemaStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -103,9 +107,26 @@ class AbstractSchemaRegistryTest {
   }
 
   @Nested
+  class WhenGettingSchema {
+    @ParameterizedTest
+    @EnumSource
+    void usesConfiguredValidationStrategy(ValidationStrategy strategy) {
+      SchemaKey key = SchemaKey.of("foo", "bar", 122);
+      when(schemaStore.get(key)).thenReturn(Optional.of("{}"));
+      when(storeConfigurationProperties.getValidationStrategy()).thenReturn(strategy);
+
+      assertThat(underTest.get(key).get())
+          .hasSameClassAs(JsonSchemaEngines.forStrategy(strategy).compile("{}"));
+    }
+  }
+
+  @Nested
   class WhenClearingNearCache {
     @BeforeEach
-    void setup() {}
+    void setup() {
+      when(storeConfigurationProperties.getValidationStrategy())
+          .thenReturn(ValidationStrategy.EVERIT);
+    }
 
     @Test
     @SuppressWarnings("unchecked")
@@ -115,7 +136,7 @@ class AbstractSchemaRegistryTest {
       String schema1 = "{}";
       String schema2 = "{}";
       when(schemaStore.get(key)).thenReturn(Optional.of(schema1), Optional.of(schema2));
-      Schema firstSchema = underTest.get(key).get();
+      JsonSchema firstSchema = underTest.get(key).get();
       assertThat(underTest.get(key)).hasValue(firstSchema); // this is mocked, but
       assertThat(underTest.get(key)).hasValue(firstSchema); // this comes from near cache
       assertThat(underTest.get(key)).hasValue(firstSchema); // again
@@ -123,7 +144,7 @@ class AbstractSchemaRegistryTest {
       // act
       underTest.clearNearCache();
 
-      Optional<Schema> actual = underTest.get(key);
+      Optional<JsonSchema> actual = underTest.get(key);
       assertThat(actual).isNotEmpty();
       // new value freshly picked from store
       assertThat(actual.get()).isNotSameAs(firstSchema);
@@ -149,7 +170,7 @@ class AbstractSchemaRegistryTest {
       underTest.invalidateNearCache(key);
 
       // assert #1 - after invalidation schema1 is fetched and cached
-      Optional<Schema> schema1 = underTest.get(key);
+      Optional<JsonSchema> schema1 = underTest.get(key);
       assertThat(schema1).isPresent();
       assertThat(underTest.get(key)).hasValue(schema1.get());
       assertThat(underTest.get(key)).hasValue(schema1.get());
@@ -159,7 +180,7 @@ class AbstractSchemaRegistryTest {
       underTest.invalidateNearCache(key);
 
       // assert #2 - after invalidation schema2 is fetched and cached
-      Optional<Schema> schema2 = underTest.get(key);
+      Optional<JsonSchema> schema2 = underTest.get(key);
       assertThat(schema2).isPresent();
       assertThat(schema2.get()).isNotSameAs(schema1.get());
       assertThat(underTest.get(key)).hasValue(schema2.get());

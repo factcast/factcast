@@ -1,0 +1,3 @@
+{"$schema": "http://json-schema.org/draft-04/schema#", "$ref": "formats.json",
+ "definitions": {"a": {"$ref": "formats.json#/definitions/a"},
+                 "b": {"$ref": "formats.json#/definitions/b"}}}

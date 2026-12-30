@@ -1,0 +1,1 @@
+{"enum": ["a", 1], "definitions": {"back": {"$ref": "../plain.json#/container/text"}}}

@@ -1,0 +1,10 @@
+{
+  "bookingId": "B-2",
+  "product": "within-day",
+  "capacity": {
+    "kind": "firm",
+    "kwhPerHour": 100
+  },
+  "price": 3,
+  "currency": "EUR"
+}
