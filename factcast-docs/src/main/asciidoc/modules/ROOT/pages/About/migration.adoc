@@ -1,7 +1,7 @@
 = Migration Guide
 :icons: font
 
-== Upgrading to 0.13.1
+== Upgrading to 0.13.2
 
 === Catchup Strategy `CHUNKED` Has Been Removed
 
@@ -24,8 +24,8 @@ The camelCase notation of the cron properties (for example, `factcast.store.inde
 [WARNING]
 ====
 .The old key no longer disables the gRPC client health check
-If you set `factcast.grpc.client.health=false`, replace it with `factcast.grpc.client.health-check-enabled=false` before upgrading to 0.13.1.
-Otherwise, **0.13.1 ignores the old key and re-enables the check by default.**
+If you set `factcast.grpc.client.health=false`, replace it with `factcast.grpc.client.health-check-enabled=false` before upgrading to 0.13.2.
+Otherwise, **0.13.2 ignores the old key and re-enables the check by default.**
 During a transient gRPC connection failure, the health indicator can then report `OUT_OF_SERVICE`.
 If your readiness probe includes this indicator, the application instance can temporarily stop receiving traffic.
 ====
@@ -59,6 +59,10 @@ To switch to the default name, stop all instances that use the table, rename it 
 -- Example provided in PSQL syntax, please adapt accordingly.
 ALTER TABLE factcast_snapshot_last_accessed RENAME TO factcast_snapshot_access;
 ----
+
+== Upgrading to 0.13.1
+
+Please skip this version and use 0.13.2 instead.
 
 == Upgrading to 0.13.0
 
