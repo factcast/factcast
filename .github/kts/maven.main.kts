@@ -136,11 +136,11 @@ fun JobBuilder<*>.integrationTestSteps() {
     )
 }
 
-fun JobBuilder<*>.setupJdk() = uses(
-    name = "JDK 21",
+fun JobBuilder<*>.setupJdk(version: String = "21") = uses(
+    name = "JDK $version",
     action = SetupJava(
         distribution = SetupJava.Distribution.Corretto,
-        javaVersion = "21",
+        javaVersion = version,
     ),
 )
 
@@ -199,6 +199,8 @@ workflow(
                 ),
             ),
         )
+        // Keep Maven and compilation on JDK 21. Only the second Factus test JVM needs JDK 25.
+        val jdk25 = setupJdk("25")
         setupJdk()
 
         run(
@@ -208,6 +210,12 @@ workflow(
             // Modules are built two at a time; within a module, surefire already runs test classes in parallel.
             // The turbo builder lets downstream modules compile while upstream tests are still running.
             command = "./mvnw -B install -DskipITs -T2 -b turbo",
+        )
+
+        // Reuse the JDK 21 bytecode so JaCoCo can combine both runtimes in the same XML report.
+        run(
+            name = "Factus Unit Tests (JDK 25)",
+            command = "./mvnw -B -pl factcast-factus -Djvm=${expr { jdk25.outputs.path }}/bin/java -Djacoco.append=true test",
         )
 
         run(

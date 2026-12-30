@@ -34,7 +34,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.assertj.core.api.Assertions;
 import org.factcast.core.*;
+import org.factcast.core.lock.LockedOperationBuilder;
 import org.factcast.core.spec.FactSpec;
+import org.factcast.core.store.FactStore;
 import org.factcast.core.subscription.*;
 import org.factcast.core.subscription.observer.FactObserver;
 import org.factcast.factus.aggregate.cache.AggregateCache;
@@ -436,20 +438,20 @@ class FactusImplTest {
 
     @Test
     void publishFactWhileInLockedOperation() {
-      // INIT
       Fact fact = toFact(new SimpleEventObject("a"));
+      FactStore store = mock(FactStore.class);
+      when(fc.lock(specs)).thenReturn(new LockedOperationBuilder(store, specs));
+      LockedOnSpecs locked = underTest.withLockOn(specs);
 
-      try {
-        InLockedOperation.enterLockedOperation();
+      locked.attempt(
+          outer -> {
+            assertThatIllegalStateException().isThrownBy(() -> underTest.publish(fact));
+            locked.attempt(inner -> {});
+            assertThatIllegalStateException().isThrownBy(() -> underTest.publish(fact));
+          });
 
-        // RUN
-        assertThatThrownBy(() -> underTest.publish(fact))
-            // ASSERT
-            .isExactlyInstanceOf(IllegalStateException.class);
-
-      } finally {
-        InLockedOperation.exitLockedOperation();
-      }
+      underTest.publish(fact);
+      verify(fc).publish(fact);
     }
 
     @Test
