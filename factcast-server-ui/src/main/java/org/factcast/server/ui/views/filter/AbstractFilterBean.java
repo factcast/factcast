@@ -35,7 +35,7 @@ public abstract class AbstractFilterBean implements FilterBean {
   private LocalDate since = LocalDate.now();
   private LocalDate until;
 
-  @Valid private List<FactCriteria> criteria = Lists.newArrayList(new FactCriteria());
+  private List<@Valid FactCriteria> criteria = Lists.newArrayList(new FactCriteria());
 
   // currently not possible to filter on more than one aggId via api
   @Min(0)
