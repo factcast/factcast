@@ -41,7 +41,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 abstract class AbstractJdbcSnapshotCacheIntegrationTest {
 
   static final String SNAPSHOT_TABLE = "factcast_snapshot";
-  static final String SNAPSHOT_ACCESS_TABLE = "factcast_snapshot_last_accessed";
+  static final String SNAPSHOT_ACCESS_TABLE = "factcast_snapshot_access";
 
   /** The database to run against. */
   abstract DataSource dataSource();

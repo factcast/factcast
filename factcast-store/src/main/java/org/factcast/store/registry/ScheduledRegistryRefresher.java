@@ -27,7 +27,7 @@ public class ScheduledRegistryRefresher {
 
   private final SchemaRegistry registry;
 
-  @Scheduled(cron = "${factcast.store.schemaStoreRefreshCron:*/60 * * * * *}")
+  @Scheduled(cron = "${factcast.store.schema-store-refresh-cron:*/60 * * * * *}")
   @SchedulerLock(name = SchemaRegistry.LOCK_NAME, lockAtMostFor = "10m")
   public void refresh() {
 

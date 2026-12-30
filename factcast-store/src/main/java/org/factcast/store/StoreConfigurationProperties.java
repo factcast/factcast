@@ -27,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.factcast.store.internal.pipeline.AutoFlushingServerPipeline;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.NestedConfigurationProperty;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -227,7 +228,8 @@ public class StoreConfigurationProperties implements InitializingBean {
    */
   boolean enumerationDirectModeEnabled;
 
-  @Valid LogSuppressionProperties logSuppression = new LogSuppressionProperties();
+  @Valid @NestedConfigurationProperty
+  LogSuppressionProperties logSuppression = new LogSuppressionProperties();
 
   /**
    * When true, fact queries ignore excluded facts via the migrated {@code exclusion_reason} column

@@ -1,0 +1,13 @@
+{
+  "properties": [
+    {
+      "name": "grpc.client.factstore.credentials",
+      "type": "java.lang.String",
+      "description": "Credentials in the form 'user:password'.",
+      "deprecation": {
+        "reason": "Use factcast.grpc.client.user and factcast.grpc.client.password instead.",
+        "level": "warning"
+      }
+    }
+  ]
+}

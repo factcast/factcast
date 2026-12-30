@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "factcast.store.index-check-cron",
+      "type": "java.lang.String",
+      "description": "Cron expression defining a routine check for index validity.",
+      "defaultValue": "0 0 3 * * *"
+    },
+    {
+      "name": "factcast.store.schema-store-refresh-cron",
+      "type": "java.lang.String",
+      "description": "Cron expression defining when to refresh the schema registry by querying for the latest remote changes.",
+      "defaultValue": "*/60 * * * * *"
+    }
+  ]
+}

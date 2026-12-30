@@ -39,7 +39,9 @@ public class MongoDbSnapshotCacheAutoConfiguration {
   @ConditionalOnMissingBean
   public SnapshotCache snapshotCache(
       @NonNull MongoClient client,
-      @Value("${spring.data.mongodb.database:factcast}") String databaseName,
+      // spring.data.mongodb.database was replaced by spring.mongodb.database in Spring Boot 4
+      @Value("${spring.mongodb.database:${spring.data.mongodb.database:factcast}}")
+          String databaseName,
       @NonNull MongoDbSnapshotProperties props) {
     return new MongoDbSnapshotCache(client, databaseName, props);
   }

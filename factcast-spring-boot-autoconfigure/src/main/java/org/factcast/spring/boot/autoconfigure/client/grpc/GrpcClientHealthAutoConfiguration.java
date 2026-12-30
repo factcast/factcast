@@ -32,7 +32,7 @@ import org.springframework.context.annotation.Bean;
 @ConditionalOnClass(GrpcFactStore.class)
 @ConditionalOnProperty(
     prefix = FACTCAST_GRPC_CLIENT_PREFIX,
-    name = "health",
+    name = "health-check-enabled",
     havingValue = "true",
     matchIfMissing = true)
 public class GrpcClientHealthAutoConfiguration {
