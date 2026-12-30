@@ -183,7 +183,7 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 |factcast.grpc.client.user |User if factcast-security is enabled. | |myUser
 |factcast.grpc.client.password |Password if factcast-security is enabled. | |myPassword
 |factcast.grpc.client.enable-fast-forward |If the server supports it, enables fast forwarding. This is supposed to speedup frequent queries that cluster around the end of the global fact stream and thus can use dedicated temporary rolling indexes. |true |false
-|factcast.grpc.client.max-inbound-message-size |The gRPC server will chunk messages to not exceed this. Note that one message might contain up to 1000 facts. This value disregards compression. The maximum for this value is 32MB, the minimum is 2 MB. Note that this also limits the maximum transaction bulk size. |3682304 |16m
+|factcast.grpc.client.max-inbound-message-size |The gRPC server will chunk messages to not exceed this. Note that one message might contain up to 1000 facts. This value disregards compression. The maximum for this value is 32MB, the minimum is 2 MB. Note that this also limits the maximum transaction bulk size. You can use the optional suffix 'm' to indicate MegaBytes. |3682304 |16m
 |factcast.grpc.client.resilience.enabled |Enables resilience mode for subscriptions. If enabled, subscriptions that fail due to networking errors will be transparently resubscribed. (since 0.5.5) |true |false
 |factcast.grpc.client.resilience.window |Defines the window in which a maximum of retries is defined. (since 0.5.5) |PT30S (30 seconds) |PT2M (2 Minutes)
 |factcast.grpc.client.resilience.attempts |Defines the maximum number of attempts that will be done (within a time window defined by resilience.window) before failing and escalating the last exception to the application. (since 0.5.5) |10 |25
@@ -224,7 +224,7 @@ See xref:ROOT:Setup/security.adoc[Security] for how to configure accounts and ro
 [cols="1,1,1,1",options="header"]
 |===
 |Property |Description |Default |Example
-|factcast.security.enabled |Set to false to allow gRPC clients to connect without credentials. Use this only when neither a `FactCastAccessConfiguration` (including one loaded from `factcast-access.json`) nor a custom `UserDetailsService` is configured. |true |false
+|factcast.security.enabled |Set to false to allow gRPC clients to connect without credentials. Only disable if neither a `FactCastAccessConfiguration` (including one loaded from `factcast-access.json`) nor a custom `UserDetailsService` is configured. |true |false
 |factcast.access.secrets.<account> |Secret of the given account. Needs to be defined for every account in the access configuration. Do not store secrets in plaintext on production systems. |none |factcast.access.secrets.brain=world
 |===
 

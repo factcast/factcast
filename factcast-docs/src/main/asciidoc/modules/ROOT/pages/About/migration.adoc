@@ -21,6 +21,15 @@ If you have set any of them, check that the configured value is still what you w
 
 The camelCase notation of the cron properties (for example, `factcast.store.indexCheckCron`) continues to work.
 
+[WARNING]
+====
+.The old key no longer disables the gRPC client health check
+If you set `factcast.grpc.client.health=false`, replace it with `factcast.grpc.client.health-check-enabled=false` before upgrading to 0.13.1.
+Otherwise, **0.13.1 ignores the old key and re-enables the check by default.**
+During a transient gRPC connection failure, the health indicator can then report `OUT_OF_SERVICE`.
+If your readiness probe includes this indicator, the application instance can temporarily stop receiving traffic.
+====
+
 The undocumented property `factcast.grpc.client.health` is no longer read.
 If you used it to disable the client health check, set `factcast.grpc.client.health-check-enabled` to `false` instead.
 
