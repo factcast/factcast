@@ -67,7 +67,7 @@ public class GrpcThreadingITest extends AbstractFactCastIntegrationTest {
   @Nested
   class Subscribed {
     @Test
-    public void test() {
+    public void test() throws InterruptedException {
       var s1 = new TestProjection(platformTransactionManager, jdbcTemplate, 1);
       var s2 = new TestProjection(platformTransactionManager, jdbcTemplate, 2);
 

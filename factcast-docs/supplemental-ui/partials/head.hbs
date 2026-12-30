@@ -4,4 +4,7 @@
 {{> head-meta}}
 <link rel="stylesheet" href="{{{uiRootPath}}}/css/site.css">
 <link rel="stylesheet" href="{{{uiRootPath}}}/css/vendor/glightbox.min.css">
+{{#if (eq env.SITE_SEARCH_PROVIDER 'lunr')}}
+<link rel="stylesheet" href="{{{uiRootPath}}}/css/search.css">
+{{/if}}
 <link rel="stylesheet" href="{{{uiRootPath}}}/css/custom.css">

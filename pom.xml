@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.factcast</groupId>
   <artifactId>factcast</artifactId>
-  <version>0.13.1-SNAPSHOT</version>
+  <version>0.13.3-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>factcast</name>
   <description>factcast is a 'good enough' event store using PostgreSQL
@@ -340,7 +340,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>3.8.0</version>
         <executions>
           <execution>
             <id>enforce-versions</id>
@@ -405,6 +405,9 @@
         <version>${maven.compiler.version}</version>
         <configuration>
           <useIncrementalCompilation>true</useIncrementalCompilation>
+          <!-- since JDK 23, javac does not run annotation processors (like lombok)
+            unless explicitly asked to -->
+          <proc>full</proc>
         </configuration>
       </plugin>
       <plugin>
@@ -694,6 +697,7 @@
         <module>factcast-docker-dep</module>
         <module>factcast-examples</module>
         <module>factcast-itests</module>
+        <module>factcast-properties-test</module>
       </modules>
     </profile>
     <profile>

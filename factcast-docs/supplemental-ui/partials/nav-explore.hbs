@@ -1,0 +1,30 @@
+<div class="nav-panel-explore{{#unless page.navigation}} is-active{{/unless}}" data-panel="explore">
+  {{#if page.component}}
+  <div class="context">
+    <span class="title">{{page.component.title}}</span>
+    <span class="version">{{#if (or page.componentVersion.version (ne page.componentVersion.displayVersion 'default'))}}{{page.componentVersion.displayVersion}}{{/if}}</span>
+  </div>
+  {{/if}}
+  <ul class="components">
+    {{#each site.components}}
+    {{#if ./latest.navigation}}
+    <li class="component{{#if (eq this @root.page.component)}} is-current{{/if}}">
+      <div class="title"><a href="{{{relativize ./url}}}">{{{./title}}}</a></div>
+      {{#if (or ./versions.[1] ./versions.[0].version (ne ./versions.[0].displayVersion 'default'))}}
+      <ul class="versions">
+        {{! Use the toolbar's page URLs, including aliases and missing-page fallbacks, for the current component. }}
+        {{#each (or (and (eq this @root.page.component) @root.page.versions) ./versions)}}
+        <li class="version
+          {{~#if (and (eq .. @root.page.component) (eq ./version @root.page.version))}} is-current{{/if~}}
+          {{~#if (eq ./version ../latest.version)}} is-latest{{/if~}}
+          {{~#if ./missing}} is-missing{{/if}}">
+          <a href="{{{relativize ./url}}}"{{#if ./missing}} title="Page unavailable in this version. Open the overview."{{/if}}>{{./displayVersion}}</a>
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
+    </li>
+    {{/if}}
+    {{/each}}
+  </ul>
+</div>

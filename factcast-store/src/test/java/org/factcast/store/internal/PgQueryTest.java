@@ -128,11 +128,6 @@ class PgQueryTest {
   }
 
   @Test
-  void testRoundtripInsertBeforeWithChunked() {
-    assertRoundtripInsertBeforeWithStrategy(StoreConfigurationProperties.CatchupStrategy.CHUNKED);
-  }
-
-  @Test
   void testRoundtripInsertBeforeWithHoldCursor() {
     assertRoundtripInsertBeforeWithStrategy(
         StoreConfigurationProperties.CatchupStrategy.CHUNKED_WITH_HOLD);

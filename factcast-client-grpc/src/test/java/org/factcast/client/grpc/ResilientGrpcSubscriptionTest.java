@@ -217,10 +217,10 @@ class ResilientGrpcSubscriptionTest {
 
     ThrowingBiConsumer<Subscription, Long> consumer =
         (s, l) -> {
-          sleep(300);
+          sleep(30);
           throw new RetryableException(new Exception());
         };
-    assertThatThrownBy(() -> uut.delegate(consumer, 1000)).isInstanceOf(TimeoutException.class);
+    assertThatThrownBy(() -> uut.delegate(consumer, 100)).isInstanceOf(TimeoutException.class);
   }
 
   @Test
@@ -594,7 +594,7 @@ class ResilientGrpcSubscriptionTest {
                   sh.set(s);
                 }
               },
-              1000);
+              100);
       assertThat(sh.getAndBlock(0)).isSameAs(s);
     }
 

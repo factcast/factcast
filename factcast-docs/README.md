@@ -33,8 +33,9 @@ document contents remain unchanged. Only the blog module
 from the current default-branch checkout is added to the newest stable version;
 development documentation and historical blog snapshots are excluded.
 
-Each release has permanent URLs under `/docs/<version>/`. Antora's native selectors
-switch between those versions. The site root and stable document links use the
+Each release has permanent URLs under `/docs/<version>/`. Both the sidebar and
+toolbar version selectors keep you on the same page. If a release lacks that
+page, its link opens the release overview. The site root and stable document links use the
 highest stable version. Compatibility pages under `/docs/latest/` redirect to the
 same page in that version and preserve query strings and anchors; image and
 attachment URLs under that prefix remain available too.
@@ -51,11 +52,23 @@ kotlin .github/kts/docs.main.kts
 See the [blog contributor guide](src/main/asciidoc/modules/blog/README.md) for authoring, drafts, pagination,
 RSS, a blog-only preview and validation with `mvn-lite -Ptest-blog verify`.
 
-Search results show documentation and blog matches in separate columns, stacked
-on smaller screens. Each result uses a linked breadcrumb title, such as
-“Setup / Properties”, to distinguish pages with identical names.
-With Chromium installed, run `mvn-lite -Ptest-search-ui verify`
-to check search and image lightboxes on desktop, mobile and local HTML files.
+Search covers the selected documentation version and the current blog. From the
+blog it uses the newest stable documentation. Select **All versions** to search
+older and newer releases too. Each page appears once under its linked breadcrumb,
+such as “Setup / Properties”. The title and section links open the selected release
+when it matches, otherwise the newest matching release. Use **Available in** to
+open a different matching version. Documentation and blog results appear side by
+side on desktop and stack on smaller screens.
+
+With Chromium installed, run these checks from `factcast-docs` for the
+single-version preview and multi-release site respectively. They exercise
+desktop and mobile search and image lightboxes, including local HTML files.
+
+```sh
+mvn-lite -Ptest-search-ui verify
+mvn-lite -Ptest-search-ui -Dantora.playbook=antora-playbook-release.yml verify
+```
+
 Set `CHROMIUM_BIN` if the executable
 is not available as `chromium` on your PATH.
 

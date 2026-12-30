@@ -17,7 +17,6 @@ package org.factcast.server.grpc;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
-import java.util.Collections;
 import lombok.Generated;
 import lombok.extern.slf4j.Slf4j;
 import org.factcast.server.security.auth.FactCastSecurityProperties;
@@ -27,7 +26,6 @@ import org.springframework.grpc.server.GlobalServerInterceptor;
 import org.springframework.grpc.server.security.AuthenticationProcessInterceptor;
 import org.springframework.grpc.server.security.GrpcSecurity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -42,29 +40,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @EnableMethodSecurity(securedEnabled = true, proxyTargetClass = true)
 public class FactCastSecurityConfiguration {
   @Bean
-  AuthenticationProvider authenticationProvider(
-      UserDetailsService uds, PasswordEncoder passwordEncoder) {
-    final DaoAuthenticationProvider provider = new DaoAuthenticationProvider(uds);
+  AuthenticationManager authenticationManager(
+      UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
+    // Keep the provider local so Spring can use UserDetailsService for global authentication.
+    var provider = new DaoAuthenticationProvider(userDetailsService);
     provider.setPasswordEncoder(passwordEncoder);
-    return provider;
-  }
-
-  @Bean
-  AuthenticationManager authenticationManager(AuthenticationProvider p) {
-    return new ProviderManager(Collections.singletonList(p));
+    return new ProviderManager(provider);
   }
 
   @Bean
   @GlobalServerInterceptor
   AuthenticationProcessInterceptor authenticationProcessInterceptor(
-      GrpcSecurity grpc,
-      FactCastSecurityProperties p,
-      AuthenticationProvider authenticationProvider)
+      GrpcSecurity grpc, FactCastSecurityProperties p, AuthenticationManager authenticationManager)
       throws Exception {
     if (p.isEnabled()) {
       return grpc.authorizeRequests(requests -> requests.allRequests().authenticated())
           .httpBasic(withDefaults())
-          .authenticationProvider(authenticationProvider)
+          .authenticationManager(authenticationManager)
           .build();
     }
 

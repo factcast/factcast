@@ -894,6 +894,18 @@ databaseChangeLog:
             stripComments: true
 
   - changeSet:
+      id: issue5241_log_notification_table
+      author: uweschaefer
+      comment: Make notification rows available to follow subscriptions on PostgreSQL read replicas
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: factcast/issue5241/log_notification_table.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: true
+
+  - changeSet:
       id: issue5143_drop_factstream_horizon
       author: uweschaefer
       comment: drop the persisted horizon, which is unused since 0.13.0

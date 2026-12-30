@@ -24,8 +24,6 @@
 |Property |Description |Default
 |factcast.store.persistent-transformation-cache |If transformed fact payloads are persistently cached into Postgres. |false
 |factcast.store.in-mem-transformation-cache-capacity |When using the inmem implementation of the transformation cache, this is the max number of entries cached. The minimum value here is 100. |100
-|factcast.store.delete-transformations-stale-for-days |When using the persistent implementation of the transformation cache, this is the minimum number of days a transformation result is not read before it is considered stale. This should free some space in a regular cleanup job. Setting this to `-1` disables cleanup of transformation results from the cache. |`-1` (disabled)
-|factcast.store.transformation-cache-compact-cron |Defines the cron schedule for compacting the transformation result cache. |`0 0 0 * * *` (at midnight)
 |===
 
 ---
@@ -48,11 +46,11 @@
 |factcast.store.tail-indexing-enabled |Enable/ disable xref:ROOT:Concept/tail-index.adoc[tail indexing]. |true
 |factcast.store.tail-management-cron |Cron schedule when tail rotation should be carried out. |`0 0 0 * * *` (at midnight)
 |factcast.store.tail-generations-to-keep |The number of tail indexes to keep. The higher the number, the slower the inserts. Probably 2 or 3 is a good value unless you have a very high tail rebuild frequency and not permanently connected applications (like offline clients for instance). Must be a positive number, maximum is 128. |3
-|factcast.store.minimum-tail-age |Minimum age of the youngest tail index, before a new one is created. |7 days
-|factcast.store.tail-creation-timeout |Index creation can hang for a long time in case of many open transactions. To avoid this, you can specify a timeout.; We will subtract 5 seconds from the given duration before applying it to setTimeout. |`23h59m`
+|factcast.store.minimum-tail-age |Minimum age of the youngest tail index, before a new one is created. |7d (7 days)
+|factcast.store.tail-creation-timeout |Index creation can hang for a long time in case of many open transactions. To avoid this, you can specify a timeout.; We will subtract 5 seconds from the given duration before applying it to setTimeout. |PT23H59M (23 hours, 59 minutes)
 |factcast.store.tail-indexing-fast-update-enabled |Controls if, when creating tail indexes, fastUpdate feature will be used. Note that depending on the pending list, this may introduce pauses when inserting facts (flushing the list). |true
 |factcast.store.tail-indexing-pending-list-limit |Maximum size of the pending list when using factUpdate. (See https://www.postgresql.org/docs/16/gin-tips.html). |4096
-|factcast.store.transformation-cache-page-size |Defines the max number of facts being scheduled for transformation in one go. Must be positive and not exceed 32000. |100
+|factcast.store.transformation-cache-page-size |Defines the max number of facts being scheduled for transformation in one go. Must be between 10 and 5000. |100
 |factcast.store.transformation-cache-buffer-size |Defines the max number of transformed facts being buffered in memory that will be flushed to the database in one go. Must be positive and not exceed 9999. |50
 |factcast.store.size-of-thread-pool-for-subscriptions |This is the number of threads we create for handling new subscriptions requests. It's implemented via a fixed thread pool. As soon as the subscription request finishes or enters phase 3 (follow) the thread is freed up again. In earlier versions we used the common FJP which limits the parallelism to the number of cores - 1. If you ever encounter too much database load or too high waiting time for subscriptions this can be an option. |100
 |factcast.store.size-of-thread-pool-for-buffered-transformations |This is the number of threads we create for handling buffered transformations. It's implemented via work stealing thread pool. In early versions we used the common FJP which limits the parallelism to the number of cores - 1. |25
@@ -92,7 +90,7 @@
 [cols="1,1,1",options="header"]
 |===
 |Property |Description |Default
-|factcast.snapshot.local.mem.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
+|factcast.snapshot.local.mem.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |10
 |===
 
 [#inmemanddisk-snapshots]
@@ -125,7 +123,7 @@
 |Property |Description |Default
 |factcast.snapshot.jdbc.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
 |factcast.snapshot.jdbc.snapshot-table-name |Optional name of the table for the snapshots. When not provided the default will be used |factcast_snapshot
-|factcast.snapshot.jdbc.snapshot-access-table-name |Optional name of the table for the snapshots access timestamp. When not provided the default will be used |factcast_snapshot_last_accessed
+|factcast.snapshot.jdbc.snapshot-access-table-name |Optional name of the table for the snapshots access timestamp. When not provided the default will be used |factcast_snapshot_access
 |===
 
 [#mongodb-snapshots]
@@ -136,6 +134,7 @@
 |===
 |Property |Description |Default
 |factcast.snapshot.mongodb.delete-snapshot-stale-for-days |Min number of days a snapshot is kept even though it is not read anymore. Must be a positive number. |90
+|spring.mongodb.database |Name of the database the snapshots are stored in. If it is not set, the former name `spring.data.mongodb.database` is used as a fallback. |factcast
 |===
 
 == Snapshot Serializers
@@ -158,9 +157,9 @@ Properties you can use to configure gRPC:
 |===
 |Property |Description |Default |Example
 |grpc.client.factstore.credentials |Deprecated. Please use `factcast.grpc.client.user` and `factcast.grpc.client.password` instead |none |myUserName:mySecretPassword
-|spring.grpc.client.channel.factstore.target |The address(es) of the FactCast server |none |static://localhost:9090
-|spring.grpc.client.channel.factstore.ssl.enabled |Enables or disables SSL |false |true
-|spring.grpc.client.channel.factstore.keepalive.time |The default delay before sending keepAlives. Defaults to 60s. Please note that shorter intervals increase the network burden for the server. | |300
+|spring.grpc.client.channel.factstore.target |The address(es) of the FactCast server |static://localhost:9090 |static://localhost:9090
+|spring.grpc.client.channel.factstore.ssl.enabled |Enables or disables SSL. If not set, SSL is enabled if `spring.grpc.client.channel.factstore.ssl.bundle` is configured. |none |true
+|spring.grpc.client.channel.factstore.keepalive.time |The default delay before sending keepAlives. Please note that shorter intervals increase the network burden for the server. |300 (5 minutes) |300
 |spring.grpc.client.channel.factstore.keepalive.without-calls |Configures whether keepAlive will be performed when there are no outstanding RPCs on a connection. |false |true
 |===
 
@@ -184,7 +183,7 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 |factcast.grpc.client.user |User if factcast-security is enabled. | |myUser
 |factcast.grpc.client.password |Password if factcast-security is enabled. | |myPassword
 |factcast.grpc.client.enable-fast-forward |If the server supports it, enables fast forwarding. This is supposed to speedup frequent queries that cluster around the end of the global fact stream and thus can use dedicated temporary rolling indexes. |true |false
-|factcast.grpc.client.max-inbound-message-size |The gRPC server will chunk messages to not exceed this. Note that one message might contain up to 1000 facts. This value disregards compression. The maximum for this value is 32MB, the minimum is 2 MB. Note that this also limits the maximum transaction bulk size. |3682304 |16m
+|factcast.grpc.client.max-inbound-message-size |The server splits responses into messages of up to 1000 facts each. This limit applies to the uncompressed message size and also limits the maximum transaction bulk size. Specify bytes or use a Spring data size such as `16MB`. Values below `2MB` or above `32MB` are adjusted to the nearest limit. |3682304 |16MB
 |factcast.grpc.client.resilience.enabled |Enables resilience mode for subscriptions. If enabled, subscriptions that fail due to networking errors will be transparently resubscribed. (since 0.5.5) |true |false
 |factcast.grpc.client.resilience.window |Defines the window in which a maximum of retries is defined. (since 0.5.5) |PT30S (30 seconds) |PT2M (2 Minutes)
 |factcast.grpc.client.resilience.attempts |Defines the maximum number of attempts that will be done (within a time window defined by resilience.window) before failing and escalating the last exception to the application. (since 0.5.5) |10 |25
@@ -198,8 +197,8 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 [cols="1,1,1,1",options="header"]
 |===
 |Property |Description |Default |Example
-|spring.grpc.server.keep-alive.permit-without-calls |Configures whether clients are allowed to send keep-alive HTTP/2 PINGs even if there are no outstanding RPCs on the connection |false |true
-|spring.grpc.server.keep-alive.permit-time |Specifies the most aggressive keep-alive time in seconds clients are permitted to configure. Defaults to 5min. |300 |100
+|spring.grpc.server.keepalive.permit.without-calls |Configures whether clients are allowed to send keep-alive HTTP/2 PINGs even if there are no outstanding RPCs on the connection |false |true
+|spring.grpc.server.keepalive.permit.time |Specifies the most aggressive keep-alive time in seconds clients are permitted to configure. Defaults to 5min. |300 |100
 |factcast.grpc.bandwidth.number-of-follow-requests-allowed-per-client-per-minute |After the given number of follow requests from the same client per minute, subscriptions are rejected with RESOURCE_EXHAUSTED |5 |5
 |factcast.grpc.bandwidth.initial-number-of-follow-requests-allowed-per-client |Ramp-up to compensate for client startup |50 |50
 |factcast.grpc.bandwidth.number-of-catchup-requests-allowed-per-client-per-minute |After the given number of catchup requests from the same client per minute, subscriptions are rejected with RESOURCE_EXHAUSTED |6000 |6000
@@ -210,9 +209,24 @@ Further details can be found here : `org.springframework.boot.grpc.client.autoco
 === gRPC Server Recommended Settings
 
 ----
-spring.grpc.server.keep-alive.permit-without-calls=true
-spring.grpc.server.keep-alive.permit-time=100
+spring.grpc.server.keepalive.permit.without-calls=true
+spring.grpc.server.keepalive.permit.time=100
 ----
+
+---
+
+[#security]
+
+== Security
+
+See xref:ROOT:Setup/security.adoc[Security] for how to configure accounts and roles.
+
+[cols="1,1,1,1",options="header"]
+|===
+|Property |Description |Default |Example
+|factcast.security.enabled |Set to false to allow gRPC clients to connect without credentials. Only disable if neither a `FactCastAccessConfiguration` (including one loaded from `factcast-access.json`) nor a custom `UserDetailsService` is configured. |true |false
+|factcast.access.secrets.<account> |Secret of the given account. Needs to be defined for every account in the access configuration. Do not store secrets in plaintext on production systems. |none |factcast.access.secrets.brain=world
+|===
 
 ---
 
@@ -248,7 +262,7 @@ The following properties only take effect as long as `factcast.store.internalExc
 |===
 |Property |Description |Default
 |vaadin.production-mode |Should be set to true, otherwise vaadin tries to generate a dev bundle which is not necessary, and probably will fail. |false
-|factcast.ui.report.store.path |The path under which reports are stored if no external ReportStore is configured. |/tmp/factcast-ui/report
+|factcast.ui.report.store.path |The path under which reports are stored. Required if no external ReportStore is configured. |---
 |factcast.ui.report.store.s3 |The name of the S3 Bucket in which the reports are stored by the S3ReportStore. This overrides factcast.ui.report.store.path |---
 |===
 

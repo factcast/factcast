@@ -81,7 +81,7 @@ public class Locked<I extends Projection> {
               .attempt(
                   () -> {
                     try {
-                      I updatedProjection = null;
+                      I updatedProjection;
 
                       if (projectionOrNull != null) {
                         factusMetrics.count(
@@ -89,7 +89,7 @@ public class Locked<I extends Projection> {
                             Tags.of(Tag.of(CLASS, projectionOrNull.getClass().getName())));
                         updatedProjection = update(projectionOrNull);
                       } else {
-
+                        updatedProjection = null;
                         factusMetrics.count(
                             CountedEvent.TRANSACTION_ATTEMPTS,
                             Tags.of(Tag.of(CLASS, MANUAL_FACT_SPECS)));
@@ -100,17 +100,17 @@ public class Locked<I extends Projection> {
                       RetryableTransactionImpl txWithLockOnSpecs =
                           createTransaction(factus, toPublish);
 
-                      try {
-                        InLockedOperation.enterLockedOperation();
-                        bodyToExecute.accept(updatedProjection, txWithLockOnSpecs);
-                        IntermediatePublishResult im =
-                            Attempt.publishUnlessEmpty(
-                                toPublish.stream().map(Supplier::get).collect(Collectors.toList()));
-                        txWithLockOnSpecs.onSuccess().ifPresent(im::andThen);
-                        return im;
-                      } finally {
-                        InLockedOperation.exitLockedOperation();
-                      }
+                      return InLockedOperation.call(
+                          () -> {
+                            bodyToExecute.accept(updatedProjection, txWithLockOnSpecs);
+                            IntermediatePublishResult im =
+                                Attempt.publishUnlessEmpty(
+                                    toPublish.stream()
+                                        .map(Supplier::get)
+                                        .collect(Collectors.toList()));
+                            txWithLockOnSpecs.onSuccess().ifPresent(im::andThen);
+                            return im;
+                          });
                     } catch (LockedOperationAbortedException aborted) {
                       throw aborted;
                     } catch (Throwable e) {

@@ -48,7 +48,6 @@ public class PgQueryBuilder {
 
   private final @NonNull Collection<FactSpec> factSpecs;
   private final boolean internalExclusionEnabled;
-  private String tempTableName = null;
   private boolean serialsOnly = false;
 
   public PgQueryBuilder(@NonNull Collection<FactSpec> specs, boolean internalExclusionEnabled) {
@@ -215,35 +214,15 @@ public class PgQueryBuilder {
   }
 
   public String createSQL() {
-
-    if (useTemporaryTable()) {
-      return "INSERT INTO "
-          + tempTableName
-          + "("
-          + PgConstants.COLUMN_SER
-          + ") SELECT "
-          + PgConstants.COLUMN_SER
-          + FROM
-          + PgConstants.TABLE_FACT
-          + WHERE
-          + createWhereClause();
-      // we don't need the order by here, because it will be ordered when reading from the temp
-      // table
-
-    } else
-      return "SELECT "
-          + (serialsOnly ? PgConstants.COLUMN_SER : PgConstants.PROJECTION_FACT)
-          + FROM
-          + PgConstants.TABLE_FACT
-          + WHERE
-          + createWhereClause()
-          + ORDER_BY
-          + PgConstants.COLUMN_SER
-          + " ASC";
-  }
-
-  private boolean useTemporaryTable() {
-    return tempTableName != null;
+    return "SELECT "
+        + (serialsOnly ? PgConstants.COLUMN_SER : PgConstants.PROJECTION_FACT)
+        + FROM
+        + PgConstants.TABLE_FACT
+        + WHERE
+        + createWhereClause()
+        + ORDER_BY
+        + PgConstants.COLUMN_SER
+        + " ASC";
   }
 
   // Probe recent serials before searching all matches. Both branches share one statement
@@ -280,17 +259,6 @@ public class PgQueryBuilder {
             + ") SELECT MAX(ser) FROM subq), 0)";
     log.trace("creating state SQL for {} - SQL={}", factSpecs, sql);
     return sql;
-  }
-
-  /**
-   * @deprecated will be removed with CHUNKED
-   * @param tempTableName
-   * @return
-   */
-  @Deprecated(since = "0.11.0", forRemoval = true)
-  public PgQueryBuilder useTempTable(@NonNull String tempTableName) {
-    this.tempTableName = tempTableName;
-    return this;
   }
 
   public PgQueryBuilder serialsOnly() {

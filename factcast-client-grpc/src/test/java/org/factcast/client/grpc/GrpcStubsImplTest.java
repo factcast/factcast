@@ -60,7 +60,7 @@ class GrpcStubsImplTest {
     ArgumentCaptor<ClientInterceptor> captor = ArgumentCaptor.forClass(ClientInterceptor.class);
     verify(stub).withInterceptors(captor.capture());
     verify(stub, never()).withDeadline(any());
-    verify(stub).withMaxInboundMessageSize(properties.getMaxInboundMessageSize());
+    verify(stub).withMaxInboundMessageSize(properties.maxInboundMessageSizeInBytes());
 
     Assertions.assertThat(captor.getValue()).hasFieldOrPropertyWithValue("extraHeaders", meta);
   }
@@ -77,7 +77,7 @@ class GrpcStubsImplTest {
     ArgumentCaptor<ClientInterceptor> captor = ArgumentCaptor.forClass(ClientInterceptor.class);
     verify(stub).withInterceptors(captor.capture());
     verify(stub, never()).withDeadline(any());
-    verify(stub).withMaxInboundMessageSize(properties.getMaxInboundMessageSize());
+    verify(stub).withMaxInboundMessageSize(properties.maxInboundMessageSizeInBytes());
 
     Assertions.assertThat(captor.getValue()).hasFieldOrPropertyWithValue("extraHeaders", meta);
   }
@@ -95,7 +95,7 @@ class GrpcStubsImplTest {
     ArgumentCaptor<ClientInterceptor> captor = ArgumentCaptor.forClass(ClientInterceptor.class);
     verify(stub).withInterceptors(captor.capture());
     verify(stub, atLeastOnce()).withDeadline(any());
-    verify(stub).withMaxInboundMessageSize(properties.getMaxInboundMessageSize());
+    verify(stub).withMaxInboundMessageSize(properties.maxInboundMessageSizeInBytes());
 
     Assertions.assertThat(captor.getValue()).hasFieldOrPropertyWithValue("extraHeaders", meta);
   }
@@ -112,7 +112,7 @@ class GrpcStubsImplTest {
     ArgumentCaptor<ClientInterceptor> captor = ArgumentCaptor.forClass(ClientInterceptor.class);
     verify(stub).withInterceptors(captor.capture());
     verify(stub, never()).withDeadline(any());
-    verify(stub).withMaxInboundMessageSize(properties.getMaxInboundMessageSize());
+    verify(stub).withMaxInboundMessageSize(properties.maxInboundMessageSizeInBytes());
 
     Assertions.assertThat(captor.getValue()).hasFieldOrPropertyWithValue("extraHeaders", meta);
   }
@@ -128,7 +128,7 @@ class GrpcStubsImplTest {
     ArgumentCaptor<ClientInterceptor> captor = ArgumentCaptor.forClass(ClientInterceptor.class);
     verify(stub).withInterceptors(captor.capture());
     verify(stub, never()).withDeadline(any());
-    verify(stub).withMaxInboundMessageSize(properties.getMaxInboundMessageSize());
+    verify(stub).withMaxInboundMessageSize(properties.maxInboundMessageSizeInBytes());
 
     Assertions.assertThat(captor.getValue()).hasFieldOrPropertyWithValue("extraHeaders", meta);
   }

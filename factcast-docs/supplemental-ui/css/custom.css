@@ -237,9 +237,13 @@ body.landing .doc h1.page {
 
 /* Give documentation and blog matches room to read without interleaving their results. */
 .navbar .search-result-dropdown-menu {
-    width: min(72rem, calc(100vw - 2rem));
+    width: min(38rem, calc(100vw - 2rem));
     min-width: 0;
     max-width: none;
+}
+
+.navbar .search-result-dropdown-menu:has(.search-result-group + .search-result-group) {
+    width: min(72rem, calc(100vw - 2rem));
 }
 
 .navbar .search-result-columns {
@@ -260,11 +264,15 @@ body.landing .doc h1.page {
     padding: 0 .5rem;
 }
 
-.search-result-group:only-child {
+.search-result-columns > :only-child {
     grid-column: 1 / -1;
 }
 
-.search-result-group h2 {
+.search-group-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
     position: sticky;
     top: 0;
     z-index: 1;
@@ -273,7 +281,83 @@ body.landing .doc h1.page {
     border-bottom: 1px solid #ddd;
     background: #fff;
     color: #1e1e1e;
+}
+
+.search-group-header h2 {
+    margin: 0;
     font-size: .95rem;
+}
+
+.search-scope,
+.search-version,
+.search-empty {
+    font-size: .8rem;
+    color: #485463;
+}
+
+.search-scope {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    margin-left: auto;
+    cursor: pointer;
+}
+
+.search-scope input {
+    margin: 0;
+    accent-color: #174d8c;
+}
+
+.search-empty {
+    display: block;
+    overflow-wrap: anywhere;
+    padding: .5rem;
+    margin: 0;
+}
+
+.search-sections,
+.search-versions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .2rem .75rem;
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+}
+
+.search-versions {
+    margin-top: .35rem;
+    color: #63676d;
+}
+
+.search-versions a,
+.search-sections a,
+.search-more summary {
+    color: #174d8c;
+}
+
+.search-more summary {
+    cursor: pointer;
+    display: inline;
+}
+
+.search-more a {
+    margin-left: .75rem;
+}
+
+.search-result-document-title .search-result-highlight {
+    background: #e8f2ff;
+}
+
+.search-result-group .search-result-item a:focus-visible,
+.search-more summary:focus-visible {
+    outline: 2px solid #174d8c;
+    outline-offset: 2px;
+}
+
+.search-result-document-title + .search-sections,
+.search-empty .search-scope {
+    margin-top: .35rem;
 }
 
 .search-result-group .search-result-item {
@@ -321,7 +405,8 @@ body.landing .doc h1.page {
         width: 100%;
     }
 
-    .navbar .search-result-dropdown-menu {
+    .navbar .search-result-dropdown-menu,
+    .navbar .search-result-dropdown-menu:has(.search-result-group + .search-result-group) {
         position: static;
         width: 100%;
     }

@@ -82,7 +82,7 @@ public class GrpcStubsImpl implements GrpcStubs {
       stub = stub.withDeadline(deadline);
     }
     stub = stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(meta));
-    stub = stub.withMaxInboundMessageSize(properties.getMaxInboundMessageSize());
+    stub = stub.withMaxInboundMessageSize(properties.maxInboundMessageSizeInBytes());
     return stub.withWaitForReady();
   }
 

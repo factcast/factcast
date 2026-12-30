@@ -45,7 +45,7 @@ public class PGTailIndexManagerImpl implements PGTailIndexManager {
   private final PgMetrics pgMetrics;
 
   @Override
-  @Scheduled(cron = "${factcast.store.tailManagementCron:0 0 0 * * *}")
+  @Scheduled(cron = "${factcast.store.tail-management-cron:0 0 0 * * *}")
   // Here we only need to ensure not two tasks are running in parallel until index
   // creation was triggered. Lock is automatically refreshed every 2,5minutes
   @SchedulerLock(name = "triggerTailCreation", lockAtMostFor = "5m")
