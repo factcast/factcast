@@ -176,6 +176,30 @@ class JsonSchemaEngineTest {
       assertThat(schema.validate("{\"a\": " + value + "}").isEmpty()).isEqualTo(valid);
     }
 
+    /** Within arrays and objects, 1 and 1.0 are not the same. */
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "{\"enum\": [1]}|1|true",
+          "{\"enum\": [[1]]}|[1]|true",
+          "{\"enum\": [[1]]}|[1.0]|false",
+          "{\"enum\": [[1.0]]}|[1.0]|true",
+          "{\"enum\": [[1.0]]}|[1]|false",
+          "{\"const\": {\"b\": 1}}|{\"b\": 1}|true",
+          "{\"const\": {\"b\": 1}}|{\"b\": 1.0}|false",
+          "{\"const\": {\"b\": 1.5}}|{\"b\": 1.5}|true",
+          "{\"uniqueItems\": true}|[1.0, 2.0]|true",
+          "{\"uniqueItems\": true}|[1.0, 1.0]|false",
+          "{\"minimum\": 2}|1.0|false",
+          "{\"multipleOf\": 2}|4.0|true"
+        })
+    void comparesNumbers(String keyword, String value, boolean valid) {
+      JsonSchema schema = compile("{\"properties\": {\"a\": " + keyword + "}}");
+
+      assertThat(schema.validate("{\"a\": " + value + "}").isEmpty()).isEqualTo(valid);
+    }
+
     @Test
     void lastDuplicateKeyWins() {
       JsonSchema schema = compile("{\"properties\": {\"a\": {\"type\": \"string\"}}}");
@@ -207,9 +231,36 @@ class JsonSchemaEngineTest {
       "email, a@, false",
       "hostname, example.com, true",
       "hostname, not_a_host, false",
+      "ipv4, 127.0.0.1, true",
       "ipv4, 999.0.0.1, false",
+      "ipv6, ::1, true",
+      "ipv6, 127.0.0.1, false",
       "uri, https://example.com, true",
       "uri, relative/path, false",
+      "uri, //example.com/path, false",
+      "uri, http://[, false",
+      "uri-reference, relative/path, true",
+      "uri-reference, not a uri, false",
+      "uri-template, '/a/{b}{?c,d}', true",
+      "uri-template, /a/{b, false",
+      "time, 10:15:30Z, true",
+      "time, 10:15:30.123+01:00, true",
+      "time, 10:15, false",
+      "regex, ^a+$, true",
+      "regex, a(, false",
+      "json-pointer, '', true",
+      "json-pointer, /a~0b/~1/0, true",
+      "json-pointer, a/b, false",
+      "json-pointer, /a~, false",
+      "json-pointer, /a~2, false",
+      "relative-json-pointer, 0, true",
+      "relative-json-pointer, 12/a/b, true",
+      "relative-json-pointer, 1#, true",
+      "relative-json-pointer, 0/a, true",
+      "relative-json-pointer, 01, false",
+      "relative-json-pointer, /a, false",
+      "relative-json-pointer, 1a, false",
+      "relative-json-pointer, 1#a, false",
       // formats that are not known
       "uuid, not-a-uuid, true",
       "duration, 5 minutes, true",
@@ -223,7 +274,21 @@ class JsonSchemaEngineTest {
     @ParameterizedTest
     @CsvSource({
       "date, 2026-13-16, true",
+      "uri, https://example.com, true",
+      "uri, //example.com/path, true",
+      "uri, relative/path, false",
+      "json-pointer, a/b, false"
+    })
+    void validatesFormatsOfDraft6(String format, String value, boolean valid) {
+      assertThat(isValid("http://json-schema.org/draft-06/schema#", format, value))
+          .isEqualTo(valid);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "date, 2026-13-16, true",
       "uri, relative/path, true",
+      "json-pointer, a/b, true",
       "ipv4, 999.0.0.1, false",
     })
     void validatesFormatsOfDraft4(String format, String value, boolean valid) {

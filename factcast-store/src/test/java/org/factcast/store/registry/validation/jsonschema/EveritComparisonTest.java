@@ -30,6 +30,7 @@ import java.util.concurrent.Future;
 import java.util.stream.Stream;
 import lombok.SneakyThrows;
 import org.factcast.store.StoreConfigurationProperties.ValidationStrategy;
+import org.factcast.test.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -38,17 +39,25 @@ import org.junit.jupiter.params.provider.MethodSource;
  * Ensures that every {@link ValidationStrategy} accepts and rejects the same facts as everit,
  * whether or not everit is right.
  *
+ * <p>This is not a unit test only because it takes a while.
+ *
  * <p>Before switching the strategy, you can check the schemas and examples of your own registry:
  *
  * <pre>
- * ./mvnw -pl factcast-store test -Dtest=EveritComparisonTest \
+ * ./mvnw -pl factcast-store verify -DskipUnitTests -Dit.test=EveritComparisonTest \
  *   -Dfactcast.validation.corpus=/path/to/registry-source
  * </pre>
  *
  * With {@code -Dfactcast.validation.generated-schemas=3000}, more than the default number of
  * generated schemas are used.
  */
+@IntegrationTest
 class EveritComparisonTest {
+
+  static {
+    // Before JDK 22, every response of the HttpServer would be delayed by 40 ms (JDK-6968351).
+    System.setProperty("sun.net.httpserver.nodelay", "true");
+  }
 
   private static final int GENERATED_SCHEMAS =
       Integer.getInteger("factcast.validation.generated-schemas", 50);
