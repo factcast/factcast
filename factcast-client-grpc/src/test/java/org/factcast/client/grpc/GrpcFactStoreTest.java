@@ -152,7 +152,7 @@ class GrpcFactStoreTest {
 
   @Test
   void configureWithBatchSize1() {
-    when(properties.getMaxInboundMessageSize()).thenReturn(1777);
+    when(properties.maxInboundMessageSizeInBytes()).thenReturn(1777);
     Metadata meta = GrpcFactStore.prepareMetaData(properties, "client-id");
     assertThat(meta.get(Headers.CLIENT_MAX_INBOUND_MESSAGE_SIZE)).isEqualTo("1777");
   }

@@ -365,7 +365,8 @@ public class GrpcFactStore implements FactStore {
       meta.put(Headers.FAST_FORWARD, "true");
     }
 
-    meta.put(Headers.CLIENT_MAX_INBOUND_MESSAGE_SIZE, String.valueOf(p.getMaxInboundMessageSize()));
+    meta.put(
+        Headers.CLIENT_MAX_INBOUND_MESSAGE_SIZE, String.valueOf(p.maxInboundMessageSizeInBytes()));
 
     if (clientId != null) {
       meta.put(Headers.CLIENT_ID, clientId);

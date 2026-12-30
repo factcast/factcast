@@ -39,6 +39,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.core.type.classreading.CachingMetadataReaderFactory;
 import org.springframework.core.type.classreading.MetadataReader;
+import org.springframework.util.unit.DataSize;
 
 /** Makes sure that the documented properties match the code. */
 class DocumentedPropertiesTest {
@@ -205,12 +206,15 @@ class DocumentedPropertiesTest {
     if (Set.of("", "none", "---").contains(text)) {
       return actual == null;
     }
-    if (actual instanceof Duration duration) {
-      try {
+    try {
+      if (actual instanceof Duration duration) {
         return DurationStyle.detectAndParse(text, ChronoUnit.SECONDS).equals(duration);
-      } catch (IllegalArgumentException e) {
-        return false;
       }
+      if (actual instanceof DataSize size) {
+        return DataSize.parse(text).equals(size);
+      }
+    } catch (IllegalArgumentException e) {
+      return false;
     }
     return text.equals(String.valueOf(actual));
   }
