@@ -80,7 +80,6 @@ At the **time of writing (0.9.11)**, the metrics exposed by the namespaces group
 |invalidateStateToken |`timer` |Time to invalidate the state token used for optimistic locking. The client can abort the transaction and let the server invalidate the token used for consistency.; Ref: xref:ROOT:Usage/factus/optimistic-locking.adoc[optimistic locking]
 |notifyRoundTripLatency |`timer` |Time it takes for a notify on the database to be echoed back to the listener (roundtrip).
 |resultStreamStart |`timer` |Time it takes to start the stream of result sets after querying for events for a specific subscription.
-|advanceFactStreamHorizon    |`timer` |Time to advance the persisted fact and notification horizon on the primary database, including the publication lock wait and transaction.
 |selectDistinctNotifications |`timer` |Time to query distinct namespace and type pairs for notifications within the current horizon.
 |notificationsPerFetch |Distribution summary |Records one batch-size sample per successful fetch, including zero for an empty result. Each distinct namespace and type pair contributes one to the batch size.
 |catchupFact |`meter` |Counts the number of facts returned by a catchup subscription or catchup part of a follow subscription request (e.g. Factus managed projections) managed by the EventStore.; Ref: xref:ROOT:Concept/fact.adoc[concepts]

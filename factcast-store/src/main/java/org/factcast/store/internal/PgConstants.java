@@ -70,10 +70,6 @@ public class PgConstants {
           + " = '"
           + IS_INVALID
           + "'";
-  public static final String HORIZON_COLUMN_FACT_SER = "fact_ser";
-  public static final String HORIZON_COLUMN_FACT_ID = "fact_id";
-  public static final String HORIZON_COLUMN_NOTIFICATION_SER = "notification_ser";
-  public static final String TABLE_HORIZON = "factstream_horizon";
 
   private static final String TABLE_TOKENSTORE = "tokenstore";
 

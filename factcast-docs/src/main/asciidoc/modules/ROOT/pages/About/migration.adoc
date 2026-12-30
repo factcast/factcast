@@ -80,6 +80,16 @@ In oder to guarantee a smooth and safe transition, there are two ways to go forw
 
 Note that 0.12.7-migration-to-0.13 is not an official release, and you should not use it unless for this migration.
 
+[WARNING]
+====
+Do not perform a rolling upgrade from any 0.12.x version (including 0.12.7-migration-to-0.13) directly to a version later than 0.13.0.
+
+Versions after 0.13.0 drop the obsolete `factstream_horizon` table on startup. Servers running 0.12.5 or a later 0.12.x version still depend on that table and will fail as soon as it is gone.
+Either complete the rolling upgrade to 0.13.0 on all servers first, or stop all 0.12.x servers before starting the later version.
+
+Once the table has been dropped, you can no longer roll back to 0.12.5 or a later 0.12.x version without recreating it manually.
+====
+
 === New exclusion mechanism replaces former "Blacklist"
 
 Maintaining a separate table of factIds to be filtered out of every result turned out to be inefficient.
