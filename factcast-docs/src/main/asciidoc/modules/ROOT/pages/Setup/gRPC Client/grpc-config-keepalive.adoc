@@ -17,7 +17,7 @@ into gRPC related client server communication troubles.
 [cols="1,1,1,1", options="header"]
 |===
 |Property |Description |Recommended |Default
-|`spring.grpc.client.channel.factstore.keepalive.time` |The default delay before sending keepAlives. Please note that shorter intervals increase the network burden for the server. |300 |60
+|`spring.grpc.client.channel.factstore.keepalive.time` |The default delay before sending keepAlives. Please note that shorter intervals increase the network burden for the server. |300 |300
 |`spring.grpc.client.channel.factstore.keepalive.without-calls` |Configures whether keepAlive will be performed when there are no outstanding RPCs on a connection. |true |false
 |===
 
