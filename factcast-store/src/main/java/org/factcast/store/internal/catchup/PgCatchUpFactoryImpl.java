@@ -22,7 +22,6 @@ import org.factcast.core.subscription.FactStreamHorizon;
 import org.factcast.core.subscription.SubscriptionRequestTO;
 import org.factcast.store.StoreConfigurationProperties;
 import org.factcast.store.internal.PgMetrics;
-import org.factcast.store.internal.catchup.chunked.PgChunkedCatchup;
 import org.factcast.store.internal.catchup.chunkedwithhold.PgChunkedWithHoldCursorCatchup;
 import org.factcast.store.internal.catchup.cursor.PgCursorCatchup;
 import org.factcast.store.internal.pipeline.*;
@@ -41,7 +40,6 @@ public class PgCatchUpFactoryImpl implements PgCatchupFactory {
   }
 
   @Override
-  @SuppressWarnings("java:S5738")
   public PgCatchup create(
       @NonNull SubscriptionRequestTO request,
       @NonNull PushbackServerPipeline pipeline,
@@ -57,8 +55,6 @@ public class PgCatchUpFactoryImpl implements PgCatchupFactory {
 
     log.debug("Using catchup strategy {}", props.getCatchupStrategy());
     return switch (props.getCatchupStrategy()) {
-      case CHUNKED ->
-          new PgChunkedCatchup(props, metrics, request, pipeline, serial, horizon, ds, phase);
       case CHUNKED_WITH_HOLD ->
           new PgChunkedWithHoldCursorCatchup(
               props, metrics, request, pipeline, serial, horizon, ds, phase);

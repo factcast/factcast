@@ -340,7 +340,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>3.8.0</version>
         <executions>
           <execution>
             <id>enforce-versions</id>
@@ -405,6 +405,9 @@
         <version>${maven.compiler.version}</version>
         <configuration>
           <useIncrementalCompilation>true</useIncrementalCompilation>
+          <!-- since JDK 23, javac does not run annotation processors (like lombok)
+            unless explicitly asked to -->
+          <proc>full</proc>
         </configuration>
       </plugin>
       <plugin>

@@ -89,9 +89,7 @@ public class PgFactStoreInternalConfiguration {
   public static final int LISTENER_POOL_CORE_SIZE = LISTENER_POOL_MAX_SIZE;
   public static final long LISTENER_POOL_KEEP_ALIVE_SECONDS = 30;
 
-  /**
-   * may be overruled by defining a @Primary DeduplicatingEventBus in PgFactStoreAutoConfiguration
-   */
+  // Only allocate a listener pool if no custom or deduplicating bus has been registered.
   @Bean
   @ConditionalOnMissingBean(EventBus.class)
   public EventBus regularEventBus(@NonNull PgMetrics metrics) {

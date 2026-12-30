@@ -242,7 +242,6 @@ public class StoreConfigurationProperties implements InitializingBean {
 
   public enum CatchupStrategy {
     CURSOR,
-    CHUNKED,
     CHUNKED_WITH_HOLD
   }
 

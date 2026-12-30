@@ -49,22 +49,32 @@ public class HttpRegistryFileFetcher implements RegistryFileFetcher {
 
   @NonNull private final RegistryMetrics registryMetrics;
 
-  private final RetryTemplate retry =
-      new RetryTemplateBuilder()
-          .retryOn(RegistryFileFetchException.class)
-          .exponentialBackoff(50, 1.5, 500)
-          .maxAttempts(10)
-          .build();
+  private final RetryTemplate retry;
 
   public HttpRegistryFileFetcher(@NonNull URL baseUrl, @NonNull RegistryMetrics registryMetrics) {
     this(baseUrl, ValidationConstants.OK_HTTP, registryMetrics);
+  }
+
+  HttpRegistryFileFetcher(
+      @NonNull URL baseUrl,
+      @NonNull OkHttpClient client,
+      @NonNull RegistryMetrics registryMetrics) {
+    this(baseUrl, client, registryMetrics, 50, 500);
   }
 
   @VisibleForTesting
   HttpRegistryFileFetcher(
       @NonNull URL baseUrl,
       @NonNull OkHttpClient client,
-      @NonNull RegistryMetrics registryMetrics) {
+      @NonNull RegistryMetrics registryMetrics,
+      long initialBackoffMillis,
+      long maxBackoffMillis) {
+    retry =
+        new RetryTemplateBuilder()
+            .retryOn(RegistryFileFetchException.class)
+            .exponentialBackoff(initialBackoffMillis, 1.5, maxBackoffMillis)
+            .maxAttempts(10)
+            .build();
     this.client = client;
     this.baseUrl = baseUrl;
     this.registryMetrics = registryMetrics;
