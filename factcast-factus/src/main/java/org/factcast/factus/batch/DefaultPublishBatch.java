@@ -24,6 +24,8 @@ import org.factcast.core.*;
 import org.factcast.factus.event.*;
 import org.factcast.factus.event.EventObject;
 
+@Deprecated(since = "0.13.3", forRemoval = true)
+@SuppressWarnings("removal")
 @RequiredArgsConstructor
 public class DefaultPublishBatch implements PublishBatch {
 

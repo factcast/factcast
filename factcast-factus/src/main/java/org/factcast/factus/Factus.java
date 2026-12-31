@@ -72,9 +72,11 @@ public interface Factus extends SimplePublisher, ProjectionAccessor, Closeable {
   <T> T publish(@NonNull List<EventObject> e, @NonNull Function<List<Fact>, T> resultFn);
 
   /**
-   * creates a batch that can be passed around and added to. It is different from publishing a list
-   * of events in the respect that a batch can be markedAborted.
+   * @deprecated Assemble the events first, then call {@link #publish(List)}. Closing a batch can
+   *     publish the events already added even when preparation throws an exception.
    */
+  @Deprecated(since = "0.13.3", forRemoval = true)
+  @SuppressWarnings("removal")
   @NonNull
   PublishBatch batch();
 

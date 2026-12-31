@@ -21,9 +21,11 @@ import org.factcast.core.Fact;
 import org.factcast.factus.event.EventObject;
 
 /**
- * a Batch that can be passed around and defers publishing until either execute or close is called.
- * Note that a batch can be marked to be aborted.
+ * @deprecated Use {@link org.factcast.factus.Factus#publish(List)} after preparing all events.
+ *     Unless executed or explicitly aborted, a batch publishes on close even when the enclosing
+ *     block exits with an exception.
  */
+@Deprecated(since = "0.13.3", forRemoval = true)
 @SuppressWarnings({"unused", "UnusedReturnValue"})
 public interface PublishBatch extends AutoCloseable {
   PublishBatch add(EventObject p);

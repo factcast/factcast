@@ -67,6 +67,7 @@ class FactusTest {
             }
 
             @Override
+            @SuppressWarnings("removal")
             public @NonNull PublishBatch batch() {
               return null;
             }

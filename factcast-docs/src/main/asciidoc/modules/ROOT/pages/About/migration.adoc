@@ -1,6 +1,38 @@
 = Migration Guide
 :icons: font
 
+== Upgrading to 0.13.3
+
+[#publish-batch]
+
+=== Replace `Factus.batch()` with explicit list publication
+
+`Factus.batch()`, `PublishBatch` and `DefaultPublishBatch` are deprecated for removal.
+Existing batches retain their behavior. Unless you execute or explicitly abort a batch,
+`close()` publishes the events collected so far, even when an exception interrupts the block.
+
+[source,java]
+----
+// Before
+try (var batch = factus.batch()) {
+    batch.add(firstEvent);
+    batch.add(prepareSecondEvent());
+}
+
+// After
+factus.publish(List.of(firstEvent, prepareSecondEvent()));
+----
+
+If `prepareSecondEvent()` throws, the old code can publish `firstEvent` alone.
+The new code calls `publish` only after both events are ready.
+
+* For incremental assembly, collect events in an `ArrayList<EventObject>` and call `factus.publish(events)` once.
+* Replace `markAborted(...)` by returning or throwing before publication. Update any callers that expect `BatchAbortedException` to handle the chosen failure signal.
+* Replace `batch.execute(resultFn)` with `factus.publish(events, resultFn)`.
+* For mixed inputs, convert events with `factus.toFact(event)` and publish the resulting list of facts in one call to `FactCast.publish`.
+
+See xref:ROOT:Usage/factus/publishing.adoc[Publication] for examples.
+
 == Upgrading to 0.13.2
 
 === Catchup Strategy `CHUNKED` Has Been Removed
