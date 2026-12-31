@@ -70,6 +70,8 @@ public class FactusImpl implements Factus {
       Collections.synchronizedSet(new LinkedHashSet<>());
 
   @Override
+  @Deprecated(since = "0.13.3", forRemoval = true)
+  @SuppressWarnings("removal")
   public @NonNull PublishBatch batch() {
     return new DefaultPublishBatch(fc, eventConverter);
   }

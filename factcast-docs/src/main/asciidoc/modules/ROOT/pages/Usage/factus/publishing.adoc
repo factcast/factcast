@@ -1,75 +1,61 @@
 = Publication
 :icons: font
 
-The publishing side is easy and should be intuitive to use. Factus offers a few methods to publish either events (or facts if you happen to have handcrafted ones) to FactCast.
-
-[source,java]
-----
-public interface Factus extends SimplePublisher, ProjectionAccessor, Closeable {
-
-    /**
-     * publishes a single event immediately
-     */
-    default void publish(@NonNull EventObject eventPojo) {
-        publish(eventPojo, f -> null);
-    }
-
-    /**
-     * publishes a list of events immediately in an atomic manner (all or none)
-     */
-    default void publish(@NonNull List<EventObject> eventPojos) {
-        publish(eventPojos, f -> null);
-    }
-
-    /**
-     * publishes a single event immediately and transforms the resulting facts
-     * to a return type with the given resultFn
-     */
-    <T> T publish(@NonNull EventObject e, @NonNull Function<Fact, T> resultFn);
-
-    /**
-     * publishes a list of events immediately in an atomic manner (all or none)
-     * and transforms the resulting facts to a return type with the given
-     * resultFn
-     */
-    <T> T publish(@NonNull List<EventObject> e, @NonNull Function<List<Fact>, T> resultFn);
-
-    /**
-     * In case you'd need to assemble a fact yourself
-     */
-    void publish(@NonNull Fact f);
-
-// ...
-
-----
-
-As you can see, you can either call a void method, or pass a function that translates the published facts to a return value, in case you need it.
+Call `factus.publish(event)` to publish a single event. Factus converts it to a fact and sends it to FactCast.
+If you have already assembled a `Fact`, you can pass it directly to `factus.publish(fact)`.
 
 == Batches
 
-Just like FactCast's `publish(List<Fact>)`, you can publish a list of events/facts atomically.
-
-However, in some more complex scenarios, it might be more appropriate to have an object to pass around (and maybe mark aborted) where different parts of the code can contribute events/facts to publish to.
-This is what **PublishBatch** is used for:
+To publish several events atomically, call `factus.publish` once with a list.
+FactCast stores the entire list in order or stores none of it.
 
 [source,java]
 ----
-public interface PublishBatch extends AutoCloseable {
-    PublishBatch add(EventObject p);
-
-    PublishBatch add(Fact f);
-
-    void execute() throws BatchAbortedException;
-
-    <R> R execute(Function<List<Fact>, R> resultFunction) throws BatchAbortedException;
-
-    PublishBatch markAborted(String msg);
-
-    PublishBatch markAborted(Throwable cause);
-
-    void close(); // checks if either aborted or executed already, otherwise will execute
-}
-
+factus.publish(List.of(
+    new UserCreated(firstId, "John"),
+    new UserCreated(secondId, "Paul")));
 ----
 
-In order to use this, just call `Factus::batch` to create a new PublishBatch object.
+When several methods contribute events, pass them a `List<EventObject>` and publish after all preparation succeeds.
+
+[source,java]
+----
+List<EventObject> events = new ArrayList<>();
+events.add(new UserCreated(firstId, "John"));
+events.add(new UserCreated(secondId, "Paul"));
+factus.publish(events);
+----
+
+If preparation throws, execution never reaches `publish`.
+When the decision to publish depends on facts that another writer might change, use
+xref:ROOT:Usage/factus/optimistic-locking.adoc[optimistic locking] and queue the events with `tx.publish(events)` inside the attempt.
+
+== Use the published facts
+
+For a single event, pass a `Function<Fact, T>` to obtain a result after publication.
+For a list, pass a `Function<List<Fact>, T>`. The function receives the facts in publication order.
+
+[source,java]
+----
+UUID id = factus.publish(event, Fact::id);
+List<UUID> ids = factus.publish(events, facts -> facts.stream().map(Fact::id).toList());
+----
+
+The function runs after the write succeeds. Throwing an exception there leaves the facts published.
+
+== Combine events and raw facts
+
+If a single write must include both kinds of input, convert each event with `factus.toFact` and pass the combined list to the low-level `FactCast` client.
+
+[source,java]
+----
+List<Fact> facts = List.of(factus.toFact(event), rawFact);
+factCast.publish(facts);
+----
+
+[WARNING]
+====
+`Factus.batch()` and `PublishBatch` are deprecated for removal.
+An unexecuted batch can publish on `close()` even if an exception interrupted preparation.
+See the xref:ROOT:About/migration.adoc#publish-batch[migration guide] for how to replace existing batches.
+====

@@ -315,20 +315,14 @@ class FactusClientTest extends AbstractFactCastIntegrationTest {
     UUID aggregateId = randomUUID();
     assertThat(factus.find(TestAggregate.class, aggregateId)).isEmpty();
 
-    factus
-        .batch()
-        // 8 increment events for test aggregate
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(aggregateId))
-        .add(new TestAggregateIncremented(randomUUID()))
-        .add(new TestAggregateIncremented(randomUUID()))
-        .execute();
+    var events = new ArrayList<EventObject>();
+    for (int i = 0; i < 8; i++) {
+      events.add(new TestAggregateIncremented(aggregateId));
+    }
+    // Other aggregates' events must not affect the count.
+    events.add(new TestAggregateIncremented(randomUUID()));
+    events.add(new TestAggregateIncremented(randomUUID()));
+    factus.publish(events);
 
     TestAggregate a = factus.fetch(TestAggregate.class, aggregateId);
     // We started with magic number 42, incremented 8 times -> magic number
@@ -347,13 +341,12 @@ class FactusClientTest extends AbstractFactCastIntegrationTest {
   void simpleSnapshotProjectionRoundtrip() {
     assertThat(factus.fetch(SnapshotUserNames.class)).isNotNull();
 
-    factus
-        .batch()
-        .add(new UserCreated(johnsId, "John"))
-        .add(new UserCreated(randomUUID(), "Paul"))
-        .add(new UserCreated(randomUUID(), "George"))
-        .add(new UserCreated(randomUUID(), "Ringo"))
-        .execute();
+    factus.publish(
+        List.of(
+            new UserCreated(johnsId, "John"),
+            new UserCreated(randomUUID(), "Paul"),
+            new UserCreated(randomUUID(), "George"),
+            new UserCreated(randomUUID(), "Ringo")));
 
     var fabFour = factus.fetch(SnapshotUserNames.class);
     assertThat(fabFour.count()).isEqualTo(4);
@@ -439,7 +432,7 @@ class FactusClientTest extends AbstractFactCastIntegrationTest {
 
     UUID one = randomUUID();
     UUID two = randomUUID();
-    factus.batch().add(new UserCreated(one, "One")).add(new UserCreated(two, "Two")).execute();
+    factus.publish(List.of(new UserCreated(one, "One"), new UserCreated(two, "Two")));
 
     assertThat(userCount.count()).isEqualTo(before);
     factus.update(userCount);
@@ -467,7 +460,7 @@ class FactusClientTest extends AbstractFactCastIntegrationTest {
 
     UUID one = randomUUID();
     UUID two = randomUUID();
-    factus.batch().add(new UserCreated(one, "One")).add(new UserCreated(two, "Two")).execute();
+    factus.publish(List.of(new UserCreated(one, "One"), new UserCreated(two, "Two")));
 
     assertThat(userCount.count()).isEqualTo(before);
     factus.update(userCount);
@@ -519,13 +512,12 @@ class FactusClientTest extends AbstractFactCastIntegrationTest {
 
     externalizedUserNames.clear();
 
-    factus
-        .batch()
-        .add(new UserCreated(johnsId, "John"))
-        .add(new UserCreated(randomUUID(), "Paul"))
-        .add(new UserCreated(randomUUID(), "George"))
-        .add(new UserCreated(randomUUID(), "Ringo"))
-        .execute();
+    factus.publish(
+        List.of(
+            new UserCreated(johnsId, "John"),
+            new UserCreated(randomUUID(), "Paul"),
+            new UserCreated(randomUUID(), "George"),
+            new UserCreated(randomUUID(), "Ringo")));
 
     var fabFour = externalizedUserNames;
     factus.update(fabFour);

@@ -539,6 +539,7 @@ class FactusImplTest {
   }
 
   @Nested
+  @SuppressWarnings("removal")
   class WhenBatching {
 
     @Captor private ArgumentCaptor<List<Fact>> factListCaptor;
@@ -565,6 +566,23 @@ class FactusImplTest {
               fact -> assertThatJson(fact.jsonPayload()).and(f -> f.node("val").isEqualTo("a")))
           .anySatisfy(
               fact -> assertThatJson(fact.jsonPayload()).and(f -> f.node("val").isEqualTo("b")));
+    }
+
+    @Test
+    void closingAfterPreparationFailsStillPublishesTheFactsAlreadyAdded() {
+      var first = toFact(new SimpleEventObject("first"));
+      var failure = new IllegalStateException("Could not prepare the second event");
+
+      assertThatThrownBy(
+              () -> {
+                try (var batch = underTest.batch()) {
+                  batch.add(first);
+                  throw failure;
+                }
+              })
+          .isSameAs(failure);
+
+      verify(fc).publish(List.of(first));
     }
 
     @Test
