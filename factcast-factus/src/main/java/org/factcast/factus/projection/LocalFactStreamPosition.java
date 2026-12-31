@@ -19,7 +19,8 @@ import lombok.NonNull;
 import org.factcast.core.FactStreamPosition;
 
 final class LocalFactStreamPosition {
-  private FactStreamPosition factStreamPosition;
+  // Factus.waitFor polls this position without acquiring the delivery thread's write token.
+  private volatile FactStreamPosition factStreamPosition;
 
   public FactStreamPosition factStreamPosition() {
     return factStreamPosition;
