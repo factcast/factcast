@@ -244,6 +244,27 @@ class FactusTest {
     }
 
     @Test
+    void observesProgressFromTheDeliveryThread() throws Exception {
+      UUID factId = UUID.randomUUID();
+      when(underTest.serialOf(factId)).thenReturn(OptionalLong.of(2));
+      var projection = new LocalSubscribedProjection() {};
+      var position = FactStreamPosition.of(factId, 2L);
+      var delivery = new Thread(() -> projection.factStreamPosition(position));
+
+      underTest.waitFor(
+          projection,
+          factId,
+          Duration.ofSeconds(5),
+          attempt -> {
+            // Start delivery only after the caller has observed the initial empty position.
+            if (attempt == 1) delivery.start();
+            return 1;
+          });
+
+      assertThat(projection.factStreamPosition()).isEqualTo(position);
+    }
+
+    @Test
     void timesOutOnFactNotConsumed() {
       UUID factId = UUID.randomUUID();
       when(underTest.serialOf(factId)).thenReturn(OptionalLong.of(2));
