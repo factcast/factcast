@@ -8,7 +8,7 @@
   </div>
   <aside th:replace="~{fragments/projections :: pets}"></aside>
   <dl class="details">
-    <div><dt>Type</dt><dd th:text="${pet.details.petType}"></dd></div>
+    <div><dt>Type</dt><dd th:text="${pet.petTypeName}"></dd></div>
     <div><dt>Owner</dt><dd><a th:href="@{/owners/{o}(o=${pet.ownerId})}" th:text="|${owner.firstName} ${owner.lastName}|"></a></dd></div>
     <div><dt>Birth Date</dt><dd th:text="${pet.details.birthDate}"></dd></div>
     <div th:if="${pet.deceased()}"><dt>Deceased</dt><dd th:text="${pet.diedOn}"></dd></div>
@@ -18,7 +18,7 @@
     <a class="button" th:unless="${pet.deceased()}" th:href="@{/owners/{o}/pets/{p}/visits/new(o=${pet.ownerId},p=${pet.petId})}">＋ Add Visit</a>
   </div>
   <aside th:replace="~{fragments/projections :: petHistory}"></aside>
-  <div th:replace="~{fragments/records :: visits(${visits})}"></div>
+  <div th:replace="~{fragments/records :: visits(${visits}, false)}"></div>
   <h2>Manage Pet</h2>
   <th:block th:unless="${pet.deceased()}">
     <details>
@@ -26,11 +26,12 @@
       <p>The pet’s visit history will move with them to the new owner.</p>
       <p th:if="${candidates.isEmpty()}"><a th:href="@{/owners/new}">Register another owner</a> before transferring this pet.</p>
       <form th:unless="${candidates.isEmpty()}" method="post" th:action="@{/pets/{id}/transfer(id=${pet.petId})}">
+        <input type="hidden" name="previousOwnerId" th:value="${pet.ownerId}">
         <label for="newOwnerId">New Owner</label>
         <div class="inline">
           <select id="newOwnerId" name="newOwnerId" required>
             <option value="">Select an owner</option>
-            <option th:each="o : ${candidates}" th:value="${o.ownerId}" th:text="|${o.details.firstName} ${o.details.lastName} · ${o.details.address}, ${o.details.city}|"></option>
+            <option th:each="o : ${candidates}" th:value="${o.key}" th:text="|${o.value.firstName} ${o.value.lastName} · ${o.value.address}, ${o.value.city}|"></option>
           </select>
           <button>Transfer Ownership</button>
         </div>
@@ -48,6 +49,6 @@
       </form>
     </details>
   </th:block>
-  <details th:replace="~{fragments/fields :: delete(@{/pets/{id}/delete(id=${pet.petId})}, 'Pet', 'This removes the pet and all their visits from the clinic records.')}"></details>
+  <details th:replace="~{fragments/fields :: delete(@{/pets/{id}/delete(id=${pet.petId})}, 'Pet', 'This removes the pet and all their visits from the clinic records.', ~{})}"></details>
 </main>
 </html>

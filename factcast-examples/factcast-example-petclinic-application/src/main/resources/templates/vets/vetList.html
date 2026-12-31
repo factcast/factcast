@@ -7,7 +7,7 @@
     <thead><tr><th>Name</th><th>Specialties</th></tr></thead>
     <tbody><tr th:each="vet : ${vets}">
       <td><a th:href="@{/vets/{id}(id=${vet.vetId})}" th:text="|${vet.firstName} ${vet.lastName}|"></a></td>
-      <td><span th:each="specialty : ${vet.specialties}" class="tag" th:text="${specialty}"></span><span th:if="${vet.specialties.isEmpty()}">None</span></td>
+      <td><span th:each="specialty : ${vet.specialties}" class="tag" th:text="${specialty.name}"></span><span th:if="${vet.specialties.isEmpty()}">None</span></td>
     </tr></tbody>
   </table>
   <p th:if="${vets.isEmpty()}">No veterinarians registered yet.</p>

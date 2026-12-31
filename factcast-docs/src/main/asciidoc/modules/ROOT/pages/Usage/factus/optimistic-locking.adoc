@@ -1,156 +1,113 @@
 = Optimistic Locking
 :icons: font
+:clinic: https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic-application
+:code: {clinic}/src/main/java/org/factcast/example/petclinic
+:tests: {clinic}/src/test/java/org/factcast/example/petclinic
 
-To make business decisions, you need a model to base those decisions on. In most cases, it is important that this
-model is consistent with the facts published at the time of the decision and that the model is up-to-date.
+Two people try to register `alex` at the same time.
+Both can read the same list of usernames, see that `alex` is available and decide to publish a registration.
+How can the clinic accept just one of them?
 
-For example, we want to ensure that the username is unique for the whole system.
-In case of (potentially) distributed applications and especially in case of eventsourced applications,
-this can be a difficult problem.
-For sure what you want to avoid is pessimistic locking for all sorts of reasons,
-which leaves us with optimistic locking as a choice.
+In xref:ROOT:Usage/factus/petclinic.adoc[PetClinic], *Setup → Create User* demonstrates this uniqueness rule.
+It grants no sign-in or event store access.
+The Java excerpts below come from the application and its integration tests.
 
-On a general level, optimistic locking:
+== Choose what can invalidate the decision
 
-- **tries** _to make a change_ and then _to write that change_ **or**
-- if something happens in the meantime that could invalidate this change,
-  _discard the change_ and **try again** taking the new state into account.
+Each registration generates a fresh user UUID.
+A lock on that UUID would miss a competing registration with the same name and a different UUID.
+Instead, lock on the facts that can change the answer to “Is this username available?”
+FactCast checks whether those facts have changed as part of the write. You don't need to maintain a version counter on each user.
 
-Often this is done by adding a `versionId` or `timestamp` to a particular Entity/Aggregate to detect concurrent changes.
-
-This process can be _repeated until the change is either successful or definitively unsuccessful and needs to be
-rejected_.
-
-For our example that would mean:
-
-If a new user registers,
-
-. check if the username is already taken
-   - if so, reject the registration
-   - if not, prepare a change that creates the user
-. check if a new user was created in between, and
-   - repeat from the beginning if this is the case
-   - execute the change while making sure no other change can interfere.
-
-In FactCast/Factus, there is no need to assign a `versionId` or `timestamp` to an aggregate or even have aggregates for
-that matter.
-All you have to do is to define a _scope_ of an optimistic lock to check for concurrent changes in order to either
-discard the prepared changes and try again, or to publish the prepared change if there was no interfering change in
-between.
-
-Let's look at the example above:
-
-Consider, you have a `SnapshotProjection` `UserNames` that we have seen before.
+The {code}/projections/UserIndex.java[UserIndex snapshot projection] records every registered username.
+PetClinic only creates users, so a single handler covers all changes to that set.
 
 [source,java]
 ----
-public class UserNames implements SnapshotProjection {
-
-  private final Map<UUID, String> existingNames = new HashMap<>();
-
-  @Handler
-  void apply(UserCreated created) {
-    existingNames.put(created.aggregateId(), created.userName());
-  }
-
-  @Handler
-  void apply(UserDeleted deleted, FactHeader header) {
-    existingNames.remove(deleted.aggregateId());
-  }
-
-  boolean contains(String name) {
-    return existingNames.values().contains(name);
-  }
-
-// ...
+include::example$petclinic/UserIndex.java[tag=user-index,indent=0]
 ----
 
-In order to implement the use case above (enforcing unique usernames), what we can do is basically:
+Factus derives the lock scope from the projection's xref:ROOT:Usage/factus/projections/filtering.adoc[fact specifications].
+Here, any `UserCreated` fact can trigger a retry, even for a different username.
+A visit booking cannot.
+
+== Check the rule inside the attempt
+
+In {code}/service/PetClinicCommands.java[PetClinicCommands], `createUser` builds the proposed event once.
+Every attempt uses the same user UUID and checks the name against a fresh view of the index.
 
 [source,java]
 ----
-UserNames names=factus.fetch(UserNames.class);
-
-if(names.contains(cmd.userName)){
-    // reject the change
-} else {
-    UserCreated prepared=new UserCreated(cmd.userId,cmd.userName));
-    // publish the prepared UserCreated Event
-}
+include::example$petclinic/PetClinicCommands.java[tag=create-user,indent=0]
 ----
 
-Now in order to make sure that the code above is re-attempted until there was no interference relevant to the UserNames
-Projection and also that the business decision (the simple if clause) is always based on the latest up-to-date data,
-Factus offers a simple syntax:
+. FactCast captures the current state of the facts in the lock scope. Factus refreshes the projection and calls the attempt with the projection and a `RetryableTransaction`.
+. The assertion rejects a duplicate. Factus wraps the failure in `LockedOperationAbortedException`, and PetClinic's `commandFailure` returns the validation error to the caller.
+. If the name is available, `tx.publish` queues the event. FactCast publishes the queued facts atomically only if the lock scope is unchanged.
+. If a matching fact arrived in the meantime, Factus discards the queued events and tries again with an updated index.
+
+A check made before `attempt` would run only once. The retry would reuse a decision made before the competing registration.
+
+=== What happens on a retry?
+
+The {tests}/service/PetClinicUseCasesIntegrationTest.java[use case tests] arrange for a second request to publish between the first request's check and its conditional write.
+
+[cols="1,1,3",options="header"]
+|===
+|First request |Other request commits |Outcome on retry
+
+|`alex` |`alex`
+|The refreshed index contains `alex`. The assertion rejects the first request. Only one registration exists.
+
+|`robin` |`jamie`
+|The refreshed index contains `jamie`. The first request can still register `robin` with its original user UUID.
+|===
+
+[#on-success]
+
+== Run a callback after success
+
+An attempt can run several times. Register work that depends on success with `tx.onSuccess` so a discarded attempt cannot trigger it.
+In {tests}/examples/OnSuccessExampleTest.java[OnSuccessExampleTest], a competing registration forces the first attempt to retry.
+The test records which attempt ran its callback, then submits the same username again to demonstrate an explicit abort.
 
 [source,java]
 ----
-/**
- * optimistically 'locks' on a SnapshotProjection
- */
-<P extends SnapshotProjection> Locked<P> withLockOn(@NonNull Class<P> snapshotClass);
+include::example$petclinic/OnSuccessExampleTest.java[tag=on-success,indent=0]
 ----
 
-Applied to our example that would be
+Only attempt 2 adds a confirmation. Calling `tx.abort` ends the later request without retrying or running its callback.
+The callback runs in the application after publication. A callback failure leaves the facts published, and a process crash can prevent the callback from running.
+Use it for work that can tolerate missed delivery.
 
-[source,java]
-----
-UserRegistrationCommand cmd=...    // details not important here
+== Other lock scopes and options
 
-factus
-    .withLockOn(UserNames.class)
-    .retries(10)                     // optional call to limit the number of retries
-    .intervalMillis(50)              // optional call to insert pause with the given number of milliseconds in between attempts
-    .attempt((names,tx)->{
-        if(names.contains(cmd.userName)){
-           tx.abort("The Username is already taken - please choose another one.");
-        } else {
-           tx.publish(new UserCreated(cmd.userId,cmd.userName));
-        }
-    });
-----
+[cols="2,3",options="header"]
+|===
+|Lock scope |When to use it
 
-As you can see here, the attempt call receives a BiConsumer that consumes
+|`factus.withLockOn(UserIndex.class)`
+|A snapshot projection covers a rule shared by many records, such as username uniqueness.
 
-. your defined scope, updated to the latest changes in the fact stream
-. a `RetryableTransaction` that you use to either publish to or abort.
+|`factus.withLockOn(Pet.class, petId)`
+|An aggregate supplies the current state for one ID. Factus uses its handlers and filters to determine which facts can invalidate the decision.
 
-Note that you can use either a `SnapshotProjection` (including aggregates) as well as a `ManagedProjection` to lock on.
-**A `SubscribedProjection` however is not usable here**, due to the fact that they are in nature eventual consistent,
-which
-breaks a necessary precondition for optimistic locking.
+|`factus.withLockOn(vetIndex)`
+|Factus updates this managed projection before each attempt, so the vet directory includes recent specialty assignments.
 
-Also note that you should not (and cannot) publish to Factus directly when executing an attempt, as this would
-potentially
-break the purpose of the optimistic lock, and can lead to infinite loops.
+|`factus.withLockOn(specs)`
+|Supply explicit `FactSpec` values when the decision spans several aggregates. The attempt receives only the transaction. Include every fact that can invalidate the decision in the scope.
+|===
 
-In certain cases you might want to access the facts that were published inside the attempt block. Similar to the
-`org.factcast.factus.Factus#publish` method that has overloads where you can specify a `Function<Fact, T> resultFn`,
-you can pass a similar `resultFn` or simply a `Runnable` to the `attempt` method. After successful publication this
-function will be called with a `List<Fact>` containing the published facts (in the order of publication). The return
-value of the function will be returned by the `attempt` method.
+A subscribed projection cannot serve as a lock scope because it can lag behind the stream.
+Inside an attempt, use `tx.publish` to queue changes. Calling `factus.publish` directly is prohibited because it would bypass the conditional write.
+Use `tx.find` or `tx.fetch` for additional reads. These reads do not extend the lock scope.
 
-[source,java]
-----
-import java.time.Duration;
+*Retry limits.* Chain `.retries(10).intervalMillis(50L)` before `.attempt(body)` to allow ten attempts in total and pause 50 milliseconds between attempts.
+The defaults are ten attempts and no pause. Exhausting the limit raises `OptimisticRetriesExceededException`.
+An explicit abort or a failed assertion stops the operation immediately.
 
-var passwordFactId = factus
-    .withLockOn(UserNames.class)
-    .attempt((names, tx) -> {
-        tx.publish(new UserCreated(cmd.userId, cmd.userName));
-        tx.publish(new UserPasswordChanged(cmd.userId, cmd.newPasswordHash));
-     }, facts -> {
-        // facts[0] -> UserCreated
-        // facts[1] -> UserPasswordChanged
-        // as published facts, both now have serial and fact id set.
-
-        // simple example only, do something more robust here
-        return facts.get(1).id();
-     });
-
-// and now use the fact id as needed, e.g. in a waitFor
-factus.waitFor(subscribedPasswordProjection, passwordFactId, Duration.ofSeconds(2));
-----
-
-For further details on failure handling,
-please consult the JavaDocs, or look at the provided examples.
+*Publication results.* The overload `attempt(body, resultFn)` passes the successfully published facts to a `Function<List<Fact>, R>` in publication order and returns its result.
+For a command that publishes one fact, `+facts -> facts.getFirst().id()+` returns its ID.
+You can pass that ID to `factus.waitFor(subscribedProjection, factId, timeout)` to wait for a subscription to reach that position.
+Use `attempt(body, runnable)` when you only need a notification after success.

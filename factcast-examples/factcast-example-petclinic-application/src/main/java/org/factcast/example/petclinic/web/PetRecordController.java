@@ -17,8 +17,12 @@ package org.factcast.example.petclinic.web;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.factcast.example.petclinic.domain.OwnerDetails;
 import org.factcast.example.petclinic.service.PetClinicCommands;
 import org.factcast.example.petclinic.service.PetClinicQueries;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -42,12 +46,17 @@ class PetRecordController {
     model.addAttribute("pet", pet);
     model.addAttribute("visits", history.visits());
     model.addAttribute("today", LocalDate.now(clock));
-    model.addAttribute("owner", queries.findOwner(pet.ownerId()).orElseThrow().details());
+    var owners = queries.ownerDetails();
+    model.addAttribute("owner", Optional.ofNullable(owners.get(pet.ownerId())).orElseThrow());
     if (!pet.deceased()) {
       model.addAttribute(
           "candidates",
-          queries.findOwners("").stream()
-              .filter(owner -> !owner.ownerId().equals(pet.ownerId()))
+          owners.entrySet().stream()
+              .filter(owner -> !owner.getKey().equals(pet.ownerId()))
+              .sorted(
+                  Map.Entry.comparingByValue(
+                      Comparator.comparing(OwnerDetails::lastName)
+                          .thenComparing(OwnerDetails::firstName)))
               .toList());
     }
     return "pets/petDetails";
@@ -56,10 +65,11 @@ class PetRecordController {
   @PostMapping("/transfer")
   String transfer(
       @PathVariable("petId") UUID id,
-      @RequestParam("newOwnerId") UUID ownerId,
+      @RequestParam("previousOwnerId") UUID previousOwnerId,
+      @RequestParam("newOwnerId") UUID newOwnerId,
       RedirectAttributes redirect) {
     try {
-      commands.transferOwnership(id, ownerId);
+      commands.transferOwnership(id, previousOwnerId, newOwnerId);
       redirect.addFlashAttribute("message", "Ownership transferred.");
     } catch (IllegalArgumentException invalid) {
       redirect.addFlashAttribute("problem", invalid.getMessage());

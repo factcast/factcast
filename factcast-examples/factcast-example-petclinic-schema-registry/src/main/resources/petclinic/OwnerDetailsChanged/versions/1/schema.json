@@ -6,13 +6,18 @@
   "required": ["ownerId", "firstName", "lastName", "address", "city", "telephone"],
   "properties": {
     "ownerId": {"$ref": "#/definitions/uuid"},
-    "firstName": {"type": "string", "minLength": 1},
-    "lastName": {"type": "string", "minLength": 1},
-    "address": {"type": "string", "minLength": 1},
-    "city": {"type": "string", "minLength": 1},
-    "telephone": {"type": "string", "minLength": 1}
+    "firstName": {"$ref": "#/definitions/nonBlank"},
+    "lastName": {"$ref": "#/definitions/nonBlank"},
+    "address": {"$ref": "#/definitions/nonBlank"},
+    "city": {"$ref": "#/definitions/nonBlank"},
+    "telephone": {"$ref": "#/definitions/nonBlank"}
   },
   "definitions": {
+    "nonBlank": {
+      "$comment": "Match a character that Java String.isBlank() treats as non-whitespace.",
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+    },
     "uuid": {
       "type": "string",
       "format": "uuid",

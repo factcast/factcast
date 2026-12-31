@@ -50,6 +50,7 @@
 ** Factus API (high-level)
 *** xref:Usage/factus/index.adoc[Overview]
 *** xref:Usage/factus/introduction.adoc[Introduction]
+*** xref:Usage/factus/petclinic.adoc[PetClinic example]
 *** xref:Usage/factus/setup.adoc[Setup]
 *** xref:Usage/factus/publishing.adoc[Publication]
 

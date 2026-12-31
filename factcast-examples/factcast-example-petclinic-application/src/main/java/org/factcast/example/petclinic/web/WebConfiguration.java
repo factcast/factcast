@@ -29,7 +29,8 @@ import org.springframework.web.servlet.support.RequestDataValueProcessor;
 @Configuration(proxyBeanMethods = false)
 class WebConfiguration implements WebMvcConfigurer {
   @Bean
-  String vetRefreshInterval(@Value("${petclinic.vet-index.refresh-delay}") Duration delay) {
+  String petTypeRefreshInterval(
+      @Value("${petclinic.pet-type-catalog.refresh-delay}") Duration delay) {
     if (delay.getNano() != 0) return delay.toMillis() + " ms";
     return delay.toSeconds() == 1 ? "1 second" : delay.toSeconds() + " seconds";
   }

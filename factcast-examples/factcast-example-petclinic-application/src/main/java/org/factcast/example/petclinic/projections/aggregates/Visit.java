@@ -16,7 +16,7 @@
 package org.factcast.example.petclinic.projections.aggregates;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.UUID;
 import lombok.Getter;
 import org.factcast.example.petclinic.events.*;
 import org.factcast.factus.FilterByAggIdProperty;
@@ -24,85 +24,97 @@ import org.factcast.factus.Handler;
 import org.factcast.factus.serializer.ProjectionMetaData;
 import org.springframework.util.Assert;
 
-@ProjectionMetaData(revisionId = "2")
+@ProjectionMetaData(revisionId = "5")
 public final class Visit extends ClinicAggregate {
-  public enum Status {
-    SCHEDULED,
-    UNCONFIRMED,
-    CANCELLED,
-    COMPLETED
-  }
-
   @Getter private UUID petId;
-  @Getter private String description;
-  private final List<LocalDate> scheduledDates = new ArrayList<>();
-  @Getter private LocalDate cancelledOn;
-  @Getter private LocalDate completedOn;
+  private LocalDate visitDate;
+  private boolean closed;
 
   public UUID visitId() {
     return aggregateId();
   }
 
-  public List<LocalDate> scheduledDates() {
-    return List.copyOf(scheduledDates);
+  public static VisitBookedV1 book(
+      UUID ownerId, UUID petId, UUID visitId, LocalDate date, String description) {
+    validateDescription(description);
+    return VisitBookedV1.builder()
+        .ownerId(ownerId)
+        .petId(petId)
+        .visitId(visitId)
+        .visitDate(date)
+        .description(description)
+        .build();
   }
 
-  public LocalDate visitDate() {
-    return scheduledDates.getLast();
+  public VisitDescriptionChangedV1 changeDescription(UUID ownerId, String description) {
+    validateDescription(description);
+    return VisitDescriptionChangedV1.builder()
+        .ownerId(ownerId)
+        .petId(petId)
+        .visitId(visitId())
+        .description(description)
+        .build();
   }
 
-  public Status statusOn(LocalDate today) {
-    if (cancelledOn != null) {
-      return Status.CANCELLED;
-    }
-    if (completedOn != null) {
-      return Status.COMPLETED;
-    }
-    return visitDate().isBefore(today) ? Status.UNCONFIRMED : Status.SCHEDULED;
+  public VisitRescheduledV1 reschedule(UUID ownerId, LocalDate newDate, LocalDate today) {
+    requireOpen();
+    Assert.isTrue(newDate.isAfter(today), "Visit date must be in the future");
+    Assert.isTrue(!newDate.equals(visitDate), "Visit date is unchanged");
+    return VisitRescheduledV1.builder()
+        .ownerId(ownerId)
+        .petId(petId)
+        .visitId(visitId())
+        .previousVisitDate(visitDate)
+        .newVisitDate(newDate)
+        .build();
+  }
+
+  public VisitCancelledV1 cancel(UUID ownerId, LocalDate today) {
+    requireOpen();
+    return VisitCancelledV1.builder()
+        .ownerId(ownerId)
+        .petId(petId)
+        .visitId(visitId())
+        .cancelledOn(today)
+        .build();
+  }
+
+  private static void validateDescription(String description) {
+    Assert.hasText(description, "A reason for the visit is required");
   }
 
   public void requireOpen() {
-    Assert.isTrue(completedOn == null && cancelledOn == null, "Visit is already closed");
+    Assert.isTrue(!closed, "Visit is already closed");
   }
 
   @Handler
   @FilterByAggIdProperty("visitId")
   private void apply(VisitBookedV1 e) {
     petId = e.petId();
-    description = e.description();
-    scheduledDates.add(e.visitDate());
+    visitDate = e.visitDate();
   }
 
   @Handler
   @FilterByAggIdProperty("visitId")
   private void apply(VisitRescheduledV1 e) {
-    scheduledDates.add(e.newVisitDate());
+    visitDate = e.newVisitDate();
   }
 
   @Handler
   @FilterByAggIdProperty("visitId")
   private void apply(VisitCancelledV1 e) {
-    cancelledOn = e.cancelledOn();
+    closed = true;
   }
 
   @Handler
   @FilterByAggIdProperty("visitId")
   private void apply(VisitCompletedV1 e) {
-    completedOn = e.completedOn();
+    closed = true;
   }
 
   @Handler
   @FilterByAggIdProperty("visitId")
   private void apply(VisitDeletedV1 e) {
     markDeleted();
-  }
-
-  @Handler
-  @FilterByAggIdProperty("visitId")
-  private void apply(VisitDetailsChangedV1 e) {
-    description = e.description();
-    if (!visitDate().equals(e.visitDate())) {
-      scheduledDates.add(e.visitDate());
-    }
   }
 }

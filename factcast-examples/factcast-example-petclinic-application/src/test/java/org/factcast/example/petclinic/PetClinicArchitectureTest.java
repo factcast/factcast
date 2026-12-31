@@ -15,6 +15,7 @@
  */
 package org.factcast.example.petclinic;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.type;
 import static com.tngtech.archunit.core.importer.ImportOption.Predefined.DO_NOT_INCLUDE_TESTS;
@@ -28,12 +29,16 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.Generated;
 import lombok.NonNull;
 import org.factcast.example.petclinic.service.PetClinicQueries;
+import org.factcast.factus.SimplePublisher;
+import org.factcast.factus.projection.Projection;
 import org.junit.jupiter.api.Test;
 
 class PetClinicArchitectureTest {
   private static final String BASE = PetClinicApplication.class.getPackageName();
   private static final String DOMAIN = BASE + ".domain..";
+  private static final String HELPERS = BASE + ".helpers..";
   private static final String VIEWS = BASE + ".service.views..";
+  private static final String LOOKUPS = BASE + ".projections";
   private static final String AGGREGATES = BASE + ".projections.aggregates..";
   private static final String EVENTS = BASE + ".events..";
   private static final String WEB = BASE + ".web..";
@@ -55,7 +60,9 @@ class PetClinicArchitectureTest {
         .layer("Views")
         .definedBy(VIEWS)
         .layer("Lookups")
-        .definedBy(BASE + ".projections")
+        .definedBy(LOOKUPS)
+        .layer("Helpers")
+        .definedBy(HELPERS)
         .layer("Aggregates")
         .definedBy(AGGREGATES)
         .layer("Domain")
@@ -67,7 +74,11 @@ class PetClinicArchitectureTest {
         .whereLayer("Services")
         .mayOnlyAccessLayers("Lookups", "Aggregates", "Events", "Views", "Domain")
         .whereLayer("Lookups")
-        .mayOnlyAccessLayers("Events", "Views", "Domain")
+        .mayOnlyAccessLayers("Events", "Views", "Domain", "Helpers")
+        .whereLayer("Helpers")
+        .mayOnlyBeAccessedByLayers("Lookups")
+        .whereLayer("Helpers")
+        .mayNotAccessAnyLayer()
         .whereLayer("Aggregates")
         .mayOnlyAccessLayers("Events", "Domain")
         .whereLayer("Events")
@@ -111,6 +122,25 @@ class PetClinicArchitectureTest {
         .dependOnClassesThat()
         .resideInAnyPackage("org.factcast.core..", "org.factcast.factus..")
         .check(PRODUCTION);
+  }
+
+  @Test
+  void aggregatesLeaveLockingAndPublicationToTheCommandService() {
+    noClasses()
+        .that()
+        .resideInAPackage(AGGREGATES)
+        .should()
+        .dependOnClassesThat(
+            resideInAnyPackage("org.factcast.factus.lock..", "org.factcast.core.lock..")
+                .or(assignableTo(SimplePublisher.class)))
+        .check(PRODUCTION);
+  }
+
+  @Test
+  void lookupProjectionsAreIndependentOfEachOther() {
+    // Projections can share helpers such as VisitRecords. The query service combines their results.
+    var lookup = resideInAnyPackage(LOOKUPS).and(assignableTo(Projection.class));
+    noClasses().that(lookup).should().dependOnClassesThat(lookup).check(PRODUCTION);
   }
 
   @Test

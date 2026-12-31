@@ -18,12 +18,8 @@ package org.factcast.example.petclinic.web;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.factcast.example.petclinic.service.PetClinicQueries;
-import org.factcast.example.petclinic.service.views.OwnerView;
-import org.factcast.example.petclinic.service.views.PetView;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -70,27 +66,15 @@ class ClinicController {
 
   @GetMapping("/pets")
   String pets(@RequestParam(name = "page", defaultValue = "1") int page, Model model) {
-    model.addAttribute("pets", page(queries.listPets(), page, model));
-    ownerNames(model);
+    model.addAttribute("pets", page(queries.listPetSummaries(), page, model));
     return "pets/petList";
   }
 
   @GetMapping("/visits")
   String visits(@RequestParam(name = "page", defaultValue = "1") int page, Model model) {
-    model.addAttribute("visits", page(queries.listVisits(), page, model));
+    model.addAttribute("visits", page(queries.listVisitSummaries(), page, model));
     model.addAttribute("today", LocalDate.now(clock));
-    model.addAttribute(
-        "petsById",
-        queries.listPets().stream().collect(Collectors.toMap(PetView::petId, Function.identity())));
-    ownerNames(model);
     return "visits/visitList";
-  }
-
-  private void ownerNames(Model model) {
-    model.addAttribute(
-        "ownersById",
-        queries.findOwners("").stream()
-            .collect(Collectors.toMap(OwnerView::ownerId, OwnerView::details)));
   }
 
   @GetMapping({"/vets.html", "/vets"})

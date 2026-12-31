@@ -1,1 +1,1 @@
-An account was created with the specified roles. Only a password verifier may be recorded.
+The clinic has registered a unique username. This event demonstrates optimistic locking and grants no sign-in or event store access.

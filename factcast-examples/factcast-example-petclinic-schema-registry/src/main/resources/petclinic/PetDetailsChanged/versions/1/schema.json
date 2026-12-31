@@ -3,15 +3,20 @@
   "title": "PetDetailsChanged",
   "type": "object",
   "additionalProperties": false,
-  "required": ["ownerId", "petId", "name", "birthDate", "petType"],
+  "required": ["ownerId", "petId", "name", "birthDate", "petTypeId"],
   "properties": {
     "ownerId": {"$ref": "#/definitions/uuid"},
     "petId": {"$ref": "#/definitions/uuid"},
-    "name": {"type": "string", "minLength": 1},
+    "name": {"$ref": "#/definitions/nonBlank"},
     "birthDate": {"type": "string", "format": "date"},
-    "petType": {"type": "string", "minLength": 1}
+    "petTypeId": {"$ref": "#/definitions/uuid"}
   },
   "definitions": {
+    "nonBlank": {
+      "$comment": "Match a character that Java String.isBlank() treats as non-whitespace.",
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+    },
     "uuid": {
       "type": "string",
       "format": "uuid",

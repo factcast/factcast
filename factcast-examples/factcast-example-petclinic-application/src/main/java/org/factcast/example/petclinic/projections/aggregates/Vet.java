@@ -16,31 +16,49 @@
 package org.factcast.example.petclinic.projections.aggregates;
 
 import java.util.*;
-import lombok.Getter;
 import org.factcast.example.petclinic.events.*;
 import org.factcast.factus.FilterByAggIdProperty;
 import org.factcast.factus.Handler;
 import org.factcast.factus.serializer.ProjectionMetaData;
+import org.springframework.util.Assert;
 
-@ProjectionMetaData(revisionId = "2")
+@ProjectionMetaData(revisionId = "4")
 public final class Vet extends ClinicAggregate {
-  @Getter private String firstName;
-  @Getter private String lastName;
   private final Set<UUID> specialtyIds = new HashSet<>();
 
   public UUID vetId() {
     return aggregateId();
   }
 
-  public Set<UUID> specialtyIds() {
-    return Set.copyOf(specialtyIds);
+  public static VetRegisteredV1 register(UUID id, String firstName, String lastName) {
+    validateName(firstName, lastName);
+    return new VetRegisteredV1(id, firstName, lastName);
+  }
+
+  public VetRenamedV1 rename(String firstName, String lastName) {
+    validateName(firstName, lastName);
+    return VetRenamedV1.builder().vetId(vetId()).firstName(firstName).lastName(lastName).build();
+  }
+
+  public SpecialtyAssignedToVetV1 assignSpecialty(UUID specialtyId) {
+    Assert.isTrue(!specialtyIds.contains(specialtyId), "Specialty already assigned");
+    return SpecialtyAssignedToVetV1.builder().vetId(vetId()).specialtyId(specialtyId).build();
+  }
+
+  public SpecialtyRemovedFromVetV1 removeSpecialty(UUID specialtyId) {
+    Assert.isTrue(specialtyIds.contains(specialtyId), "Specialty is not assigned");
+    return SpecialtyRemovedFromVetV1.builder().vetId(vetId()).specialtyId(specialtyId).build();
+  }
+
+  private static void validateName(String firstName, String lastName) {
+    Assert.hasText(firstName, "First name is required");
+    Assert.hasText(lastName, "Last name is required");
   }
 
   @Handler
   @FilterByAggIdProperty("vetId")
   private void apply(VetRegisteredV1 e) {
-    firstName = e.firstName();
-    lastName = e.lastName();
+    // Registration establishes that this vet exists. Only the directory needs the name.
   }
 
   @Handler
@@ -51,16 +69,13 @@ public final class Vet extends ClinicAggregate {
 
   @Handler
   @FilterByAggIdProperty("vetId")
-  private void apply(VetDeletedV1 e) {
-    markDeleted();
+  private void apply(SpecialtyRemovedFromVetV1 e) {
+    specialtyIds.remove(e.specialtyId());
   }
 
   @Handler
   @FilterByAggIdProperty("vetId")
-  private void apply(VetDetailsChangedV1 e) {
-    firstName = e.firstName();
-    lastName = e.lastName();
-    specialtyIds.clear();
-    specialtyIds.addAll(e.specialtyIds());
+  private void apply(VetDeletedV1 e) {
+    markDeleted();
   }
 }

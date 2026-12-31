@@ -33,12 +33,12 @@ public final class PetClinicTestApplication {
     }
   }
 
-  public static ConfigurableApplicationContext start(Duration vetRefreshDelay) {
+  public static ConfigurableApplicationContext start(Duration petTypeRefreshDelay) {
     return new SpringApplication(PetClinicApplication.class, Database.class)
         .run(
             "--spring.main.keep-alive=false",
             "--server.port=0",
-            "--petclinic.vet-index.refresh-delay=" + vetRefreshDelay,
+            "--petclinic.pet-type-catalog.refresh-delay=" + petTypeRefreshDelay,
             "--spring.autoconfigure.exclude=org.factcast.spring.boot.autoconfigure.client.grpc.GrpcFactStoreAutoConfiguration",
             "--factcast.grpc.client.health-check-enabled=false",
             "--factcast.store.schema-registry-url=classpath:schema-registry");

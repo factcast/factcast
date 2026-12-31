@@ -49,6 +49,17 @@ regenerate `.github/workflows/docs.yaml` after changing it:
 kotlin .github/kts/docs.main.kts
 ```
 
+## Java examples from PetClinic
+
+The [optimistic locking guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/optimistic-locking.adoc)
+includes tagged Java source through relative symbolic links in
+[`ROOT/examples/petclinic`](src/main/asciidoc/modules/ROOT/examples/petclinic).
+Use a checkout that preserves symbolic links. Antora resolves the source in the same branch
+or release tag as the guide. Edit the Java source to change an example and keep its
+`// tag::name[]` and `// end::name[]` markers around the lines readers should see.
+
+## Blog and search
+
 See the [blog contributor guide](src/main/asciidoc/modules/blog/README.md) for authoring, drafts, pagination,
 RSS, a blog-only preview and validation with `mvn-lite -Ptest-blog verify`.
 

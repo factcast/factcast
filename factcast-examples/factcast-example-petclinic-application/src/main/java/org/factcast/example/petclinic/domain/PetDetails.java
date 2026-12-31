@@ -16,12 +16,6 @@
 package org.factcast.example.petclinic.domain;
 
 import java.time.LocalDate;
-import lombok.NonNull;
+import java.util.UUID;
 
-public record PetDetails(String name, @NonNull LocalDate birthDate, String petType) {
-  public PetDetails {
-    if (name == null || name.isBlank()) throw new IllegalArgumentException("Pet name is required");
-    if (petType == null || petType.isBlank())
-      throw new IllegalArgumentException("Pet type is required");
-  }
-}
+public record PetDetails(String name, LocalDate birthDate, UUID petTypeId) {}

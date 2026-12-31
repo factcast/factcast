@@ -31,6 +31,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/{catalog:pettypes|specialties}")
 @RequiredArgsConstructor
 class CatalogController {
+  private static final String REFRESH_NOTICE =
+      " Changes will appear after the next catalog refresh.";
   private final PetClinicCommands commands;
   private final PetClinicQueries queries;
 
@@ -91,8 +93,11 @@ class CatalogController {
     } catch (IllegalArgumentException invalid) {
       errors.rejectValue("name", "invalid", invalid.getMessage());
       return "setup/catalogForm";
+    } catch (NoSuchElementException missing) {
+      if (!petType) throw missing;
+      return missingPetType(redirect);
     }
-    redirect.addFlashAttribute("message", "Saved " + name + ".");
+    redirect.addFlashAttribute("message", "Saved " + name + "." + (petType ? REFRESH_NOTICE : ""));
     return "redirect:/" + catalog;
   }
 
@@ -101,14 +106,25 @@ class CatalogController {
       @PathVariable("catalog") String catalog,
       @PathVariable("id") UUID id,
       RedirectAttributes redirect) {
+    boolean petType = catalog.equals("pettypes");
     try {
-      if (catalog.equals("pettypes")) commands.deletePetType(id);
+      if (petType) commands.deletePetType(id);
       else commands.deleteSpecialty(id);
-      redirect.addFlashAttribute("message", "Catalog entry deleted.");
+      redirect.addFlashAttribute(
+          "message", "Catalog entry deleted." + (petType ? REFRESH_NOTICE : ""));
       return "redirect:/" + catalog;
     } catch (IllegalArgumentException invalid) {
       redirect.addFlashAttribute("problem", invalid.getMessage());
       return "redirect:/" + catalog + "/" + id;
+    } catch (NoSuchElementException missing) {
+      if (!petType) throw missing;
+      return missingPetType(redirect);
     }
+  }
+
+  private String missingPetType(RedirectAttributes redirect) {
+    redirect.addFlashAttribute(
+        "problem", "This pet type was already deleted. Reload after the next catalog refresh.");
+    return "redirect:/pettypes";
   }
 }

@@ -15,28 +15,42 @@
  */
 package org.factcast.example.petclinic.projections;
 
-import java.util.*;
+import jakarta.annotation.PostConstruct;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.factcast.example.petclinic.events.*;
 import org.factcast.factus.Handler;
-import org.factcast.factus.projection.SnapshotProjection;
-import org.factcast.factus.serializer.ProjectionMetaData;
+import org.factcast.factus.ProjectionAccessor;
+import org.factcast.factus.projection.LocalManagedProjection;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
-@ProjectionMetaData(revisionId = "2")
-public final class PetTypeCatalog implements SnapshotProjection {
-  private final Map<UUID, String> entries = new LinkedHashMap<>();
+@Component
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+public final class PetTypeCatalog extends LocalManagedProjection {
+  private final ProjectionAccessor projections;
+  private final Map<UUID, String> entries = new HashMap<>();
+  private volatile Map<UUID, String> catalog = Map.of();
 
-  private PetTypeCatalog() {}
+  @PostConstruct
+  @Scheduled(
+      initialDelayString = "${petclinic.pet-type-catalog.refresh-delay}",
+      fixedDelayString = "${petclinic.pet-type-catalog.refresh-delay}")
+  private void refresh() {
+    projections.update(this);
+  }
 
-  public boolean contains(String name) {
-    return entries.containsValue(name);
+  @Override
+  public void onComplete() {
+    // Readers keep the previous catalog until the scheduled update has applied the whole batch.
+    catalog = Map.copyOf(entries);
   }
 
   public Map<UUID, String> all() {
-    return Map.copyOf(entries);
-  }
-
-  public List<String> names() {
-    return entries.values().stream().sorted().toList();
+    return catalog;
   }
 
   @Handler

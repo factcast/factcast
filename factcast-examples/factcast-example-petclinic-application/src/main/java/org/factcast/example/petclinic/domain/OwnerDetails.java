@@ -19,16 +19,4 @@ import lombok.Builder;
 
 @Builder
 public record OwnerDetails(
-    String firstName, String lastName, String address, String city, String telephone) {
-  public OwnerDetails {
-    requireText(firstName, "First name is required");
-    requireText(lastName, "Last name is required");
-    requireText(address, "Address is required");
-    requireText(city, "City is required");
-    requireText(telephone, "Telephone is required");
-  }
-
-  private static void requireText(String value, String message) {
-    if (value == null || value.isBlank()) throw new IllegalArgumentException(message);
-  }
-}
+    String firstName, String lastName, String address, String city, String telephone) {}

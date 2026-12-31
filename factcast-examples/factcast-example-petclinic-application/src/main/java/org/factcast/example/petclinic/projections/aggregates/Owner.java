@@ -23,6 +23,7 @@ import org.factcast.example.petclinic.events.*;
 import org.factcast.factus.FilterByAggIdProperty;
 import org.factcast.factus.Handler;
 import org.factcast.factus.serializer.ProjectionMetaData;
+import org.springframework.util.Assert;
 
 @ProjectionMetaData(revisionId = "2")
 public final class Owner extends ClinicAggregate {
@@ -35,6 +36,39 @@ public final class Owner extends ClinicAggregate {
 
   public Set<UUID> petIds() {
     return Set.copyOf(petIds);
+  }
+
+  public static OwnerRegisteredV1 register(UUID ownerId, OwnerDetails details) {
+    validateDetails(details);
+    return OwnerRegisteredV1.builder()
+        .ownerId(ownerId)
+        .firstName(details.firstName())
+        .lastName(details.lastName())
+        .address(details.address())
+        .city(details.city())
+        .telephone(details.telephone())
+        .build();
+  }
+
+  public OwnerDetailsChangedV1 changeDetails(OwnerDetails details) {
+    validateDetails(details);
+    return OwnerDetailsChangedV1.builder()
+        .ownerId(ownerId())
+        .firstName(details.firstName())
+        .lastName(details.lastName())
+        .address(details.address())
+        .city(details.city())
+        .telephone(details.telephone())
+        .build();
+  }
+
+  private static void validateDetails(OwnerDetails details) {
+    Assert.notNull(details, "Owner details are required");
+    Assert.hasText(details.firstName(), "First name is required");
+    Assert.hasText(details.lastName(), "Last name is required");
+    Assert.hasText(details.address(), "Address is required");
+    Assert.hasText(details.city(), "City is required");
+    Assert.hasText(details.telephone(), "Telephone is required");
   }
 
   @Handler
@@ -55,7 +89,14 @@ public final class Owner extends ClinicAggregate {
     petIds.add(e.petId());
   }
 
-  // The transfer also carries the pet ID. Match only the two owner roles.
+  /**
+   * Factus discovers the filter for {@code previousOwnerId} on the transfer handler. A separate
+   * specification for {@code newOwnerId} lets either owner receive the same transfer while
+   * excluding matches on {@code petId} alone.
+   *
+   * <p>Keep this example in the Factus filtering guide to show how {@link FilterByAggIdProperty}
+   * and {@code postprocess} let one event update both owners and the pet.
+   */
   @Override
   public Collection<FactSpec> postprocess(Collection<FactSpec> discovered) {
     var specs = new ArrayList<>(discovered);
@@ -71,7 +112,8 @@ public final class Owner extends ClinicAggregate {
   private void apply(PetOwnershipTransferredV1 e) {
     if (ownerId().equals(e.previousOwnerId())) {
       petIds.remove(e.petId());
-    } else if (ownerId().equals(e.newOwnerId())) {
+    }
+    if (ownerId().equals(e.newOwnerId())) {
       petIds.add(e.petId());
     }
   }

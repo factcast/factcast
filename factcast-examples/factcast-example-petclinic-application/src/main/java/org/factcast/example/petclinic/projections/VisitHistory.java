@@ -15,7 +15,6 @@
  */
 package org.factcast.example.petclinic.projections;
 
-import java.time.LocalDate;
 import java.util.*;
 import org.factcast.core.spec.FactSpec;
 import org.factcast.example.petclinic.events.*;
@@ -24,105 +23,68 @@ import org.factcast.factus.Handler;
 import org.factcast.factus.projection.LocalManagedProjection;
 
 public final class VisitHistory extends LocalManagedProjection {
-  private final UUID petId;
-  private final Map<UUID, VisitView> visits = new HashMap<>();
+  private final VisitRecords records = new VisitRecords(new HashMap<>());
+  private final String idProperty;
+  private final Set<UUID> ids;
 
-  public VisitHistory() {
-    this.petId = null;
+  private VisitHistory(String idProperty, Collection<UUID> ids) {
+    this.idProperty = idProperty;
+    this.ids = Set.copyOf(ids);
+    if (this.ids.isEmpty())
+      throw new IllegalArgumentException("Visit history needs at least one ID");
   }
 
-  public VisitHistory(UUID petId) {
-    this.petId = petId;
+  public static VisitHistory forVisit(UUID visitId) {
+    return new VisitHistory("visitId", Set.of(visitId));
   }
 
-  // Load only this pet's visits, including bookings made under a previous owner.
+  public static VisitHistory forPets(Collection<UUID> petIds) {
+    return new VisitHistory("petId", petIds);
+  }
+
   @Override
   public Collection<FactSpec> postprocess(Collection<FactSpec> specs) {
-    if (petId == null) {
-      return specs;
-    }
-    return specs.stream().map(spec -> spec.aggIdProperty("petId", petId)).toList();
+    // Separate specs match any requested ID. Match its role even when a visit has changed owners.
+    return specs.stream()
+        .flatMap(spec -> ids.stream().map(id -> spec.copy().aggIdProperty(idProperty, id)))
+        .toList();
   }
 
   public Optional<VisitView> find(UUID id) {
-    return Optional.ofNullable(visits.get(id));
+    return records.find(id);
   }
 
   public List<VisitView> visits() {
-    return visits.values().stream().sorted(Comparator.comparing(VisitView::visitDate)).toList();
+    return records.byDate();
   }
 
   @Handler
   private void apply(VisitBookedV1 e) {
-    visits.put(
-        e.visitId(),
-        new VisitView(e.visitId(), e.petId(), e.description(), List.of(e.visitDate()), null, null));
+    records.apply(e);
   }
 
   @Handler
   private void apply(VisitRescheduledV1 e) {
-    var visit = visits.get(e.visitId());
-    updateDetails(visit, visit.description(), appendDate(visit, e.newVisitDate()));
+    records.apply(e);
   }
 
   @Handler
   private void apply(VisitCancelledV1 e) {
-    var visit = visits.get(e.visitId());
-    visits.put(
-        e.visitId(),
-        new VisitView(
-            e.visitId(),
-            visit.petId(),
-            visit.description(),
-            visit.scheduledDates(),
-            e.cancelledOn(),
-            visit.completedOn()));
+    records.apply(e);
   }
 
   @Handler
   private void apply(VisitCompletedV1 e) {
-    var visit = visits.get(e.visitId());
-    visits.put(
-        e.visitId(),
-        new VisitView(
-            e.visitId(),
-            visit.petId(),
-            visit.description(),
-            visit.scheduledDates(),
-            visit.cancelledOn(),
-            e.completedOn()));
+    records.apply(e);
   }
 
   @Handler
   private void apply(VisitDeletedV1 e) {
-    visits.remove(e.visitId());
+    records.apply(e);
   }
 
   @Handler
-  private void apply(VisitDetailsChangedV1 e) {
-    var visit = visits.get(e.visitId());
-    var dates =
-        visit.visitDate().equals(e.visitDate())
-            ? visit.scheduledDates()
-            : appendDate(visit, e.visitDate());
-    updateDetails(visit, e.description(), dates);
-  }
-
-  private static List<LocalDate> appendDate(VisitView visit, LocalDate date) {
-    var dates = new ArrayList<>(visit.scheduledDates());
-    dates.add(date);
-    return dates;
-  }
-
-  private void updateDetails(VisitView visit, String description, List<LocalDate> dates) {
-    visits.put(
-        visit.visitId(),
-        new VisitView(
-            visit.visitId(),
-            visit.petId(),
-            description,
-            dates,
-            visit.cancelledOn(),
-            visit.completedOn()));
+  private void apply(VisitDescriptionChangedV1 e) {
+    records.apply(e);
   }
 }

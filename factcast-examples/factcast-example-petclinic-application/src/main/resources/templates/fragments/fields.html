@@ -23,9 +23,10 @@
   <textarea th:field="*{description}" rows="3" maxlength="255" th:errorclass="invalid" required autofocus></textarea>
   <p th:errors="*{description}" class="feedback"></p>
 </div>
-<details th:fragment="delete(action, label, warning)" class="danger">
+<details th:fragment="delete(action, label, warning, extraFields)" class="danger">
   <summary th:text="|Delete ${label}|"></summary>
   <form th:action="${action}" method="post">
+    <th:block th:replace="${extraFields}"></th:block>
     <p th:text="${warning}"></p>
     <button type="submit" th:text="|Confirm Delete ${label}|"></button>
   </form>

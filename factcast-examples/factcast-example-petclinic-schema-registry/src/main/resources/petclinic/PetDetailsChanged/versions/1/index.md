@@ -1,1 +1,1 @@
-The payload includes the pet's current name, birth date and type. A rename preserves the pet identifier.
+The payload includes the pet's current name, birth date and `petTypeId`. Changing a pet's type updates this reference. Renaming a catalog entry leaves the reference unchanged.

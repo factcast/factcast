@@ -20,7 +20,6 @@ import static java.util.Comparator.comparing;
 import java.util.*;
 import org.factcast.example.petclinic.domain.OwnerDetails;
 import org.factcast.example.petclinic.events.*;
-import org.factcast.example.petclinic.service.views.OwnerView;
 import org.factcast.factus.Handler;
 import org.factcast.factus.projection.SnapshotProjection;
 import org.factcast.factus.serializer.ProjectionMetaData;
@@ -31,26 +30,25 @@ public final class OwnerIndex implements SnapshotProjection {
 
   private final Map<UUID, OwnerDetails> owners = new HashMap<>();
 
-  public List<OwnerView> matching(String prefix, PetIndex pets) {
+  public Map<UUID, OwnerDetails> all() {
+    return Map.copyOf(owners);
+  }
+
+  public Optional<OwnerDetails> details(UUID id) {
+    return Optional.ofNullable(owners.get(id));
+  }
+
+  public record Match(UUID ownerId, OwnerDetails details) {}
+
+  public List<Match> matching(String prefix) {
     String start = prefix == null ? "" : prefix.strip().toLowerCase(Locale.ROOT);
-    var byOwner = pets.byOwner();
     return owners.entrySet().stream()
         .filter(entry -> entry.getValue().lastName().toLowerCase(Locale.ROOT).startsWith(start))
         .sorted(
             Map.Entry.comparingByValue(
                 comparing(OwnerDetails::lastName).thenComparing(OwnerDetails::firstName)))
-        .map(
-            entry ->
-                new OwnerView(
-                    entry.getKey(),
-                    entry.getValue(),
-                    byOwner.getOrDefault(entry.getKey(), List.of())))
+        .map(entry -> new Match(entry.getKey(), entry.getValue()))
         .toList();
-  }
-
-  public Optional<OwnerView> find(UUID id, PetIndex pets) {
-    return Optional.ofNullable(owners.get(id))
-        .map(details -> new OwnerView(id, details, pets.forOwner(id)));
   }
 
   @Handler

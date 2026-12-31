@@ -11,13 +11,13 @@ Before creating the Projection class we need to configure the `com.mongodb.clien
 == Constructing
 
 Create a subscribed projection by extending `AbstractMongoDbSubscribedProjection` and passing a `MongoDatabase` object to the constructor.
-The `getScopedName()` helper generates a prefix based on the class name and its current revision, ensuring a fresh collection is created whenever the revision is bumped.
+By default, `getScopedName()` combines the class name and its `revisionId` into a prefix, so each new revision gets its own collection.
 Optionally provide a document class (here `UserSchema`) when requesting the collection so that MongoDB returns typed objects directly.
 
 [source,java]
 ----
 @Component
-@ProjectionMetaData(revision = 1)
+@ProjectionMetaData(revisionId = "1")
 public class UserNames extends AbstractMongoDbSubscribedProjection {
 
   private final MongoCollection<UserSchema> userCollection;

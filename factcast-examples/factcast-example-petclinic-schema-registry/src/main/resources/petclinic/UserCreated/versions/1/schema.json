@@ -5,39 +5,22 @@
   "additionalProperties": false,
   "required": [
     "userId",
-    "username",
-    "passwordHash",
-    "enabled",
-    "roles"
+    "username"
   ],
   "properties": {
     "userId": {
       "$ref": "#/definitions/uuid"
     },
     "username": {
-      "type": "string",
-      "minLength": 1
-    },
-    "passwordHash": {
-      "type": [
-        "null",
-        "string"
-      ],
-      "pattern": "^\\{pbkdf2\\}[a-f0-9]{96}$"
-    },
-    "enabled": {
-      "type": "boolean"
-    },
-    "roles": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^ROLE_[A-Z][A-Z0-9_]{1,74}$"
-      }
+      "$ref": "#/definitions/nonBlank"
     }
   },
   "definitions": {
+    "nonBlank": {
+      "$comment": "Match a character that Java String.isBlank() treats as non-whitespace.",
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+    },
     "uuid": {
       "type": "string",
       "format": "uuid",

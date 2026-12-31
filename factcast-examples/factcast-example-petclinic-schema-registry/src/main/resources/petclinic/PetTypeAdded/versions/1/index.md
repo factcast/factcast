@@ -1,1 +1,1 @@
-The catalog entry has an ID and a name. The name is the value of `petType` in the version 1 pet events.
+The catalog entry has a stable UUID and a display name. Pet registrations and detail changes reference the entry by `petTypeId`.

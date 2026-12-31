@@ -16,6 +16,7 @@
 package org.factcast.example.petclinic.events;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
@@ -35,14 +36,8 @@ public record PetOwnershipTransferredV1(
     @NonNull UUID petId,
     @NonNull @IsoDate LocalDate transferredOn)
     implements EventObject {
-  public PetOwnershipTransferredV1 {
-    if (previousOwnerId.equals(newOwnerId)) {
-      throw new IllegalArgumentException("The new owner must differ from the previous owner");
-    }
-  }
-
   @Override
   public Set<UUID> aggregateIds() {
-    return Set.of(previousOwnerId, newOwnerId, petId);
+    return Set.copyOf(List.of(previousOwnerId, newOwnerId, petId));
   }
 }

@@ -21,7 +21,12 @@ import java.util.UUID;
 import org.factcast.example.petclinic.domain.PetDetails;
 
 public record PetView(
-    UUID petId, UUID ownerId, PetDetails details, LocalDate diedOn, List<UUID> visitIds) {
+    UUID petId,
+    UUID ownerId,
+    PetDetails details,
+    String petTypeName,
+    LocalDate diedOn,
+    List<UUID> visitIds) {
   public PetView {
     visitIds = List.copyOf(visitIds);
   }

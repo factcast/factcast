@@ -11,12 +11,12 @@
     <table id="pets">
       <thead><tr><th>Pet</th><th>Type</th><th>Owner</th><th>Birth Date</th><th>Visits</th></tr></thead>
       <tbody>
-      <tr th:each="pet : ${pets}" th:with="d=${ownersById[pet.ownerId]}">
+      <tr th:each="summary : ${pets}" th:with="pet=${summary.pet},owner=${summary.owner}">
         <td><a th:href="@{/pets/{id}(id=${pet.petId})}" th:text="${pet.details.name}"></a>
           <small th:if="${pet.deceased()}" th:text="|Deceased ${pet.diedOn}|"></small>
         </td>
-        <td th:text="${pet.details.petType}"></td>
-        <td><a th:href="@{/owners/{id}(id=${pet.ownerId})}" th:text="|${d.firstName} ${d.lastName}|"></a></td>
+        <td th:text="${pet.petTypeName}"></td>
+        <td><a th:href="@{/owners/{id}(id=${pet.ownerId})}" th:text="|${owner.firstName} ${owner.lastName}|"></a></td>
         <td th:text="${pet.details.birthDate}"></td>
         <td th:text="${pet.visitIds.size()}"></td>
       </tr>

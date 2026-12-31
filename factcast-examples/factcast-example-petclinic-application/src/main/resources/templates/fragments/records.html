@@ -26,15 +26,15 @@
   <span th:text="|Page ${page} of ${pages}|"></span>
   <a th:if="${page < pages}" th:href="@{${pagePath}(page=${page + 1},lastName=${lastName})}">Next →</a>
 </nav>
-<div th:fragment="visits(visits)" class="scroll">
-  <p th:if="${visits.isEmpty()}">No visits recorded.</p>
-  <table class="visit-list" th:unless="${visits.isEmpty()}">
-    <thead><tr><th th:if="${petsById != null}">Pet</th><th>Visit Date</th><th>Description</th><th>Status</th></tr></thead>
+<div th:fragment="visits(rows, showPatient)" class="scroll">
+  <p th:if="${rows.isEmpty()}">No visits recorded.</p>
+  <table class="visit-list" th:unless="${rows.isEmpty()}">
+    <thead><tr><th th:if="${showPatient}">Pet</th><th>Visit Date</th><th>Description</th><th>Status</th></tr></thead>
     <tbody>
-    <tr th:each="visit : ${visits}" th:with="status=${visit.statusOn(today).name()}">
-      <td class="patient" th:if="${petsById != null}" th:with="p=${petsById[visit.petId]},d=${ownersById[p.ownerId]}">
-        <a th:href="@{/pets/{id}(id=${visit.petId})}" th:text="${p.details.name}"></a>
-        <small th:text="|${d.firstName} ${d.lastName}|"></small>
+    <tr th:each="row : ${rows}" th:with="visit=${showPatient ? row.visit : row},status=${visit.statusOn(today).name()}">
+      <td class="patient" th:if="${showPatient}">
+        <a th:href="@{/pets/{id}(id=${row.pet.petId})}" th:text="${row.pet.details.name}"></a>
+        <small th:text="|${row.owner.firstName} ${row.owner.lastName}|"></small>
       </td>
       <td><a th:href="@{/visits/{id}(id=${visit.visitId})}"><time th:text="${visit.visitDate()}"></time></a>
         <small th:if="${visit.scheduledDates.size() > 1}" th:text="|Moved from ${visit.scheduledDates[visit.scheduledDates.size()-2]}|"></small>

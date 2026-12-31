@@ -21,6 +21,7 @@ import org.factcast.example.petclinic.events.*;
 import org.factcast.factus.FilterByAggIdProperty;
 import org.factcast.factus.Handler;
 import org.factcast.factus.serializer.ProjectionMetaData;
+import org.springframework.util.Assert;
 
 @ProjectionMetaData(revisionId = "2")
 public final class PetType extends ClinicAggregate {
@@ -28,6 +29,19 @@ public final class PetType extends ClinicAggregate {
 
   public UUID petTypeId() {
     return aggregateId();
+  }
+
+  public static PetTypeAddedV1 add(UUID id, String name) {
+    return new PetTypeAddedV1(id, validatedName(name));
+  }
+
+  public PetTypeRenamedV1 rename(String name) {
+    return new PetTypeRenamedV1(petTypeId(), validatedName(name));
+  }
+
+  private static String validatedName(String name) {
+    Assert.hasText(name, "Pet type is required");
+    return name.strip();
   }
 
   @Handler

@@ -16,14 +16,17 @@
 package org.factcast.example.petclinic.events;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
+import org.everit.json.schema.Schema;
+import org.everit.json.schema.ValidationException;
 import org.everit.json.schema.loader.SchemaLoader;
 import org.factcast.core.Fact;
 import org.factcast.factus.event.DefaultEventSerializer;
@@ -35,13 +38,19 @@ import org.springframework.core.io.ClassPathResource;
 class PetClinicEventTest {
   private final UUID ownerId = UUID.randomUUID();
   private final UUID petId = UUID.randomUUID();
+  private final UUID petTypeId = UUID.randomUUID();
 
   @Test
   void petTypesAreAvailableBeforeTheFirstPetIsRegistered() throws IOException {
-    UUID petTypeId = UUID.randomUUID();
     var added = PetTypeAddedV1.builder().petTypeId(petTypeId).name("dog").build();
 
     assertEvent(added, "PetTypeAdded", petTypeId);
+  }
+
+  @Test
+  void petTypeRenameAndDeletionKeepTheSameTypeId() throws IOException {
+    assertEvent(new PetTypeRenamedV1(petTypeId, "canine"), "PetTypeRenamed", petTypeId);
+    assertEvent(new PetTypeDeletedV1(petTypeId), "PetTypeDeleted", petTypeId);
   }
 
   @Test
@@ -53,15 +62,45 @@ class PetClinicEventTest {
   }
 
   @Test
-  void specialtyAssignmentBelongsToBothTheVetAndTheSpecialty() throws IOException {
+  void deletingAVetOnlyIdentifiesTheVet() throws IOException {
+    UUID vetId = UUID.randomUUID();
+
+    assertEvent(new VetDeletedV1(vetId), "VetDeleted", vetId);
+  }
+
+  @Test
+  void renamingAVetCannotReplaceSpecialtyAssignments() throws IOException {
+    UUID vetId = UUID.randomUUID();
+    var renamed = VetRenamedV1.builder().vetId(vetId).firstName("Samira").lastName("Li").build();
+
+    String payload = assertEvent(renamed, "VetRenamed", vetId);
+    var schema = schemaFor(Fact.buildFrom(renamed).build());
+    var withAssignments = new JSONObject(payload).put("specialtyIds", List.of());
+    assertThatThrownBy(() -> schema.validate(withAssignments))
+        .isInstanceOf(ValidationException.class);
+  }
+
+  @Test
+  void specialtyAssignmentAndRemovalBelongToBothTheVetAndTheSpecialty() throws IOException {
     UUID vetId = UUID.randomUUID();
     UUID specialtyId = UUID.randomUUID();
     var specialty = SpecialtyAddedV1.builder().specialtyId(specialtyId).name("surgery").build();
     var assignment =
         SpecialtyAssignedToVetV1.builder().vetId(vetId).specialtyId(specialtyId).build();
+    var removal = SpecialtyRemovedFromVetV1.builder().vetId(vetId).specialtyId(specialtyId).build();
 
     assertEvent(specialty, "SpecialtyAdded", specialtyId);
     assertEvent(assignment, "SpecialtyAssignedToVet", vetId, specialtyId);
+    assertEvent(removal, "SpecialtyRemovedFromVet", vetId, specialtyId);
+  }
+
+  @Test
+  void specialtyRenameAndDeletionKeepTheSameSpecialtyId() throws IOException {
+    UUID specialtyId = UUID.randomUUID();
+
+    assertEvent(
+        new SpecialtyRenamedV1(specialtyId, "dental surgery"), "SpecialtyRenamed", specialtyId);
+    assertEvent(new SpecialtyDeletedV1(specialtyId), "SpecialtyDeleted", specialtyId);
   }
 
   @Test
@@ -90,6 +129,16 @@ class PetClinicEventTest {
   }
 
   @Test
+  void cascadingDeletionsIdentifyEachAffectedAggregate() throws IOException {
+    UUID visitId = UUID.randomUUID();
+
+    assertEvent(
+        new VisitDeletedV1(ownerId, petId, visitId), "VisitDeleted", ownerId, petId, visitId);
+    assertEvent(new PetDeletedV1(ownerId, petId), "PetDeleted", ownerId, petId);
+    assertEvent(new OwnerDeletedV1(ownerId), "OwnerDeleted", ownerId);
+  }
+
+  @Test
   void petEventsKeepTheSameIdentityAcrossARename() throws IOException {
     LocalDate birthDate = LocalDate.of(2020, 2, 29);
     var registered =
@@ -98,7 +147,7 @@ class PetClinicEventTest {
             .petId(petId)
             .name("Max")
             .birthDate(birthDate)
-            .petType("dog")
+            .petTypeId(petTypeId)
             .build();
     var renamed =
         PetDetailsChangedV1.builder()
@@ -106,12 +155,12 @@ class PetClinicEventTest {
             .petId(petId)
             .name("Sam")
             .birthDate(birthDate)
-            .petType("dog")
+            .petTypeId(petTypeId)
             .build();
 
-    assertThat(assertEvent(registered, "PetRegistered", ownerId, petId))
+    assertThat(assertEvent(registered, "PetRegistered", ownerId, petId, petTypeId))
         .contains("\"birthDate\":\"2020-02-29\"");
-    assertThat(assertEvent(renamed, "PetDetailsChanged", ownerId, petId))
+    assertThat(assertEvent(renamed, "PetDetailsChanged", ownerId, petId, petTypeId))
         .contains("\"birthDate\":\"2020-02-29\"");
   }
 
@@ -131,15 +180,21 @@ class PetClinicEventTest {
   }
 
   @Test
-  void ownershipTransferRequiresDifferentOwners() {
-    var transfer =
-        PetOwnershipTransferredV1.builder()
-            .previousOwnerId(ownerId)
-            .newOwnerId(ownerId)
-            .petId(petId)
-            .transferredOn(LocalDate.of(2023, 10, 12));
+  void historicalTransfersWithTheSameOwnerCanStillBeReplayed() throws IOException {
+    String payload =
+        """
+        {
+          "previousOwnerId": "%s",
+          "newOwnerId": "%s",
+          "petId": "%s",
+          "transferredOn": "2023-10-12"
+        }
+        """
+            .formatted(ownerId, ownerId, petId);
 
-    assertThatIllegalArgumentException().isThrownBy(transfer::build);
+    var transfer = new ObjectMapper().readValue(payload, PetOwnershipTransferredV1.class);
+
+    assertThat(transfer.aggregateIds()).containsExactlyInAnyOrder(ownerId, petId);
   }
 
   @Test
@@ -187,6 +242,23 @@ class PetClinicEventTest {
   }
 
   @Test
+  void descriptionChangesCannotIncludeAnAppointmentDate() throws IOException {
+    UUID visitId = UUID.randomUUID();
+    var changed =
+        VisitDescriptionChangedV1.builder()
+            .ownerId(ownerId)
+            .petId(petId)
+            .visitId(visitId)
+            .description("Annual checkup")
+            .build();
+
+    String payload = assertEvent(changed, "VisitDescriptionChanged", ownerId, petId, visitId);
+    var schema = schemaFor(Fact.buildFrom(changed).build());
+    var withDate = new JSONObject(payload).put("visitDate", "2023-05-01");
+    assertThatThrownBy(() -> schema.validate(withDate)).isInstanceOf(ValidationException.class);
+  }
+
+  @Test
   void reschedulingPreservesBothDatesForTheSameVisit() throws IOException {
     UUID visitId = UUID.randomUUID();
     var rescheduled =
@@ -198,8 +270,13 @@ class PetClinicEventTest {
             .newVisitDate(LocalDate.of(2023, 5, 4))
             .build();
 
-    assertThat(assertEvent(rescheduled, "VisitRescheduled", ownerId, petId, visitId))
+    String payload = assertEvent(rescheduled, "VisitRescheduled", ownerId, petId, visitId);
+    assertThat(payload)
         .contains("\"previousVisitDate\":\"2023-05-01\"", "\"newVisitDate\":\"2023-05-04\"");
+    var schema = schemaFor(Fact.buildFrom(rescheduled).build());
+    var withDescription = new JSONObject(payload).put("description", "Annual checkup");
+    assertThatThrownBy(() -> schema.validate(withDescription))
+        .isInstanceOf(ValidationException.class);
   }
 
   @Test
@@ -229,6 +306,95 @@ class PetClinicEventTest {
     assertThatNullPointerException().isThrownBy(booking::build).withMessageContaining("petId");
   }
 
+  @Test
+  void ownerSchemasRejectBlankContactDetails() throws IOException {
+    String[] fields = {"firstName", "lastName", "address", "city", "telephone"};
+    assertRejectsBlank(
+        new OwnerRegisteredV1(ownerId, "Jo", "Smith", "1 Main St", "Madison", "0123456789"),
+        fields);
+    assertRejectsBlank(
+        new OwnerDetailsChangedV1(ownerId, "Jo", "Smith", "2 Oak St", "Madison", "0123456789"),
+        fields);
+  }
+
+  @Test
+  void petSchemasRequireNonBlankNamesAndPetTypeUuids() throws IOException {
+    LocalDate born = LocalDate.of(2020, 2, 29);
+    for (EventObject event :
+        List.of(
+            new PetRegisteredV1(ownerId, petId, "Max", born, petTypeId),
+            new PetDetailsChangedV1(ownerId, petId, "Sam", born, petTypeId))) {
+      assertRejectsBlank(event, "name");
+      Fact fact = Fact.buildFrom(event).build();
+      Schema schema = schemaFor(fact);
+      var payload = new JSONObject(fact.jsonPayload());
+      assertThat(payload.getString("petTypeId")).isEqualTo(petTypeId.toString());
+      payload.put("petTypeId", "dog");
+      assertThatThrownBy(() -> schema.validate(payload)).isInstanceOf(ValidationException.class);
+      payload.remove("petTypeId");
+      assertThatThrownBy(() -> schema.validate(payload)).isInstanceOf(ValidationException.class);
+    }
+  }
+
+  @Test
+  void vetSchemasRejectBlankNames() throws IOException {
+    UUID vetId = UUID.randomUUID();
+    assertRejectsBlank(new VetRegisteredV1(vetId, "Samira", "Lee"), "firstName", "lastName");
+    assertRejectsBlank(new VetRenamedV1(vetId, "Samira", "Li"), "firstName", "lastName");
+  }
+
+  @Test
+  void visitSchemasRejectBlankDescriptions() throws IOException {
+    UUID visitId = UUID.randomUUID();
+    LocalDate date = LocalDate.of(2023, 5, 1);
+    assertRejectsBlank(new VisitBookedV1(ownerId, petId, visitId, date, "Checkup"), "description");
+    assertRejectsBlank(
+        new VisitDescriptionChangedV1(ownerId, petId, visitId, "Checkup\nand vaccines"),
+        "description");
+  }
+
+  @Test
+  void catalogSchemasRejectBlankNames() throws IOException {
+    UUID specialtyId = UUID.randomUUID();
+    assertRejectsBlank(new PetTypeAddedV1(petTypeId, "dog"), "name");
+    assertRejectsBlank(new PetTypeRenamedV1(petTypeId, "canine"), "name");
+    assertRejectsBlank(new SpecialtyAddedV1(specialtyId, "surgery"), "name");
+    assertRejectsBlank(new SpecialtyRenamedV1(specialtyId, "dental surgery"), "name");
+  }
+
+  @Test
+  void userCreationRecordsOnlyTheIdAndANonBlankUsername() throws IOException {
+    UUID id = UUID.randomUUID();
+    var event = new UserCreatedV1(id, "jo");
+    var payload = new JSONObject(assertEvent(event, "UserCreated", id));
+    assertThat(payload.keySet()).containsExactlyInAnyOrder("userId", "username");
+    assertRejectsBlank(event, "username");
+  }
+
+  private void assertRejectsBlank(EventObject event, String... fields) throws IOException {
+    Fact fact = Fact.buildFrom(event).build();
+    Schema schema = schemaFor(fact);
+    var valid = new JSONObject(fact.jsonPayload());
+    schema.validate(valid);
+
+    for (String field : fields) {
+      assertThat(valid.has(field)).as("%s.%s", fact.type(), field).isTrue();
+      for (String blank : List.of("", "   ", "\t\n", "\u2003")) {
+        var invalid = new JSONObject(fact.jsonPayload()).put(field, blank);
+        assertThatThrownBy(() -> schema.validate(invalid))
+            .as("%s.%s must reject %s", fact.type(), field, JSONObject.quote(blank))
+            .isInstanceOf(ValidationException.class);
+      }
+    }
+  }
+
+  private Schema schemaFor(Fact fact) throws IOException {
+    String path =
+        "schema-registry/%s/%s/%d/schema.json".formatted(fact.ns(), fact.type(), fact.version());
+    String schema = new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
+    return SchemaLoader.load(new JSONObject(schema));
+  }
+
   private String assertEvent(EventObject event, String type, UUID... aggregateIds)
       throws IOException {
     Fact fact = Fact.buildFrom(event).build();
@@ -237,10 +403,7 @@ class PetClinicEventTest {
     assertThat(fact.version()).isEqualTo(1);
     assertThat(fact.aggIds()).containsExactlyInAnyOrder(aggregateIds);
 
-    String path =
-        "schema-registry/%s/%s/%d/schema.json".formatted(fact.ns(), fact.type(), fact.version());
-    String schema = new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
-    SchemaLoader.load(new JSONObject(schema)).validate(new JSONObject(fact.jsonPayload()));
+    schemaFor(fact).validate(new JSONObject(fact.jsonPayload()));
 
     var serializer = new DefaultEventSerializer(new ObjectMapper());
     assertThat(serializer.deserialize(event.getClass(), fact.jsonPayload())).isEqualTo(event);

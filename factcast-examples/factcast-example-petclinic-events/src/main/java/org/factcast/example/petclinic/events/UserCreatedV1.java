@@ -24,17 +24,7 @@ import org.factcast.factus.event.Specification;
 
 @Specification(ns = "petclinic", type = "UserCreated", version = 1)
 @Builder
-public record UserCreatedV1(
-    @NonNull UUID userId,
-    @NonNull String username,
-    String passwordHash,
-    boolean enabled,
-    @NonNull Set<String> roles)
-    implements EventObject {
-  public UserCreatedV1 {
-    roles = Set.copyOf(roles);
-  }
-
+public record UserCreatedV1(@NonNull UUID userId, @NonNull String username) implements EventObject {
   @Override
   public Set<UUID> aggregateIds() {
     return Set.of(userId);

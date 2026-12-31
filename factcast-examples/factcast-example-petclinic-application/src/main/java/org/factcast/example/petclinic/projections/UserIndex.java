@@ -21,6 +21,7 @@ import org.factcast.factus.Handler;
 import org.factcast.factus.projection.SnapshotProjection;
 import org.factcast.factus.serializer.ProjectionMetaData;
 
+// tag::user-index[]
 @ProjectionMetaData(revisionId = "1")
 public final class UserIndex implements SnapshotProjection {
   private final Set<String> usernames = new HashSet<>();
@@ -36,3 +37,4 @@ public final class UserIndex implements SnapshotProjection {
     usernames.add(event.username());
   }
 }
+// end::user-index[]

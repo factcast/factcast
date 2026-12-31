@@ -14,7 +14,7 @@
       </div>
     </form>
     <th:block th:if="${id != null}">
-      <details th:replace="~{fragments/fields :: delete(@{/{catalog}/{id}/delete(catalog=${catalog},id=${id})}, ${label}, 'Only unused entries can be removed.')}"></details>
+      <details th:replace="~{fragments/fields :: delete(@{/{catalog}/{id}/delete(catalog=${catalog},id=${id})}, ${label}, 'Only unused entries can be removed.', ~{})}"></details>
     </th:block>
   </section>
 </main>

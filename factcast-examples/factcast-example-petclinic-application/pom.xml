@@ -47,10 +47,6 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.springframework.security</groupId>
-      <artifactId>spring-security-crypto</artifactId>
-    </dependency>
-    <dependency>
       <groupId>org.factcast</groupId>
       <artifactId>factcast-spring-boot-autoconfigure</artifactId>
     </dependency>
@@ -80,6 +76,20 @@
       <artifactId>factcast-example-petclinic-schema-registry</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
+    </dependency>
+    <!-- Build the executable store before the smoke test, without importing
+      its server libraries. -->
+    <dependency>
+      <groupId>org.factcast</groupId>
+      <artifactId>factcast-example-petclinic-event-store</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>com.github.erosb</groupId>
@@ -136,6 +146,10 @@
         <configuration>
           <!-- The executable Boot jar nests application classes under BOOT-INF/classes. -->
           <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+          <systemPropertyVariables>
+            <petclinic.store.jar>${org.factcast:factcast-example-petclinic-event-store:jar}</petclinic.store.jar>
+            <petclinic.application.jar>${project.build.directory}/${project.build.finalName}.jar</petclinic.application.jar>
+          </systemPropertyVariables>
         </configuration>
       </plugin>
       <plugin>

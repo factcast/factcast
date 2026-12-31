@@ -13,19 +13,7 @@
         Factus can retry the same submission. If someone else claimed the name, the retry rejects it.</p>
     </aside>
     <form class="stack" method="post" th:action="@{/users/new}" th:object="${form}" th:with="focusField='username'">
-      <p th:errors="*{global}" class="feedback" role="alert"></p>
       <div th:replace="~{fragments/fields :: field('Username','username','text',80)}"></div>
-      <div>
-        <label for="password">Password (optional)</label>
-        <input type="password" id="password" name="password" maxlength="80" autocomplete="new-password">
-      </div>
-      <div>
-        <label for="roles">Roles (optional)</label>
-        <input th:field="*{roles}" th:errorclass="invalid" placeholder="ROLE_STAFF, ROLE_VET">
-        <small>Separate role names with commas. Each name must start with ROLE_.</small>
-        <p class="feedback" th:errors="*{roles}"></p>
-      </div>
-      <label class="choice"><input type="checkbox" th:field="*{enabled}"> Enabled</label>
       <div><button>Create User</button></div>
     </form>
   </section>

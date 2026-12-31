@@ -5,24 +5,29 @@
     <a class="back" th:href="@{/vets}">← Veterinarians</a>
     <div class="heading">
       <h1 th:text="|${vet.firstName} ${vet.lastName}|"></h1>
-      <a class="button secondary" th:href="@{/vets/{id}/edit(id=${vet.vetId})}">Edit Vet</a>
+      <a class="button secondary" th:href="@{/vets/{id}/rename(id=${vet.vetId})}">Rename Vet</a>
     </div>
     <aside th:replace="~{fragments/projections :: vets}"></aside>
     <h2>Specialties</h2>
     <p th:if="${vet.specialties.isEmpty()}">No specialties assigned.</p>
-    <span class="tag" th:each="name : ${vet.specialties}" th:text="${name}"></span>
+    <div th:each="specialty : ${vet.specialties}" class="heading">
+      <span class="tag" th:text="${specialty.name}"></span>
+      <form method="post" th:action="@{/vets/{id}/specialties/{specialtyId}/remove(id=${vet.vetId},specialtyId=${specialty.specialtyId})}">
+        <button class="secondary" th:attr="aria-label=|Remove ${specialty.name} from this vet|">Remove</button>
+      </form>
+    </div>
     <form th:unless="${available.isEmpty()}" method="post" th:action="@{/vets/{id}/specialties(id=${vet.vetId})}">
       <label for="specialtyId">Additional Specialty</label>
       <div class="inline">
         <select id="specialtyId" name="specialtyId" required>
           <option value="">Select a specialty</option>
-          <option th:each="entry : ${available}" th:value="${entry.key}" th:text="${entry.value}"></option>
+          <option th:each="specialty : ${available}" th:value="${specialty.specialtyId}" th:text="${specialty.name}"></option>
         </select>
         <button>Assign Specialty</button>
       </div>
     </form>
     <p><a th:href="@{/specialties}">Manage Specialties</a></p>
-    <details th:replace="~{fragments/fields :: delete(@{/vets/{id}/delete(id=${vet.vetId})}, 'Vet', 'This removes the veterinarian from the clinic directory.')}"></details>
+    <details th:replace="~{fragments/fields :: delete(@{/vets/{id}/delete(id=${vet.vetId})}, 'Vet', 'This removes the veterinarian from the clinic directory.', ~{})}"></details>
   </section>
 </main>
 </html>

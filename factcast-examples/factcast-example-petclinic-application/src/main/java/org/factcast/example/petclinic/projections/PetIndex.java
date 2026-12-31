@@ -15,115 +15,127 @@
  */
 package org.factcast.example.petclinic.projections;
 
-import jakarta.annotation.PostConstruct;
-import java.time.Duration;
+import java.time.LocalDate;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeoutException;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import org.factcast.core.Fact;
-import org.factcast.core.spec.FactSpecCoordinates;
 import org.factcast.example.petclinic.domain.PetDetails;
 import org.factcast.example.petclinic.events.*;
+import org.factcast.example.petclinic.helpers.NameComparison;
 import org.factcast.example.petclinic.service.views.PetView;
-import org.factcast.factus.Factus;
 import org.factcast.factus.Handler;
-import org.factcast.factus.projection.LocalSubscribedProjection;
-import org.factcast.factus.projector.FactSpecProvider;
-import org.springframework.stereotype.Component;
+import org.factcast.factus.projection.SnapshotProjection;
+import org.factcast.factus.serializer.ProjectionMetaData;
 
-@Component
-@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class PetIndex extends LocalSubscribedProjection {
+@ProjectionMetaData(revisionId = "2")
+public final class PetIndex implements SnapshotProjection {
   private static final Comparator<PetView> BY_NAME =
       Comparator.comparing(pet -> pet.details().name());
-  // Factus applies events in order. Concurrent readers see immutable pet views.
-  private final Map<UUID, PetView> pets = new ConcurrentHashMap<>();
+  private final Map<UUID, IndexedPet> pets = new HashMap<>();
+  private final Map<UUID, String> typeNames = new HashMap<>();
 
-  private final Factus factus;
-  private final FactSpecProvider specs;
-  private Set<FactSpecCoordinates> handled;
-
-  @PostConstruct
-  private void subscribe() throws TimeoutException {
-    handled =
-        specs.forProjection(this).stream()
-            .map(FactSpecCoordinates::from)
-            .collect(Collectors.toUnmodifiableSet());
-    // Replay existing pets before serving requests. Factus closes the subscription on shutdown.
-    factus.subscribeAndBlock(this).awaitCatchup(30_000);
+  private static final class IndexedPet {
+    private UUID petId;
+    private UUID ownerId;
+    private PetDetails details;
+    private LocalDate diedOn;
+    private final List<UUID> visitIds = new ArrayList<>();
   }
 
-  public void awaitPublished(List<Fact> facts) {
-    // A batch can end with an unrelated event, such as OwnerDeleted after PetDeleted.
-    for (var fact : facts.reversed()) {
-      if (handled.contains(FactSpecCoordinates.from(fact))) {
-        try {
-          factus.waitFor(this, fact.id(), Duration.ofSeconds(10), attempt -> 10);
-        } catch (TimeoutException timeout) {
-          throw new IllegalStateException(
-              "Events committed but the pet index has not caught up", timeout);
-        }
-        return;
-      }
-    }
+  private PetIndex() {}
+
+  public List<PetView> all() {
+    return pets.values().stream().map(this::view).sorted(BY_NAME).toList();
   }
 
   public Optional<PetView> find(UUID id) {
-    return Optional.ofNullable(pets.get(id));
+    return Optional.ofNullable(pets.get(id)).map(this::view);
   }
 
-  List<PetView> forOwner(UUID ownerId) {
+  private PetView view(IndexedPet pet) {
+    // Resolve the label at read time so a rename updates just one entry in the snapshot.
+    return new PetView(
+        pet.petId,
+        pet.ownerId,
+        pet.details,
+        typeNames.getOrDefault(pet.details.petTypeId(), "Unknown pet type"),
+        pet.diedOn,
+        pet.visitIds);
+  }
+
+  public boolean hasType(UUID typeId) {
+    return typeNames.containsKey(typeId);
+  }
+
+  public boolean typeNameTaken(UUID petTypeId, String name) {
+    return NameComparison.takenByOther(typeNames, petTypeId, name);
+  }
+
+  public boolean typeInUse(UUID typeId) {
+    return pets.values().stream().anyMatch(pet -> typeId.equals(pet.details.petTypeId()));
+  }
+
+  public boolean nameTaken(UUID ownerId, UUID exceptPetId, String name) {
     return pets.values().stream()
-        .filter(pet -> pet.ownerId().equals(ownerId))
+        .filter(pet -> pet.ownerId.equals(ownerId) && !pet.petId.equals(exceptPetId))
+        .anyMatch(pet -> NameComparison.same(pet.details.name(), name));
+  }
+
+  public List<PetView> forOwner(UUID ownerId) {
+    return pets.values().stream()
+        .filter(pet -> pet.ownerId.equals(ownerId))
+        .map(this::view)
         .sorted(BY_NAME)
         .toList();
   }
 
-  Map<UUID, List<PetView>> byOwner() {
-    return pets.values().stream().sorted(BY_NAME).collect(Collectors.groupingBy(PetView::ownerId));
+  public Map<UUID, List<PetView>> byOwner() {
+    return Map.copyOf(
+        all().stream()
+            .collect(Collectors.groupingBy(PetView::ownerId, Collectors.toUnmodifiableList())));
+  }
+
+  @Handler
+  private void apply(PetTypeAddedV1 e) {
+    typeNames.put(e.petTypeId(), e.name());
+  }
+
+  @Handler
+  private void apply(PetTypeRenamedV1 e) {
+    typeNames.put(e.petTypeId(), e.name());
+  }
+
+  @Handler
+  private void apply(PetTypeDeletedV1 e) {
+    typeNames.remove(e.petTypeId());
   }
 
   @Handler
   private void apply(PetRegisteredV1 e) {
-    var details = new PetDetails(e.name(), e.birthDate(), e.petType());
-    pets.put(e.petId(), new PetView(e.petId(), e.ownerId(), details, null, List.of()));
+    var pet = new IndexedPet();
+    pet.petId = e.petId();
+    pet.ownerId = e.ownerId();
+    pet.details = new PetDetails(e.name(), e.birthDate(), e.petTypeId());
+    pets.put(e.petId(), pet);
   }
 
   @Handler
   private void apply(PetDetailsChangedV1 e) {
-    var pet = pets.get(e.petId());
-    var details = new PetDetails(e.name(), e.birthDate(), e.petType());
-    pets.put(
-        e.petId(), new PetView(e.petId(), pet.ownerId(), details, pet.diedOn(), pet.visitIds()));
+    pets.get(e.petId()).details = new PetDetails(e.name(), e.birthDate(), e.petTypeId());
   }
 
   @Handler
   private void apply(PetOwnershipTransferredV1 e) {
-    var pet = pets.get(e.petId());
-    pets.put(
-        e.petId(),
-        new PetView(e.petId(), e.newOwnerId(), pet.details(), pet.diedOn(), pet.visitIds()));
+    pets.get(e.petId()).ownerId = e.newOwnerId();
   }
 
   @Handler
   private void apply(PetDeceasedV1 e) {
-    var pet = pets.get(e.petId());
-    pets.put(
-        e.petId(),
-        new PetView(e.petId(), pet.ownerId(), pet.details(), e.diedOn(), pet.visitIds()));
+    pets.get(e.petId()).diedOn = e.diedOn();
   }
 
   @Handler
   private void apply(VisitBookedV1 e) {
-    updateVisits(e.petId(), visits -> visits.add(e.visitId()));
-  }
-
-  public List<PetView> all() {
-    return pets.values().stream().sorted(BY_NAME).toList();
+    pets.get(e.petId()).visitIds.add(e.visitId());
   }
 
   @Handler
@@ -133,13 +145,6 @@ public final class PetIndex extends LocalSubscribedProjection {
 
   @Handler
   private void apply(VisitDeletedV1 e) {
-    updateVisits(e.petId(), visits -> visits.remove(e.visitId()));
-  }
-
-  private void updateVisits(UUID petId, Consumer<List<UUID>> change) {
-    var pet = pets.get(petId);
-    var visits = new ArrayList<>(pet.visitIds());
-    change.accept(visits);
-    pets.put(petId, new PetView(petId, pet.ownerId(), pet.details(), pet.diedOn(), visits));
+    pets.get(e.petId()).visitIds.remove(e.visitId());
   }
 }

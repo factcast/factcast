@@ -18,7 +18,6 @@ package org.factcast.example.petclinic.web;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.*;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.factcast.example.petclinic.service.PetClinicCommands;
 import org.factcast.example.petclinic.service.PetClinicQueries;
@@ -32,73 +31,82 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/vets")
 @RequiredArgsConstructor
 class VetController {
-  private static final String REFRESH_NOTICE =
-      " Changes will appear after the next directory refresh.";
   private final PetClinicCommands commands;
   private final PetClinicQueries queries;
 
-  record VetForm(
+  record RegistrationForm(
       @NotBlank @Size(max = 30) String firstName,
       @NotBlank @Size(max = 30) String lastName,
       Set<UUID> specialties) {
-    VetForm {
+    RegistrationForm {
       if (specialties == null) specialties = Set.of();
     }
   }
 
+  record RenameForm(
+      @NotBlank @Size(max = 30) String firstName, @NotBlank @Size(max = 30) String lastName) {}
+
   @GetMapping("/{vetId}")
   String details(@PathVariable("vetId") UUID id, Model model) {
-    var vet = queries.findVet(id);
-    model.addAttribute("vet", vet);
-    model.addAttribute(
-        "available",
-        queries.specialties().entrySet().stream()
-            .filter(entry -> !vet.specialties().contains(entry.getValue()))
-            .sorted(Map.Entry.comparingByValue())
-            .toList());
+    var details = queries.vetDetails(id);
+    model.addAttribute("vet", details.vet());
+    model.addAttribute("available", details.availableSpecialties());
     return "vets/vetDetails";
   }
 
-  @GetMapping({"/new", "/{vetId}/edit"})
-  String form(@PathVariable(name = "vetId", required = false) UUID id, Model model) {
-    var catalog = choices(id, model);
-    var form = new VetForm("", "", Set.of());
-    if (id != null) {
-      var vet = queries.findVet(id);
-      var selected =
-          catalog.entrySet().stream()
-              .filter(entry -> vet.specialties().contains(entry.getValue()))
-              .map(Map.Entry::getKey)
-              .collect(Collectors.toSet());
-      form = new VetForm(vet.firstName(), vet.lastName(), selected);
-    }
-    model.addAttribute("form", form);
+  @GetMapping("/new")
+  String registrationForm(Model model) {
+    model.addAttribute("form", new RegistrationForm("", "", Set.of()));
+    return registrationPage(model);
+  }
+
+  private String registrationPage(Model model) {
+    model.addAttribute(
+        "choices",
+        queries.specialties().entrySet().stream().sorted(Map.Entry.comparingByValue()).toList());
     return "vets/vetForm";
   }
 
-  private Map<UUID, String> choices(UUID id, Model model) {
-    model.addAttribute("vetId", id);
-    var catalog = queries.specialties();
-    model.addAttribute(
-        "choices", catalog.entrySet().stream().sorted(Map.Entry.comparingByValue()).toList());
-    return catalog;
-  }
-
-  @PostMapping({"/new", "/{vetId}/edit"})
-  String save(
-      @PathVariable(name = "vetId", required = false) UUID id,
-      @Valid @ModelAttribute("form") VetForm form,
+  @PostMapping("/new")
+  String register(
+      @Valid @ModelAttribute("form") RegistrationForm form,
       BindingResult errors,
       Model model,
       RedirectAttributes redirect) {
-    var catalog = choices(id, model);
-    if (!errors.hasErrors() && !catalog.keySet().containsAll(form.specialties()))
-      errors.rejectValue("specialties", "unknown", "Choose specialties from the list.");
-    if (errors.hasErrors()) return "vets/vetForm";
-    if (id == null) commands.registerVet(form.firstName(), form.lastName(), form.specialties());
-    else commands.editVet(id, form.firstName(), form.lastName(), form.specialties());
-    redirect.addFlashAttribute("message", "Veterinarian saved." + REFRESH_NOTICE);
-    return id == null ? "redirect:/vets" : "redirect:/vets/" + id;
+    if (!errors.hasErrors()) {
+      try {
+        commands.registerVet(form.firstName(), form.lastName(), form.specialties());
+        redirect.addFlashAttribute("message", "Veterinarian registered.");
+        return "redirect:/vets";
+      } catch (IllegalArgumentException invalid) {
+        errors.rejectValue("specialties", "unavailable", invalid.getMessage());
+      }
+    }
+    return registrationPage(model);
+  }
+
+  @GetMapping("/{vetId}/rename")
+  String renameForm(@PathVariable("vetId") UUID id, Model model) {
+    var vet = queries.findVet(id);
+    model.addAttribute("vetId", id);
+    model.addAttribute("form", new RenameForm(vet.firstName(), vet.lastName()));
+    return "vets/vetForm";
+  }
+
+  @PostMapping("/{vetId}/rename")
+  String rename(
+      @PathVariable("vetId") UUID id,
+      @Valid @ModelAttribute("form") RenameForm form,
+      BindingResult errors,
+      Model model,
+      RedirectAttributes redirect) {
+    if (errors.hasErrors()) {
+      model.addAttribute("vetId", id);
+      return "vets/vetForm";
+    }
+    commands.renameVet(id, form.firstName(), form.lastName());
+    redirect.addFlashAttribute("message", "Veterinarian renamed.");
+    return "redirect:/vets/" + id;
   }
 
   @PostMapping("/{vetId}/specialties")
@@ -108,7 +116,21 @@ class VetController {
       RedirectAttributes redirect) {
     try {
       commands.assignSpecialtyToVet(id, specialtyId);
-      redirect.addFlashAttribute("message", "Specialty assigned." + REFRESH_NOTICE);
+      redirect.addFlashAttribute("message", "Specialty assigned.");
+    } catch (IllegalArgumentException invalid) {
+      redirect.addFlashAttribute("problem", invalid.getMessage());
+    }
+    return "redirect:/vets/" + id;
+  }
+
+  @PostMapping("/{vetId}/specialties/{specialtyId}/remove")
+  String removeSpecialty(
+      @PathVariable("vetId") UUID id,
+      @PathVariable("specialtyId") UUID specialtyId,
+      RedirectAttributes redirect) {
+    try {
+      commands.removeSpecialtyFromVet(id, specialtyId);
+      redirect.addFlashAttribute("message", "Specialty removed.");
     } catch (IllegalArgumentException invalid) {
       redirect.addFlashAttribute("problem", invalid.getMessage());
     }
@@ -118,7 +140,7 @@ class VetController {
   @PostMapping("/{vetId}/delete")
   String delete(@PathVariable("vetId") UUID id, RedirectAttributes redirect) {
     commands.deleteVet(id);
-    redirect.addFlashAttribute("message", "Veterinarian deleted." + REFRESH_NOTICE);
+    redirect.addFlashAttribute("message", "Veterinarian deleted.");
     return "redirect:/vets";
   }
 }

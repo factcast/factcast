@@ -17,6 +17,10 @@ Status](https://github.com/factcast/factcast/actions/workflows/maven.yaml/badge.
 
 ... under active development.
 
+## Try Spring PetClinic with FactCast
+
+[Run PetClinic locally](factcast-examples/factcast-example-petclinic-application/README.md#run-locally) and reschedule Pip’s annual checkup. Follow the [code walkthrough](factcast-examples/factcast-example-petclinic-application/use-cases.md#a-first-tour-through-the-code) to see how the Spring Boot application publishes events, rebuilds views and handles concurrent changes with Factus.
+
 ## The Problem at hand
 
 In a micro-service world, teams choose their own tools of trade. This is a very important benefit of using Microservices in the first place, and you do not want to mess with this principle. However, where Subsystems communicate with each other (most likely crossing those team borders) you need some common ground. Event Sourcing is a great pattern here (as well as within those subsystems) because of the decoupling effect of its use.

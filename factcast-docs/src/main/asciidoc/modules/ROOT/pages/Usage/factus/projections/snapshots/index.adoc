@@ -59,8 +59,36 @@ The Key/Value store that keeps and maintains the snapshots is called a xref:ROOT
 
 == Revisions
 
-When a projection class is changed (e.g. a field is renamed or its type is changed), depending on the Serializer, there will be a problem with deserialization.
-In order to rebuild a snapshot in this case a "revision" is to be provided for the Projection.
-Only snapshots that have the same "revision" than the class in its current state will be used.
+Use `@ProjectionMetaData(revisionId = "1")` on a projection class to identify a compatible snapshot format.
+The revision ID is a string. You can also use a descriptive value such as `"visit-dates"`.
 
-Revisions are declared to projections by adding a `@ProjectionMetaData(revision = 1L)` to the type.
+Choose a new revision ID when older snapshots would restore incorrect state or fail to deserialize.
+For example, a new handler might need to count past events that the previous projection ignored.
+Persistent snapshot caches include the revision ID in the cache key.
+When no snapshot exists for the new revision, Factus rebuilds the projection by replaying matching facts.
+The stored facts and their event versions stay unchanged.
+
+[#event-versions-projection-revisions-and-fact-ids]
+
+=== Event versions, projection revisions and fact IDs
+
+Suppose you reschedule the same PetClinic visit twice. The visit keeps its UUID, and each change produces a new fact.
+
+[cols="1,2,2",options="header"]
+|===
+|Concept |What it identifies |Example from PetClinic
+
+|Event version
+|The payload schema for an event type in a namespace.
+|Both facts use version `1` of `petclinic/VisitRescheduled`.
+
+|Projection revision
+|Which snapshots a projection can safely restore.
+|The `Visit` aggregate keeps `revisionId = "5"` across both changes.
+
+|Fact ID
+|One published fact.
+|Each rescheduling has its own fact UUID, even if the second change restores the original date.
+|===
+
+The https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic-application/use-cases.md#event-versions-snapshot-revisions-and-fact-ids[PetClinic walkthrough] shows how a form can use the fact ID to detect that the appointment moved and then moved back.

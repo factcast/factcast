@@ -34,10 +34,10 @@ public record PetRegisteredV1(
     @NonNull UUID petId,
     @NonNull String name,
     @NonNull @IsoDate LocalDate birthDate,
-    @NonNull String petType)
+    @NonNull UUID petTypeId)
     implements EventObject {
   @Override
   public Set<UUID> aggregateIds() {
-    return Set.of(ownerId, petId);
+    return Set.of(ownerId, petId, petTypeId);
   }
 }

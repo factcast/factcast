@@ -17,12 +17,12 @@
     <h2>Pets and Visits</h2>
     <a class="button" th:href="@{/owners/{id}/pets/new(id=${owner.ownerId})}">＋ Add New Pet</a>
   </div>
-  <aside th:replace="~{fragments/projections :: petHistory}"></aside>
+  <aside th:replace="~{fragments/projections :: ownerHistories}"></aside>
   <p th:if="${histories.isEmpty()}">No pets registered yet.</p>
   <article class="pet" th:each="history : ${histories}" th:with="pet=${history.pet}">
     <div class="profile">
       <h3><a th:href="@{/pets/{id}(id=${pet.petId})}" th:text="${pet.details.name}"></a></h3>
-      <p th:text="${pet.details.petType}" class="type"></p>
+      <p th:text="${pet.petTypeName}" class="type"></p>
       <small th:text="|Born ${pet.details.birthDate}|"></small>
       <small th:if="${pet.deceased()}" th:text="|Deceased ${pet.diedOn}|"></small>
       <div class="inline">
@@ -30,8 +30,8 @@
         <a th:unless="${pet.deceased()}" th:href="@{/owners/{o}/pets/{p}/visits/new(o=${owner.ownerId},p=${pet.petId})}">Add Visit</a>
       </div>
     </div>
-    <div th:replace="~{fragments/records :: visits(${history.visits})}"></div>
+    <div th:replace="~{fragments/records :: visits(${history.visits}, false)}"></div>
   </article>
-  <details th:replace="~{fragments/fields :: delete(@{/owners/{id}/delete(id=${owner.ownerId})}, 'Owner', 'This removes the owner, all their current pets and all visits for those pets.')}"></details>
+  <details th:replace="~{fragments/fields :: delete(@{/owners/{id}/delete(id=${owner.ownerId})}, 'Owner', 'This removes the owner, all their current pets and all visits for those pets.', ~{})}"></details>
 </main>
 </html>

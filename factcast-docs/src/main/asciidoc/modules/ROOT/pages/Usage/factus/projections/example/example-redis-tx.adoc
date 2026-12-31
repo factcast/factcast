@@ -26,7 +26,7 @@ To configure the connection to Redis via Redisson, we injected `RedissonClient` 
 
 [source,java]
 ----
-@ProjectionMetaData(revision = 1)
+@ProjectionMetaData(revisionId = "1")
 @RedisTransactional
 public class UserNames extends AbstractRedisTxManagedProjection {
 
@@ -66,14 +66,12 @@ RTransaction handling is the responsibility of Factus. As developers, you must n
 or `rollback()` yourself.
 ====
 
-In the previous example, the method `getRedisKeys()` was used to retrieve the Redis key of the projection. Let's have a
-closer look at this method in the next section.
+[#_default_rediskey]
 
-== Default redisKey
+== Default Redis key
 
-The data structures provided by Redisson all require a unique identifier which is used to store them in Redis. The method `getRedisKey()` provides an
-automatically generated name, assembled from the class name of the projection and the serial number configured with
-the `@ProjectionMetaData`.
+Redisson uses a key to identify each data structure in Redis.
+By default, `getRedisKey()` combines the projection's class name with the `revisionId` configured on `@ProjectionMetaData`.
 
 Additionally, an `AbstractRedisManagedProjection` or a `AbstractRedisSubscribedProjection`, as well as their transactional
 (`Tx`) counterparts, maintain the following keys in Redis:
@@ -111,7 +109,7 @@ There are good reasons for either variant, `1)` and `2)`:
 [source,java]
 ----
 
-@ProjectionMetaData(revision = 1)
+@ProjectionMetaData(revisionId = "1")
 @RedisTransactional
 public class UserNames extends AbstractRedisTxManagedProjection {
 

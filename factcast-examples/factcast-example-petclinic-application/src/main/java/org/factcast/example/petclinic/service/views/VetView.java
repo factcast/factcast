@@ -16,10 +16,19 @@
 package org.factcast.example.petclinic.service.views;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
-public record VetView(UUID vetId, String firstName, String lastName, List<String> specialties) {
+public record VetView(
+    UUID vetId, String firstName, String lastName, List<SpecialtyView> specialties) {
   public VetView {
     specialties = List.copyOf(specialties);
+  }
+
+  public Set<UUID> specialtyIds() {
+    return specialties.stream()
+        .map(SpecialtyView::specialtyId)
+        .collect(Collectors.toUnmodifiableSet());
   }
 }

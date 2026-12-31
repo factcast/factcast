@@ -24,7 +24,6 @@ import lombok.RequiredArgsConstructor;
 import org.factcast.example.petclinic.domain.OwnerDetails;
 import org.factcast.example.petclinic.service.PetClinicCommands;
 import org.factcast.example.petclinic.service.PetClinicQueries;
-import org.factcast.example.petclinic.service.views.OwnerView;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -45,15 +44,26 @@ class OwnerController {
       @NotBlank @Size(max = 255) String address,
       @NotBlank @Size(max = 80) String city,
       @NotBlank @Pattern(regexp = "[0-9]{10}", message = "Enter a 10-digit telephone number.")
-          String telephone) {}
+          String telephone) {
+    OwnerForm(OwnerDetails details) {
+      this(
+          details.firstName(),
+          details.lastName(),
+          details.address(),
+          details.city(),
+          details.telephone());
+    }
+
+    OwnerDetails details() {
+      return new OwnerDetails(firstName, lastName, address, city, telephone);
+    }
+  }
 
   @GetMapping("/{ownerId}")
   String details(@PathVariable("ownerId") UUID ownerId, Model model) {
-    var owner = owner(ownerId);
+    var owner = queries.findOwner(ownerId).orElseThrow();
     model.addAttribute("owner", owner);
-    model.addAttribute(
-        "histories",
-        owner.pets().stream().map(pet -> queries.petHistory(pet.petId()).orElseThrow()).toList());
+    model.addAttribute("histories", queries.petHistories(owner.pets()));
     model.addAttribute("today", LocalDate.now(clock));
     return "owners/ownerDetails";
   }
@@ -64,40 +74,37 @@ class OwnerController {
     return "owners/ownerForm";
   }
 
+  @PostMapping("/new")
+  String register(
+      @Valid @ModelAttribute("form") OwnerForm form,
+      BindingResult errors,
+      RedirectAttributes redirect) {
+    if (errors.hasErrors()) return "owners/ownerForm";
+    UUID ownerId = commands.registerOwner(form.details());
+    redirect.addFlashAttribute("message", "Owner added.");
+    return "redirect:/owners/" + ownerId;
+  }
+
   @GetMapping("/{ownerId}/edit")
   String edit(@PathVariable("ownerId") UUID ownerId, Model model) {
     model.addAttribute("ownerId", ownerId);
-    var details = owner(ownerId).details();
-    model.addAttribute(
-        "form",
-        new OwnerForm(
-            details.firstName(),
-            details.lastName(),
-            details.address(),
-            details.city(),
-            details.telephone()));
+    model.addAttribute("form", new OwnerForm(queries.ownerDetails(ownerId)));
     return "owners/ownerForm";
   }
 
-  @PostMapping({"/new", "/{ownerId}/edit"})
-  String save(
-      @PathVariable(name = "ownerId", required = false) UUID ownerId,
+  @PostMapping("/{ownerId}/edit")
+  String update(
+      @PathVariable("ownerId") UUID ownerId,
       @Valid @ModelAttribute("form") OwnerForm form,
       BindingResult errors,
       Model model,
       RedirectAttributes redirect) {
-    model.addAttribute("ownerId", ownerId);
-    if (errors.hasErrors()) return "owners/ownerForm";
-    var details =
-        new OwnerDetails(
-            form.firstName(), form.lastName(), form.address(), form.city(), form.telephone());
-    if (ownerId == null) {
-      ownerId = commands.registerOwner(details);
-      redirect.addFlashAttribute("message", "Owner added.");
-    } else {
-      commands.editOwner(ownerId, details);
-      redirect.addFlashAttribute("message", "Owner updated.");
+    if (errors.hasErrors()) {
+      model.addAttribute("ownerId", ownerId);
+      return "owners/ownerForm";
     }
+    commands.editOwner(ownerId, form.details());
+    redirect.addFlashAttribute("message", "Owner updated.");
     return "redirect:/owners/" + ownerId;
   }
 
@@ -106,9 +113,5 @@ class OwnerController {
     commands.deleteOwner(id);
     redirect.addFlashAttribute("message", "Owner and associated records deleted.");
     return "redirect:/";
-  }
-
-  private OwnerView owner(UUID id) {
-    return queries.findOwner(id).orElseThrow();
   }
 }
