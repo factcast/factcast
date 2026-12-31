@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('New Visit', 'owners', ~{::main})}">
+<main>
+  <section class="narrow">
+    <a class="back" th:href="@{/owners/{id}(id=${owner.ownerId})}" th:text="|← ${owner.details.firstName} ${owner.details.lastName}|"></a>
+    <h1>New Visit</h1>
+    <p class="summary" th:text="|${pet.details.name} · ${pet.details.petType} · Born ${pet.details.birthDate}|"></p>
+    <form method="post" class="stack" id="visit-form" th:object="${form}"
+          th:action="@{/owners/{o}/pets/{p}/visits/new(o=${owner.ownerId},p=${pet.petId})}">
+      <p th:errors="*{global}" class="feedback" role="alert"></p>
+      <div th:replace="~{fragments/fields :: visitFields}"></div>
+      <div><button type="submit">Add Visit</button></div>
+    </form>
+    <h2>Previous Visits</h2>
+    <aside th:replace="~{fragments/projections :: petHistory}"></aside>
+    <div th:replace="~{fragments/records :: visits(${visits})}"></div>
+  </section>
+</main>
+</html>

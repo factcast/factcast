@@ -13,6 +13,10 @@
   <packaging>pom</packaging>
   <name>${project.groupId}:${project.artifactId}</name>
   <modules>
+    <module>factcast-example-petclinic-events</module>
+    <module>factcast-example-petclinic-schema-registry</module>
+    <module>factcast-example-petclinic-event-store</module>
+    <module>factcast-example-petclinic-application</module>
     <module>factcast-example-client-basicauth</module>
     <module>factcast-example-client-spring-boot2</module>
     <module>factcast-example-client-dynamo</module>

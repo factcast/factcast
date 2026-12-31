@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Clinic Setup', 'setup', ~{::main})}">
+<main>
+  <section class="narrow">
+    <nav th:replace="~{fragments/setup :: navigation(${catalog})}"></nav>
+    <div class="heading">
+      <h1 th:text="${catalog == 'pettypes' ? 'Pet Types' : 'Specialties'}"></h1>
+      <a class="button" th:href="@{/{catalog}/new(catalog=${catalog})}" th:text="|＋ Add ${label}|"></a>
+    </div>
+    <aside th:replace="~{fragments/projections :: catalog}"></aside>
+    <p th:if="${entries.isEmpty()}">No entries yet.</p>
+    <table th:unless="${entries.isEmpty()}">
+      <thead><tr><th>Name</th><th>Actions</th></tr></thead>
+      <tbody>
+      <tr th:each="entry : ${entries}">
+        <td th:text="${entry.value}"></td>
+        <td><a th:href="@{/{catalog}/{id}(catalog=${catalog},id=${entry.key})}" th:attr="aria-label=|Manage ${entry.value}|">Manage →</a></td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</html>

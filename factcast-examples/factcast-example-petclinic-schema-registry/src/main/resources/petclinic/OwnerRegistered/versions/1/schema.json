@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OwnerRegistered",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ownerId", "firstName", "lastName", "address", "city", "telephone"],
+  "properties": {
+    "ownerId": {"$ref": "#/definitions/uuid"},
+    "firstName": {"type": "string", "minLength": 1},
+    "lastName": {"type": "string", "minLength": 1},
+    "address": {"type": "string", "minLength": 1},
+    "city": {"type": "string", "minLength": 1},
+    "telephone": {"type": "string", "minLength": 1}
+  },
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  }
+}

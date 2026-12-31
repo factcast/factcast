@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PetDetailsChanged",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ownerId", "petId", "name", "birthDate", "petType"],
+  "properties": {
+    "ownerId": {"$ref": "#/definitions/uuid"},
+    "petId": {"$ref": "#/definitions/uuid"},
+    "name": {"type": "string", "minLength": 1},
+    "birthDate": {"type": "string", "format": "date"},
+    "petType": {"type": "string", "minLength": 1}
+  },
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  }
+}

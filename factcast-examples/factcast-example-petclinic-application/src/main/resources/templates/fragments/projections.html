@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="owners" class="projection">
+  <strong>Snapshot projection</strong>
+  <p>When you look up an owner, Factus restores the last saved state of <code>OwnerIndex</code>
+    if available, then applies newer events. This lets a search include recent changes
+    without replaying the entire history each time.</p>
+</aside>
+
+<aside th:fragment="pets" class="projection">
+  <strong>Subscribed projection</strong>
+  <p><code>PetIndex</code> catches up at startup and keeps listening for events.
+    When a pet changes owners, the server updates its list as the transfer arrives.
+    Reload the page to see the change.</p>
+</aside>
+
+<aside th:fragment="visits" class="projection">
+  <strong>Managed projection · On demand</strong>
+  <p>Each visit lookup creates a fresh <code>VisitHistory</code>. Factus replays the visit
+    events for that request, so a rescheduled visit shows both the original and the new date.</p>
+</aside>
+
+<aside th:fragment="petHistory" class="projection">
+  <strong>Managed projection · On demand</strong>
+  <p>For each pet, Factus builds a <code>VisitHistory</code> from events matching that pet’s ID.
+    Visits stay with the pet even after a transfer to a new owner.</p>
+</aside>
+
+<aside th:fragment="vets" class="projection">
+  <strong>Managed projection · Scheduled</strong>
+  <p>The server updates <code>VetIndex</code> at startup and waits
+    <span th:text="${@vetRefreshInterval}">30 seconds</span> between updates.
+    Each update picks up where the last one stopped. Reload this page after the next update
+    to see new or changed records.</p>
+</aside>
+
+<aside th:fragment="catalog" class="projection">
+  <strong>Snapshot projection</strong>
+  <p>When you open this catalog, Factus loads the latest available snapshot of
+    <code th:text="${catalog == 'pettypes' ? 'PetTypeCatalog' : 'SpecialtyCatalog'}"></code>
+    and applies any later additions, renames and deletions.</p>
+</aside>
+
+<aside th:fragment="aggregate(name)" class="projection">
+  <strong>Aggregate · Snapshot projection</strong>
+  <p>When you save an edit, Factus loads the <code th:text="${name}"></code> aggregate
+    for this record’s ID. It applies events since the last snapshot so the command can
+    check the current state before publishing a change.</p>
+</aside>
+</body>
+</html>

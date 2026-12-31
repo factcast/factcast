@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Veterinarian', 'vets', ~{::main})}">
+<main>
+  <section class="narrow">
+    <a class="back" th:href="${vetId == null} ? @{/vets} : @{/vets/{id}(id=${vetId})}">← Back</a>
+    <h1 th:text="${vetId == null ? 'New Veterinarian' : 'Edit Veterinarian'}"></h1>
+    <aside th:replace="~{fragments/projections :: vets}"></aside>
+    <form method="post" class="stack" th:object="${form}" th:with="focusField='firstName'"
+          th:action="${vetId == null} ? @{/vets/new} : @{/vets/{id}/edit(id=${vetId})}">
+      <div class="row">
+        <div th:replace="~{fragments/fields :: field('First Name','firstName','text',30)}"></div>
+        <div th:replace="~{fragments/fields :: field('Last Name','lastName','text',30)}"></div>
+      </div>
+      <fieldset>
+        <legend>Specialties</legend>
+        <label class="choice" th:each="choice : ${choices}">
+          <input type="checkbox" th:field="*{specialties}" th:value="${choice.key}">
+          <span th:text="${choice.value}"></span>
+        </label>
+        <p class="feedback" th:errors="*{specialties}"></p>
+        <a th:href="@{/specialties}">Manage Specialties</a>
+      </fieldset>
+      <div><button>Save Veterinarian</button></div>
+    </form>
+  </section>
+</main>
+</html>

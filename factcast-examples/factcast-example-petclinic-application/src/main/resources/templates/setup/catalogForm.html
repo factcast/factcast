@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Clinic Setup', 'setup', ~{::main})}">
+<main>
+  <section class="narrow">
+    <nav th:replace="~{fragments/setup :: navigation(${catalog})}"></nav>
+    <h1 th:text="|${id == null ? 'Add' : 'Edit'} ${label}|"></h1>
+    <aside th:replace="~{fragments/projections :: catalog}"></aside>
+    <form method="post" class="stack" th:object="${form}" th:with="focusField='name'"
+          th:action="@{/{catalog}/{item}(catalog=${catalog},item=${id == null ? 'new' : id})}">
+      <div th:replace="~{fragments/fields :: field('Name','name','text',80)}"></div>
+      <div class="inline">
+        <button th:text="|Save ${label}|"></button>
+        <a th:href="@{/{catalog}(catalog=${catalog})}">Cancel</a>
+      </div>
+    </form>
+    <th:block th:if="${id != null}">
+      <details th:replace="~{fragments/fields :: delete(@{/{catalog}/{id}/delete(catalog=${catalog},id=${id})}, ${label}, 'Only unused entries can be removed.')}"></details>
+    </th:block>
+  </section>
+</main>
+</html>

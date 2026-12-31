@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Pets', 'pets', ~{::main})}">
+<main>
+  <div class="heading">
+    <h1>Pets</h1>
+    <a class="button secondary" th:href="@{/owners/find}">Find Owner to Add Pet</a>
+  </div>
+  <aside th:replace="~{fragments/projections :: pets}"></aside>
+  <p th:if="${pets.isEmpty()}">No pets registered yet.</p>
+  <div class="scroll" th:unless="${pets.isEmpty()}">
+    <table id="pets">
+      <thead><tr><th>Pet</th><th>Type</th><th>Owner</th><th>Birth Date</th><th>Visits</th></tr></thead>
+      <tbody>
+      <tr th:each="pet : ${pets}" th:with="d=${ownersById[pet.ownerId]}">
+        <td><a th:href="@{/pets/{id}(id=${pet.petId})}" th:text="${pet.details.name}"></a>
+          <small th:if="${pet.deceased()}" th:text="|Deceased ${pet.diedOn}|"></small>
+        </td>
+        <td th:text="${pet.details.petType}"></td>
+        <td><a th:href="@{/owners/{id}(id=${pet.ownerId})}" th:text="|${d.firstName} ${d.lastName}|"></a></td>
+        <td th:text="${pet.details.birthDate}"></td>
+        <td th:text="${pet.visitIds.size()}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+  <nav th:replace="~{fragments/records :: pages('/pets')}"></nav>
+</main>
+</html>

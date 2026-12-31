@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Find Owners', 'owners', ~{::main})}">
+<main>
+  <section class="narrow">
+    <div class="heading"><h1>Find Owners</h1><a th:href="@{/owners/new}" class="button secondary">Add Owner</a></div>
+    <p class="feedback" role="alert" th:if="${noMatch}">No owners found. Try a shorter last name or leave the field blank.</p>
+    <aside th:replace="~{fragments/projections :: owners}"></aside>
+    <form th:replace="~{fragments/fields :: search}"></form>
+  </section>
+</main>
+</html>

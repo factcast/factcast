@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Veterinarian', 'vets', ~{::main})}">
+<main>
+  <section class="narrow">
+    <a class="back" th:href="@{/vets}">← Veterinarians</a>
+    <div class="heading">
+      <h1 th:text="|${vet.firstName} ${vet.lastName}|"></h1>
+      <a class="button secondary" th:href="@{/vets/{id}/edit(id=${vet.vetId})}">Edit Vet</a>
+    </div>
+    <aside th:replace="~{fragments/projections :: vets}"></aside>
+    <h2>Specialties</h2>
+    <p th:if="${vet.specialties.isEmpty()}">No specialties assigned.</p>
+    <span class="tag" th:each="name : ${vet.specialties}" th:text="${name}"></span>
+    <form th:unless="${available.isEmpty()}" method="post" th:action="@{/vets/{id}/specialties(id=${vet.vetId})}">
+      <label for="specialtyId">Additional Specialty</label>
+      <div class="inline">
+        <select id="specialtyId" name="specialtyId" required>
+          <option value="">Select a specialty</option>
+          <option th:each="entry : ${available}" th:value="${entry.key}" th:text="${entry.value}"></option>
+        </select>
+        <button>Assign Specialty</button>
+      </div>
+    </form>
+    <p><a th:href="@{/specialties}">Manage Specialties</a></p>
+    <details th:replace="~{fragments/fields :: delete(@{/vets/{id}/delete(id=${vet.vetId})}, 'Vet', 'This removes the veterinarian from the clinic directory.')}"></details>
+  </section>
+</main>
+</html>

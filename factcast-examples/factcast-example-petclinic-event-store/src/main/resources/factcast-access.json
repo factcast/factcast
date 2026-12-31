@@ -1,0 +1,15 @@
+{
+  "accounts": [
+    {
+      "id": "petclinic",
+      "roles": ["petclinic"]
+    }
+  ],
+  "roles": [
+    {
+      "id": "petclinic",
+      "read": { "include": ["petclinic"] },
+      "write": { "include": ["petclinic"] }
+    }
+  ]
+}

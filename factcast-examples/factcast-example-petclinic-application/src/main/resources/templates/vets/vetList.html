@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Veterinarians', 'vets', ~{::main})}">
+<main>
+  <div class="heading"><h1>Veterinarians</h1><a class="button" th:href="@{/vets/new}">＋ Add Vet</a></div>
+  <aside th:replace="~{fragments/projections :: vets}"></aside>
+  <table id="vets">
+    <thead><tr><th>Name</th><th>Specialties</th></tr></thead>
+    <tbody><tr th:each="vet : ${vets}">
+      <td><a th:href="@{/vets/{id}(id=${vet.vetId})}" th:text="|${vet.firstName} ${vet.lastName}|"></a></td>
+      <td><span th:each="specialty : ${vet.specialties}" class="tag" th:text="${specialty}"></span><span th:if="${vet.specialties.isEmpty()}">None</span></td>
+    </tr></tbody>
+  </table>
+  <p th:if="${vets.isEmpty()}">No veterinarians registered yet.</p>
+  <nav th:replace="~{fragments/records :: pages('/vets.html')}"></nav>
+</main>
+</html>

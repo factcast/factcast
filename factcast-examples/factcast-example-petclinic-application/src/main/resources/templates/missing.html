@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Not found', 'error', ~{::main})}">
+<main>
+  <h1>Record not found</h1><p>The record may have been deleted or moved.</p><a th:href="@{/}">Return home</a>
+</main>
+</html>
