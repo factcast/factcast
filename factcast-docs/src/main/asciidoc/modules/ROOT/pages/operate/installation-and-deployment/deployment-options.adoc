@@ -1,65 +1,86 @@
 = Deployment Options
 :icons: font
 
-For xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[production deployments], choose the topology based on where clients read and write.
+Start with one writable FactCast server and a PostgreSQL primary.
+For xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[production deployments], choose where services publish facts, replay history and follow live updates.
 
-== Single-Node Deployment (Start Here)
+Multiple services can share a FactCast endpoint. Stacked cards represent one or more FactCast instances serving the same role.
+Each diagram shows one writable PostgreSQL primary.
+For https://www.postgresql.org/docs/current/warm-standby-failover.html[database failover], you can run PostgreSQL in a high-availability cluster and promote a standby if the primary fails.
 
-This is the simplest way of deployment. You create a simple Java project where your configuration
-lives, include the necessary dependencies and deploy it as the single FactCast server with exclusive access
-to the FactStore database.
+[#_single_node_deployment_start_here]
 
-== Multi-Node Deployment
+== Single node
 
-FactCast uses database notifications to coordinate nodes sharing the same store.
-You can add nodes to distribute reads and handle failover. Depending on your setup you might decide for client
-side load-balancing as provided by the gRPC library, or use a dedicated load-balancer.
-All nodes in this scenario need full read-write access to the FactStore database.
+image::deployment-single.svg["Three services connect to a single read-write FactCast server backed by a PostgreSQL primary.",width=700,align=center,role=deployment-diagram]
 
-== Extra Read-Only Instance
+One FactCast server handles publications, catch-up and follow subscriptions.
+It has exclusive access to the FactStore database.
 
-As discussed in xref:ROOT:operate/server-ui/deployment-options.adoc[UI deployment options], you might come across the wish to have
-instances that do not allow any writes, even though they still have read-write access to the database.
-This is achieved by setting `factcast.store.read-only-mode-enabled=true`.
+[#_multi_node_deployment]
+
+== Multiple nodes
+
+image::deployment-multiple.svg["Three services can use either writable FactCast server. Both connect to the same primary.",width=700,align=center,role=deployment-diagram]
+
+Run multiple FactCast servers to distribute reads and support failover.
+Each server needs read-write access to the same PostgreSQL primary.
+PostgreSQL notifications alert the servers to new facts regardless of which server accepted the publication.
+
+Services can use gRPC client-side load balancing or connect through a dedicated load balancer.
+
+[#_extra_read_only_instance]
+
+== Read-only instances on the primary
+
+image::deployment-read-only-primary.svg["Three services use the read-write endpoint. Two read-only services use the read-only endpoint. Both groups share the PostgreSQL primary.",width=700,align=center,role=deployment-diagram]
+
+Use a separate endpoint for read-only services, such as the backend of a xref:ROOT:operate/server-ui/deployment-options.adoc[reporting UI].
+Set xref:ROOT:reference/server-properties.adoc#store-mode[`factcast.store.read-only-mode-enabled=true`] on each FactCast instance serving that endpoint.
+
+FactCast rejects publications even if its database account has write access.
+The endpoints separate read-only services from publishers. Catch-up and follow queries still run on the primary.
 
 [#replica]
 
-== Extra Read-Only Instance Based on a Read Replica
+== Read-only instances on a replica
 
-In order to completely segregate the use of a read-only instance from the production system, it might
-also make sense to not attach it to the main Postgres instance, but to a read replica instead.
-This moves reporting queries off the primary. Account for replication lag when deciding which queries can use the replica.
+image::deployment-read-only-replica.svg["Three services use the writable endpoint. Two read-only services follow facts through FactCast instances that poll the replica. Redis Pub/Sub is optional.",width=700,align=center,role=deployment-diagram]
 
-Due to the way the Postgres-based FactStore communicates with the database (LISTEN), this cannot be achieved by
-only setting the `factcast.store.read-only-mode-enabled=true`, because `LISTEN` is not allowed on read replicas.
+Point the read-only FactCast instances at a PostgreSQL read replica to move both historical and live reads off the primary.
+Services that publish facts continue to use the read-write endpoint.
 
-In order to substitute for this mechanism, there is an alternative channel where those notifications can be
-communicated. One node takes the role of the **emitter**, the instance(s) based on the
-replica have the role of **subscriber** in regard to those notifications.
+*Follow subscriptions work without Redis Pub/Sub.*
+A PostgreSQL https://www.postgresql.org/docs/current/hot-standby.html[standby server] cannot use `LISTEN`.
+Each read-only FactCast instance periodically polls the replica's `notification` table for changes and reads new facts for matching subscriptions.
 
-At the time of writing, the codebase only has Redis PUB/SUB implemented, but this can easily be extended
-to any kind of messaging system.
+Delivery can lag behind the primary by seconds because FactCast must wait for PostgreSQL to replicate the changes and for the next poll.
+The default xref:ROOT:reference/server-properties.adoc#notifications[safety poll threshold] is 1,000 ms.
+For latency-sensitive subscriptions, use the primary for follow and <<offload,offload only the initial catch-up>>.
 
-Given you have a Redis instance nearby, what you'd need to do is to choose **one** instance with read-write
-access to the primary database to additionally **emit** the notifications, and your replica-based
-FactCast server to consume those.
+*Redis Pub/Sub is optional.*
+Forwarding a new-fact notification through Redis can reduce the wait for the next poll by prompting the read-only instance to query the replica sooner.
+The current Redis publisher excludes both database nudges and the internal notifications FactCast generates for new facts.
+With this publisher, follow subscriptions still rely on polling.
 
-=== Emitter
+.Optional Redis Pub/Sub setup for store notifications
+[%collapsible]
+====
+Configure one writable FactCast instance as the *emitter* and each read-only instance as a *subscriber*.
 
-On the read-write instance you would add the necessary dependencies and configure the URL to Redis:
-
-pom.xml:
+[#_emitter]
+*Emitter.* Add the publisher dependency to `pom.xml` on one writable instance.
 
 [source,xml]
 ----
-
 <dependency>
     <groupId>org.factcast</groupId>
     <artifactId>factcast-store-pub-redis</artifactId>
 </dependency>
 ----
 
-application.yml:
+Keep its datasource pointed at the primary and configure Redis in `application.yml`.
+These examples use TLS for Redis.
 
 [source,yaml]
 ----
@@ -68,27 +89,22 @@ spring:
     redis:
       host: ${REDIS_ADDRESS}
       port: ${REDIS_PORT}
-      # and maybe
       ssl:
         enabled: true
 ----
 
-=== Subscriber
-
-The read-only side needs to be configured accordingly:
-
-pom.xml:
+[#_subscriber]
+*Subscriber.* Add the subscriber dependency to `pom.xml` on each read-only instance.
 
 [source,xml]
 ----
-
 <dependency>
     <groupId>org.factcast</groupId>
     <artifactId>factcast-store-sub-redis</artifactId>
 </dependency>
 ----
 
-application.yml:
+In `application.yml`, connect to the replica and the same Redis service, then enable read-only mode.
 
 [source,yaml]
 ----
@@ -101,11 +117,45 @@ spring:
     redis:
       host: ${REDIS_ADDRESS}
       port: ${REDIS_PORT}
-      # and maybe
       ssl:
         enabled: true
 
 factcast:
   store:
-    readOnlyModeEnabled: true
+    read-only-mode-enabled: true
+----
+====
+
+[#offload]
+
+== Catch-up offloading to a replica
+
+image::deployment-catch-up-offload.svg["Three services use a read-write FactCast endpoint. Phase 1 reads from the replica. Writes, phase 2 and follow use the primary.",width=700,align=center,role=deployment-diagram]
+
+Use this configuration when services replay large histories and need low latency for live events.
+Services publish and subscribe through the same read-write FactCast endpoint.
+Each FactCast instance connects to both databases.
+
+. *Catch-up phase 1* reads historical facts from the replica up to the position available on both databases when catch-up starts.
+For long replays, these queries typically account for most of the disk I/O and CPU time PostgreSQL spends on catch-up.
+. *Catch-up phase 2* reads any remaining facts from the primary, including facts the replica had not yet received.
+The further the replica lags, the more work remains for the primary.
+. *Follow* reads new facts from the primary after catch-up for continuous subscriptions.
+
+Writes always go to the primary.
+FactCast receives notifications directly from the primary, so this setup requires neither Redis Pub/Sub nor a separate read-only FactCast endpoint.
+
+Keep `spring.datasource` pointed at the primary.
+Add the xref:ROOT:reference/server-properties.adoc#offload[offload datasource] to `application.yml` on each writable instance that should offload catch-up.
+Setting the replica URL alone leaves offloading disabled.
+
+[source,yaml]
+----
+factcast:
+  store:
+    offload:
+      enabled: true
+      url: ${REPLICA_URL}
+      username: ${REPLICA_USER}
+      password: ${REPLICA_PASSWORD}
 ----

@@ -1,34 +1,43 @@
 = Deployment Options
 :icons: font
 
-The FactCast Server-UI can be deployed in different ways:
+You can embed the Server UI in a FactCast server or run it separately.
+A standalone UI server can connect directly to PostgreSQL or use an existing FactCast server over gRPC.
 
-== Option 1: As Part of the FactCast Server
+[#_option_1_as_part_of_the_factcast_server]
 
-Just add the dependency `factcast-server-ui` to your server project (next to server-grpc), so that you can use the UI
-directly from within the Server. In
-this configuration, the UI uses the (process-local) FactStore interface to talk to your store, and (almost) no
-additional configuration is needed.
+== Embedded in the FactCast server
 
-(!) Beware that this way, the UI is vulnerable to anyone, who can access the Server via HTTP, obviously.
+image::server-ui-embedded.svg["Services use gRPC and the browser uses the embedded Server UI. Both access PostgreSQL through the same FactStore in the FactCast server.",width=700,align=center,role=deployment-diagram]
 
-== Option 2: As a Standalone Instance Accessing the Database
+Add `factcast-server-ui` alongside `factcast-server-grpc` in your FactCast server project.
+The UI calls the server's `FactStore` in the same process and reuses its database connection settings.
 
-You can add a new project to your landscape that just acts as a UI Server. In this configuration you don't even need
-the gRPC layer (factcast-server-grpc) because it uses a jdbc connection to your database directly. The config is
-basically the
-same than with your FactCast Server (in terms of how to access the backing database), but additionally, you may want
-to set the role of this instance to readOnly (see xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[readonly deployment]).
+Anyone who can reach the server's HTTP endpoint can also reach the UI login page.
+Restrict access to that endpoint to the intended users.
 
-== Option 3: As a Standalone Instance Facilitating an Existing FactCast Server over gRPC
+[#_option_2_as_a_standalone_instance_accessing_the_database]
 
-This is useful when you don't want to publish the UI (much recommended) and also cannot / don't want to access the
-Database directly. This
-way, the server-ui is basically just another client talking to the FactCast Server, and the configuration is done
-accordingly.
+== Standalone UI with direct database access
+
+image::server-ui-jdbc.svg["Services use FactCast over gRPC. The browser uses a standalone UI server that connects directly to the same PostgreSQL primary over JDBC.",width=700,align=center,role=deployment-diagram]
+
+Run the Server UI in a separate process with its own `FactStore`.
+Configure the PostgreSQL datasource as you would for a FactCast server.
+This setup requires JDBC access to the database and works without `factcast-server-grpc`.
+
+For reporting, consider running the UI server in xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#_extra_read_only_instance[read-only mode].
+
+[#_option_3_as_a_standalone_instance_facilitating_an_existing_factcast_server_over_grpc]
+
+== Standalone UI over gRPC
+
+image::server-ui-grpc.svg["Services and the standalone UI server call the same FactCast server over gRPC. The browser connects to the UI server. Only FactCast connects to PostgreSQL.",width=700,align=center,role=deployment-diagram]
+
+Configure the standalone UI server as a gRPC client of an existing FactCast server.
+This keeps the UI on a separate HTTP endpoint and requires no direct database access from the UI server.
 
 == Security
 
-The UI uses spring-security. Some helpful settings are documented
-xref:ROOT:operate/server-ui/ui-security.adoc[here].
-If security is disabled you can log in with any username and `security_disabled` as password.
+The Server UI uses xref:ROOT:operate/server-ui/ui-security.adoc[Spring Security].
+If security is disabled, you can log in with any username and `security_disabled` as the password.

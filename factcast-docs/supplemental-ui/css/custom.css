@@ -238,6 +238,11 @@ body.landing .doc h1.page {
         margin-right: clamp(1rem, 2vw, 2rem) !important;
     }
 
+    /* The article already provides the margins for these diagrams. */
+    .doc .deployment-diagram > .content {
+        padding-inline: 0 !important;
+    }
+
     /* Keep fixed-size images (e.g. logos) inside the content column */
     .doc img {
         max-width: 100%;

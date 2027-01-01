@@ -8,7 +8,7 @@ The xref:ROOT:operate/installation-and-deployment/docker-for-testing.adoc[test i
 
 Start with xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[a single writable server] and a xref:ROOT:operate/installation-and-deployment/prerequisites.adoc[dedicated PostgreSQL database].
 For failover or additional read capacity, connect multiple writable servers to the same primary.
-If you plan to run a reporting server against a replica, also plan how it will receive notifications.
+For a xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#replica[reporting server on a replica], account for replication lag and the time between polls when estimating follow latency.
 Review the xref:ROOT:concepts/guarantees-and-limitations.adoc#scaling[scaling limits] before sizing the installation.
 
 == 2. Package the server

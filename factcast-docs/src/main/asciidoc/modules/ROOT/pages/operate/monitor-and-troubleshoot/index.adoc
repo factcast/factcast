@@ -50,7 +50,9 @@ Check the projection's xref:ROOT:development/factus/projections/initial-position
 . Distinguish initial catch-up from live delivery using xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry.adoc[subscription lifecycle events].
 `subscribe-follow` measures subscription creation. Check the server's `factsSent` counter for outbound traffic and Factus `event_processing_latency` for live delivery after catch-up.
 . If many followers stall together, check `missedRoundtrip` and `notifyRoundTripLatency` for problems in the xref:ROOT:reference/server-metrics.adoc#store[PostgreSQL notification path].
-For read replicas, verify the xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#replica[notification emitter and subscriber].
+For xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#replica[read-only FactCast instances on a replica], check replication lag and the xref:ROOT:reference/server-properties.adoc#notifications[safety poll threshold].
+Follow subscriptions work without Redis Pub/Sub.
+With xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#offload[catch-up offloading], follow subscriptions use the primary.
 . If one view is stale, check whether it updates on demand. Compare `managed_projection_update_duration` with the frequency of calls to `factus.update`.
 For queries immediately after publishing, see xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[read-after-write consistency].
 

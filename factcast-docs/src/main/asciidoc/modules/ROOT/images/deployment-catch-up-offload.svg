@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="250" viewBox="0 0 562 250" role="img" aria-labelledby="title desc">
+  <title id="title">Catch-up offloading to a replica</title>
+  <desc id="desc">Three services use a read-write FactCast endpoint. Phase 1 reads from the replica. Writes, phase 2 and follow use the primary.</desc>
+  <rect x="1" y="1" width="560" height="248" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g transform="translate(16 16)" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#172f4d">
+    <g transform="translate(0 115)" stroke="#526c89" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(16 -10)">
+        <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+        <path d="M-5 13h10M0 9v4"/>
+        <path d="M-7-4l4 4-4 4M1 4h6"/>
+      </g>
+      <g transform="translate(52 -10)">
+        <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+        <path d="M-5 13h10M0 9v4"/>
+        <path d="M-7-4l4 4-4 4M1 4h6"/>
+      </g>
+      <g transform="translate(88 -10)">
+        <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+        <path d="M-5 13h10M0 9v4"/>
+        <path d="M-7-4l4 4-4 4M1 4h6"/>
+      </g>
+    </g>
+    <text x="52" y="137" text-anchor="middle" font-weight="700" font-size="14" fill="#172f4d">Services</text>
+    <path d="M108 115H134" fill="none" stroke="#526c89" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path transform="translate(140 115) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M222 76V52Q222 42 232 42H386M222 142V174Q222 184 232 184H386" fill="none" stroke="#526c89" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path transform="translate(393 42) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path transform="translate(393 184) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="156" y="77" width="150" height="52" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <rect x="150" y="83" width="150" height="52" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(144 115)">
+      <rect x="0" y="-26" width="150" height="52" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+      <g stroke="#195ca3" stroke-width="1.8" fill="none">
+        <rect x="13" y="-12" width="23" height="10" rx="2"/>
+        <rect x="13" y="2" width="23" height="10" rx="2"/>
+        <path d="M17-7h4M17 7h4" stroke-linecap="round"/>
+      </g>
+      <text x="48" y="-3" text-anchor="start" font-weight="700" font-size="16" fill="#195ca3">FactCast</text>
+      <text x="48" y="15" text-anchor="start" font-weight="400" font-size="14" fill="#195ca3">Read / write</text>
+    </g>
+    <text x="305" y="33" text-anchor="middle" font-weight="700" font-size="14" fill="#195ca3">Writes and follow</text>
+    <text x="305" y="61" text-anchor="middle" font-weight="700" font-size="14" fill="#195ca3">Catch-up phase 2</text>
+    <text x="305" y="174" text-anchor="middle" font-weight="700" font-size="14" fill="#195ca3">Catch-up phase 1</text>
+    <g transform="translate(460 42)">
+      <path d="M-63-22v41a63 10 0 0 0 126 0v-41Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+      <ellipse cx="0" cy="-22" rx="63" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+      <text x="0" y="2" text-anchor="middle" font-weight="700" font-size="15" fill="#172f4d">PostgreSQL</text>
+      <text x="0" y="19" text-anchor="middle" font-weight="400" font-size="14" fill="#526c89">Primary</text>
+    </g>
+    <g transform="translate(460 184)">
+      <path d="M-63-22v41a63 10 0 0 0 126 0v-41Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+      <ellipse cx="0" cy="-22" rx="63" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+      <text x="0" y="2" text-anchor="middle" font-weight="700" font-size="15" fill="#172f4d">PostgreSQL</text>
+      <text x="0" y="19" text-anchor="middle" font-weight="400" font-size="14" fill="#526c89">Read replica</text>
+    </g>
+    <path d="M460 75V95M460 124V145" fill="none" stroke="#526c89" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path transform="translate(460 151) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="460" y="115" text-anchor="middle" font-weight="700" font-size="14" fill="#526c89">Replication</text>
+  </g>
+</svg>
