@@ -212,6 +212,15 @@ workflow(
             command = "./mvnw -B install -DskipITs -T2 -b turbo",
         )
 
+        // The archetype tests generate standalone projects. Build them after install so their
+        // BOM and FactCast dependencies resolve to the artifacts from this checkout.
+        listOf("client", "server").forEach { role ->
+            run(
+                name = "Verify generated FactCast $role",
+                command = "./mvnw -B -f factcast-archetype/factcast-archetype-$role/target/test-classes/projects/basic/project/demo-$role/pom.xml verify",
+            )
+        }
+
         // Reuse the JDK 21 bytecode so JaCoCo can combine both runtimes in the same XML report.
         run(
             name = "Factus Unit Tests (JDK 25)",
