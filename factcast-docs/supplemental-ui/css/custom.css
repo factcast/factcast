@@ -239,7 +239,8 @@ body.landing .doc h1.page {
     }
 
     /* The article already provides the margins for these diagrams. */
-    .doc .deployment-diagram > .content {
+    .doc .deployment-diagram > .content,
+    .doc .structural-diagram > .content {
         padding-inline: 0 !important;
     }
 

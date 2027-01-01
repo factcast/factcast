@@ -1,7 +1,7 @@
 = Schema evolution
 
 A registration service publishes `UserCreated` facts. A directory service now needs a `displayName` for every user, including users who registered years ago.
-How can you deploy the directory while the registration service still publishes version 1?
+The registration service and the directory can upgrade independently, while other readers keep using earlier versions.
 
 The xref:ROOT:stage-orphaned-content/java-quickstart.adoc#registration[Java quickstart] plays both roles in one application.
 It publishes one registration, then requests three versions of that same fact.
@@ -38,18 +38,61 @@ Each numbered directory under `versions/` contains a JSON Schema in `schema.json
 Keep the earlier schemas and examples when you add a version.
 The server uses the publisher's namespace, type and version to xref:ROOT:development/schema-evolution/schema-validation-and-registry.adoc[validate an incoming payload].
 The consumer's requested version determines which transformations run when it reads the fact.
+The example registry provides two xref:ROOT:development/schema-evolution/schema-transformations.adoc#_downcast[downcasts] that restore the earlier payloads. The {event-source}/transformations/3-2/transform.js[3-2 transformation] removes `displayName` and the {event-source}/transformations/2-1/transform.js[2-1 transformation] removes `salutation`.
+
+== From version 1 to version 2
+
+The arrows show how FactCast delivers the newest registration to each reader.
+Each numbered row in the PostgreSQL fact log represents a separate registration in publication order.
+FactCast transforms payloads when reading them. The stored facts keep the versions in which they were published.
+
+=== All services use version 1
+
+Registration publishes `UserCreated` with `firstName` and `lastName`.
+All three readers request version 1 and receive the payload as published.
+
+image::schema-initial.svg["Registration publishes UserCreated V1. Reader A receives V1, reader B receives V1 and the directory receives V1. PostgreSQL stores the facts in order as V1, V1.",width=700,align=center,role=structural-diagram]
+
+=== Version 2 adds salutation
+
+Registration now publishes version 2. Reader B and the directory request version 2, while reader A stays on version 1.
+For reader A, FactCast removes `salutation` before delivering fact 3 as version 1.
+When the directory replays facts 1 and 2, FactCast supplies `"NA"` for the missing salutation.
+
+image::schema-salutation.svg["Registration publishes UserCreated V2. Reader A receives V1, reader B receives V2 and the directory receives V2. PostgreSQL stores the facts in order as V1, V1, V2.",width=700,align=center,role=structural-diagram]
 
 == Check both deployment orders
 
-*Directory upgrades first.* The directory requests version 3 with `FactSpec.ns("users").type("UserCreated").version(3)`.
-For each version 1 fact, FactCast runs `1-2` and then `2-3`.
-This xref:ROOT:development/schema-evolution/schema-transformations.adoc#_upcast[upcast] works for historical registrations and for new ones that still arrive as version 1.
-The original payload remains available under the same fact ID.
+Version 3 adds `displayName`.
+The next two diagrams show alternative outcomes for fact 4, starting from the same three stored facts.
 
-*Registration upgrades first.* Suppose the directory already reads version 2 when the publisher starts writing version 3.
-The example's {event-source}/transformations/3-2[3-2 transformation] leaves the payload unchanged.
-Version 2 permits extra fields, so a reader that ignores `displayName` can still use the other fields.
-If you rename or remove a field the older reader requires, supply a xref:ROOT:development/schema-evolution/schema-transformations.adoc#_downcast[downcast] that restores it.
+=== Directory upgrades first
+
+The directory requests version 3 with `FactSpec.ns("users").type("UserCreated").version(3)`.
+Registration still publishes version 2, so FactCast xref:ROOT:development/schema-evolution/schema-transformations.adoc#_upcast[upcasts] fact 4 by deriving `displayName` from `firstName` and `lastName`.
+For version 1 facts, FactCast runs both transformations in sequence, first `1-2` and then `2-3`.
+
+image::schema-directory-first.svg["Registration publishes UserCreated V2. Reader A receives V1, reader B receives V2 and the directory receives V3. PostgreSQL stores the facts in order as V1, V1, V2, V2.",width=700,align=center,role=structural-diagram]
+
+=== Registration upgrades first
+
+Registration publishes fact 4 as version 3, while the directory and reader B still request version 2.
+FactCast removes `displayName` and delivers version 2 to both.
+For reader A, FactCast also removes `salutation` and delivers version 1.
+
+image::schema-registration-first.svg["Registration publishes UserCreated V3. Reader A receives V1, reader B receives V2 and the directory receives V2. PostgreSQL stores the facts in order as V1, V1, V2, V3.",width=700,align=center,role=structural-diagram]
+
+== Reader A stays on version 1
+
+After either rollout, registration publishes version 3 and both reader B and the directory consume version 3.
+The diagram follows the directory-first rollout, so fact 4 remains at version 2 and fact 5 is the first version 3 registration.
+
+image::schema-final.svg["Registration publishes UserCreated V3. Reader A receives V1, reader B receives V3 and the directory receives V3. PostgreSQL stores the facts in order as V1, V1, V2, V2, V3.",width=700,align=center,role=structural-diagram]
+
+*Reader A can stay on version 1 indefinitely* as long as FactCast can supply that version.
+Reader A requests version 1 and always receives a `UserCreated` payload containing only `firstName` and `lastName`.
+FactCast delivers version 1 facts as published, downcasts version 2 facts in one step and version 3 facts in two steps.
+Reader A needs no knowledge of either newer field.
 
 == Validate and build the registry
 

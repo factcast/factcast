@@ -5,46 +5,20 @@ See xref:ROOT:development/schema-evolution/index.adoc[schema evolution] to follo
 
 == Stay Compatible
 
-When decoupling services via facts, it is vitally important, that the consuming party understands the facts it is interested in. Therefore, evolution is a challenge. As soon, as the publisher starts publishing a particular fact type in a (non-compatible) format, the consumer will break. This leads to complex deployment dependencies, that we tried to avoid in the first place.
-
-In order to avoid this, the most important advice are:
-
-. *make sure, new fact versions are always downwards compatible*
-+
-and
-+
-. *make sure you tolerate unknown properties when processing facts*.
-
-If there are only additions for instance in the new fact version, then the 'tolerant reader' can kick in and ignore unknown properties.
-See https://www.martinfowler.com/bliki/TolerantReader.html[Tolerant Reader].
-
-Sometimes, however, you need to change a fact schema in terms of structure. We assume here that you use a schema/transformation registry, as this feature is disabled otherwise.
+With a schema and transformation registry, publishers and consumers can upgrade independently.
+A publisher identifies the version it writes. Each consumer requests the version it needs in its fact specification.
+FactCast applies the necessary transformations before delivery and preserves the published fact in the log.
 
 == Downcast
 
-In the above scenario, the publisher wants to start publishing facts with the updated structure (version 2) while the consumer that expects the agreed upon structure (version 1) should continue to work.
+A downcast converts a newer fact to the version an older consumer requests.
+In the xref:ROOT:development/schema-evolution/index.adoc#_reader_a_stays_on_version_1[registration example], reader A requests version 1 of `UserCreated`.
+For a version 3 fact, FactCast runs `3-2` to remove `displayName` and then `2-1` to remove `salutation`.
+The reader receives the same two fields as it would for a fact published in version 1.
 
-For this to work, there are three prerequisites:
-
-. The publisher needs to communicate what version he wants to publish
-+
-This would not work otherwise, because we assume version 1 and version 2 to be incompatible, so the correct schema must be chosen for validation anyway.
-In this case, it would be "version 2".
-
-+
-. The consumer must express his expectation
-+
-
-When it subscribes on a particular fact type, it also needs to provide the version it expects ("version 1" here)
-
-+
-. A transformation code is available in the registry that can do the transformation if needed.
-
-The Registry takes little javascript snippets, that can convert for instance a version 2 fact payload, into a version 1.
-
-FactCast will build transformation chains if necessary (from 4-3, 3-2 and 2-1, in order to transform from version 4 to version 1). Every non-existent transformation is assumed compatible (so no transformation is necessary).
-
-When necessary, you also can add a 4-1 transformation to the registry to do the transformation in one step, if needed. Beware though, you will not benefit much in terms of performance from this.
+The transformation scripts determine which fields the delivered payload contains.
+FactCast assumes compatibility for a missing downcast step and passes the payload through that step unchanged.
+If an older consumer requires an exact set of fields, supply a script for each step that needs to change the payload.
 
 [NOTE]
 ====

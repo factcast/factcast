@@ -4,6 +4,8 @@
 Both APIs work with the same xref:ROOT:concepts/anatomy-of-a-fact.adoc[facts].
 Factus uses the FactCast client underneath, so publishers and consumers can choose independently.
 
+image::factus-and-factcast-client.svg["One service uses Factus to convert Java events to facts. Another works with facts directly. Both use a FactCast client to reach the same server over gRPC.",width=700,align=center,role=structural-diagram]
+
 == Build a JVM application with Factus
 
 Start with xref:ROOT:development/factus/index.adoc[Factus] if you want to model events as Java objects.

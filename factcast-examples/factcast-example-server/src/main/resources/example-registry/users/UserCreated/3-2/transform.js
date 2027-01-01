@@ -1,3 +1,3 @@
 function transform(event) {
-    // just a dummy downcast transformation
+    delete event.displayName;
 }

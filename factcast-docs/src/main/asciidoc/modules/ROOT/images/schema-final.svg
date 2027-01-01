@@ -1,0 +1,89 @@
+    <svg xmlns="http://www.w3.org/2000/svg" width="562" height="270" viewBox="0 0 562 270" role="img" aria-labelledby="title desc">
+  <title id="title">Reader A stays on V1</title>
+  <desc id="desc">Registration publishes UserCreated V3. Reader A receives V1, reader B receives V3 and the directory receives V3. PostgreSQL stores the facts in order as V1, V1, V2, V2, V3.</desc>
+  <defs>
+    <g id="service">
+      <rect width="138" height="44" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+      <g transform="translate(24 21)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="-14" y="-10" width="28" height="19" rx="3"/>
+        <path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+      </g>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="560" height="268" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#172f4d">
+    <text x="16" y="25" font-size="15">Services</text>
+    <use href="#service" x="16" y="34"/>
+    <text x="63" y="61">Registration</text>
+    <use href="#service" x="16" y="92"/>
+    <text x="63" y="119">Reader A</text>
+    <use href="#service" x="16" y="150"/>
+    <text x="63" y="177">Reader B</text>
+    <use href="#service" x="16" y="208"/>
+    <text x="63" y="235">Directory</text>
+    <g fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round">
+      <path d="M158 56H320Q328 56 328 64V77"/>
+      <path d="M274 114H165M274 172H165"/>
+      <path d="M328 202V222Q328 230 320 230H165"/>
+      <path d="M388 143H416"/>
+    </g>
+    <g fill="#526c89">
+      <path d="M328 84l-5-9h10z"/>
+      <path d="M158 114l9-5v10zM158 172l9-5v10zM158 230l9-5v10z"/>
+      <path d="M381 143l9-5v10zM423 143l-9-5v10z"/>
+    </g>
+    <g text-anchor="middle">
+      <g fill="#195ca3">
+        <text x="239" y="47">UserCreated V3</text>
+        <text x="216" y="105">V1</text>
+        <text x="216" y="163">V3</text>
+        <text x="216" y="221">V3</text>
+      </g>
+      <g fill="#526c89" font-weight="400">
+        <text x="216" y="132">(Downcast)</text>
+        <text x="216" y="190">(As Published)</text>
+        <text x="216" y="248">(As Published)</text>
+      </g>
+      <rect x="278" y="88" width="100" height="110" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+      <g transform="translate(328 118)" stroke="#195ca3" stroke-width="1.8" fill="none" stroke-linecap="round">
+        <rect x="-12" y="-12" width="24" height="10" rx="2"/>
+        <rect x="-12" y="2" width="24" height="10" rx="2"/>
+        <path d="M-8-7h4M-8 7h4"/>
+      </g>
+      <text x="328" y="158" font-size="16" fill="#195ca3">FactCast</text>
+      <text x="328" y="177" fill="#195ca3" font-weight="400">server</text>
+      <text x="402" y="133" fill="#526c89">JDBC</text>
+      <g transform="translate(486 143)">
+        <path d="M-59-98v196a59 10 0 0 0 118 0v-196Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+        <ellipse cy="-98" rx="59" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+        <text y="-68" font-size="15">PostgreSQL</text>
+        <text y="-49" font-weight="400" fill="#526c89">Fact log</text>
+        <g transform="translate(0 -27)">
+          <rect x="-45" y="-11" width="90" height="22" rx="5" fill="#e6f0fc" stroke="#80aadd"/>
+          <text x="-24" y="5" font-weight="400" fill="#526c89">#1</text>
+          <text x="21" y="5" fill="#195ca3">V1</text>
+        </g>
+        <g transform="translate(0 0)">
+          <rect x="-45" y="-11" width="90" height="22" rx="5" fill="#e6f0fc" stroke="#80aadd"/>
+          <text x="-24" y="5" font-weight="400" fill="#526c89">#2</text>
+          <text x="21" y="5" fill="#195ca3">V1</text>
+        </g>
+        <g transform="translate(0 27)">
+          <rect x="-45" y="-11" width="90" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9"/>
+          <text x="-24" y="5" font-weight="400" fill="#526c89">#3</text>
+          <text x="21" y="5" fill="#00786f">V2</text>
+        </g>
+        <g transform="translate(0 54)">
+          <rect x="-45" y="-11" width="90" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9"/>
+          <text x="-24" y="5" font-weight="400" fill="#526c89">#4</text>
+          <text x="21" y="5" fill="#00786f">V2</text>
+        </g>
+        <g transform="translate(0 81)">
+          <rect x="-45" y="-11" width="90" height="22" rx="5" fill="#f1edfc" stroke="#b29bdd"/>
+          <text x="-24" y="5" font-weight="400" fill="#526c89">#5</text>
+          <text x="21" y="5" fill="#6844a2">V3</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

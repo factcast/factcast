@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="250" viewBox="0 0 562 250" role="img" aria-labelledby="title desc">
+  <title id="title">One log, three subscriptions</title>
+  <desc id="desc">Fact 4, UserFollowedUser, matches both user IDs. User A receives facts 1, 3 and 4. User B receives 2, 4 and 5. The password reset report receives 3 and 5.</desc>
+  <rect x="1" y="1" width="560" height="248" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="16" y="16" width="251" height="218" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(39 38) scale(0.79)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-10" y="-12" width="20" height="24" rx="3" fill="white"/><path d="M-5-6h10M-5 0h10M-5 6h7"/></g>
+    <text x="58" y="43" text-anchor="start" font-size="16" font-weight="700" fill="#195ca3">FactCast log</text>
+    <text x="248" y="43" text-anchor="end" font-size="14" font-weight="700" fill="#195ca3">Users</text>
+    <rect x="25" y="58" width="233" height="30" rx="5" fill="#fff" stroke="#cddff4" stroke-width="1"/>
+    <rect x="30" y="62" width="24" height="22" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.1"/>
+    <text x="42" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="#195ca3">1</text>
+    <text x="63" y="78" text-anchor="start" font-size="14" font-weight="400" fill="#172f4d">UserCreated</text>
+    <text x="248" y="78" text-anchor="end" font-size="14" font-weight="700" fill="#172f4d">A</text>
+    <rect x="25" y="92" width="233" height="30" rx="5" fill="#fff" stroke="#cddff4" stroke-width="1"/>
+    <rect x="30" y="96" width="24" height="22" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.1"/>
+    <text x="42" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#195ca3">2</text>
+    <text x="63" y="112" text-anchor="start" font-size="14" font-weight="400" fill="#172f4d">UserCreated</text>
+    <text x="248" y="112" text-anchor="end" font-size="14" font-weight="700" fill="#172f4d">B</text>
+    <rect x="25" y="126" width="233" height="30" rx="5" fill="#fff" stroke="#cddff4" stroke-width="1"/>
+    <rect x="30" y="130" width="24" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.1"/>
+    <text x="42" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">3</text>
+    <text x="63" y="146" text-anchor="start" font-size="14" font-weight="400" fill="#172f4d">UserPasswordReset</text>
+    <text x="248" y="146" text-anchor="end" font-size="14" font-weight="700" fill="#172f4d">A</text>
+    <rect x="25" y="160" width="233" height="30" rx="5" fill="#fff" stroke="#cddff4" stroke-width="1"/>
+    <rect x="30" y="164" width="24" height="22" rx="5" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.1"/>
+    <text x="42" y="180" text-anchor="middle" font-size="14" font-weight="700" fill="#6844a2">4</text>
+    <text x="63" y="180" text-anchor="start" font-size="14" font-weight="400" fill="#172f4d">UserFollowedUser</text>
+    <text x="248" y="180" text-anchor="end" font-size="14" font-weight="700" fill="#172f4d">A, B</text>
+    <rect x="25" y="194" width="233" height="30" rx="5" fill="#fff" stroke="#cddff4" stroke-width="1"/>
+    <rect x="30" y="198" width="24" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.1"/>
+    <text x="42" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">5</text>
+    <text x="63" y="214" text-anchor="start" font-size="14" font-weight="400" fill="#172f4d">UserPasswordReset</text>
+    <text x="248" y="214" text-anchor="end" font-size="14" font-weight="700" fill="#172f4d">B</text>
+    <path d="M270 125H287M299 49H294q-7 0-7 7V194q0 7 7 7H299" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(306 49) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path transform="translate(306 201) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M287 125H299" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(306 125) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="310" y="16" width="236" height="66" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="324" y="46" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">User A</text>
+    <text x="324" y="65" text-anchor="start" font-size="14" font-weight="400" fill="#526c89">By ID</text>
+    <rect x="418" y="38" width="24" height="22" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.1"/>
+    <text x="430" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#195ca3">1</text>
+    <path d="M445 49H452" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(459 49) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="462" y="38" width="24" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.1"/>
+    <text x="474" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">3</text>
+    <path d="M489 49H496" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(503 49) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="506" y="38" width="24" height="22" rx="5" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.1"/>
+    <text x="518" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#6844a2">4</text>
+    <rect x="310" y="92" width="236" height="66" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="324" y="122" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">User B</text>
+    <text x="324" y="141" text-anchor="start" font-size="14" font-weight="400" fill="#526c89">By ID</text>
+    <rect x="418" y="114" width="24" height="22" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.1"/>
+    <text x="430" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#195ca3">2</text>
+    <path d="M445 125H452" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(459 125) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="462" y="114" width="24" height="22" rx="5" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.1"/>
+    <text x="474" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#6844a2">4</text>
+    <path d="M489 125H496" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(503 125) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="506" y="114" width="24" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.1"/>
+    <text x="518" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">5</text>
+    <rect x="310" y="168" width="236" height="66" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="324" y="198" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Reset report</text>
+    <text x="324" y="217" text-anchor="start" font-size="14" font-weight="400" fill="#526c89">By type</text>
+    <rect x="440" y="190" width="24" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.1"/>
+    <text x="452" y="206" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">3</text>
+    <path d="M467 201H474" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(481 201) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="484" y="190" width="24" height="22" rx="5" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.1"/>
+    <text x="496" y="206" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">5</text>
+  </g>
+</svg>

@@ -2,9 +2,26 @@
 
 include::ROOT:partial$petclinic.adoc[]
 
-What happens when you move a checkup to another day?
-In this version of Spring PetClinic, the clinic publishes a `VisitRescheduled` event.
-FactCast stores the fact, and Factus applies it to the views that show the appointment and its date history.
+== About the example
+
+https://github.com/spring-projects/spring-petclinic[Spring PetClinic] is a sample Spring Boot application for a veterinary clinic.
+Clinic staff can register owners and pets, record visits and look up veterinarians.
+We rebuilt these familiar workflows with Factus so Java developers can compare the original application with an event-sourced version.
+
+You can trace a change from a web form through the business rules in an aggregate to the events stored in FactCast.
+Factus projections turn those events into the views that clinic staff use.
+The example also shows how snapshots reduce replay work and how optimistic locking handles concurrent changes.
+
+== Rescheduling a visit
+
+This example shows how two projections can use the same event to answer different questions and update at different times.
+The visit page shows the appointment's date history, while the clinic-wide *Visits* list shows its current date.
+
+When a staff member moves a checkup, the `Visit` aggregate requires an open visit and a different date in the future.
+If the checks pass, PetClinic publishes a `VisitRescheduled` event with the previous and new dates.
+Factus rebuilds `VisitHistory` when someone opens the visit page and updates `VisitIndex` in the background, so the list can briefly show the previous date.
+
+image::petclinic-visit-rescheduled.svg["PetClinic checks the new date with the Visit aggregate and publishes VisitRescheduled. VisitHistory replays matching facts on request. VisitIndex follows the same facts in the background.",width=700,align=center,role=structural-diagram]
 
 == Try it with the sample clinic
 

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="222" viewBox="0 0 562 222" role="img" aria-labelledby="title desc">
+  <title id="title">Rescheduling a visit in PetClinic</title>
+  <desc id="desc">PetClinic checks the new date with the Visit aggregate and publishes VisitRescheduled. VisitHistory replays matching facts on request. VisitIndex follows the same facts in the background.</desc>
+  <rect x="1" y="1" width="560" height="220" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="15" y="17" width="152" height="188" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <g transform="translate(91 44) scale(1)" fill="none" stroke="#6844a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-11" width="28" height="22" rx="3" fill="white"/><path d="M-14-4h28M-6-4v15M-10-7.5h1m4 0h1m4 0h1M-1 1h10M-1 6h6"/></g>
+    <text x="91" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#6844a2">Reschedule visit</text>
+    <path d="M91 84V101" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(91 108) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="24" y="112" width="134" height="79" rx="6" fill="#fff" stroke="#b29bdd" stroke-width="1.2"/>
+    <g transform="translate(91 132) scale(0.85)" fill="none" stroke="#6844a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-11" y="-9" width="22" height="20" rx="3" fill="white"/><path d="M-11-3h22M-6-12v6M6-12v6M-5 3l3 3 6-6"/></g>
+    <text x="91" y="161" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Visit aggregate</text>
+    <text x="91" y="180" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">Checks the date</text>
+    <path d="M170 151H219" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(226 151) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="198" y="142" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">Publish</text>
+    <rect x="230" y="68" width="150" height="106" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(305 90) scale(0.85)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="305" y="121" text-anchor="middle" font-size="16" font-weight="700" fill="#195ca3">FactCast</text>
+    <rect x="237" y="135" width="136" height="29" rx="5" fill="#fff" stroke="#a7c7e9" stroke-width="1.2"/>
+    <text x="305" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#172f4d">VisitRescheduled</text>
+    <path d="M383 111H395M402 60H402q-7 0-7 7V155q0 7 7 7H402" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(409 60) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path transform="translate(409 162) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="413" y="17" width="134" height="86" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="480" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">VisitHistory</text>
+    <text x="480" y="59" text-anchor="middle" font-size="14" font-weight="400" fill="#00786f">On request</text>
+    <path d="M424 70h112" fill="none" stroke="#62b9a9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(438 86) scale(0.67)" fill="none" stroke="#00786f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M-10-3a11 11 0 1 1 0 8M-11-9v7h7M0-6v7l5 3"/></g>
+    <text x="493" y="91" text-anchor="middle" font-size="14" font-weight="700" fill="#172f4d">Date history</text>
+    <rect x="413" y="119" width="134" height="86" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="480" y="142" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">VisitIndex</text>
+    <text x="480" y="161" text-anchor="middle" font-size="14" font-weight="400" fill="#00786f">Continuous</text>
+    <path d="M424 172h112" fill="none" stroke="#62b9a9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(438 188) scale(0.67)" fill="none" stroke="#00786f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M-6-7H9M-6 0H9M-6 7H9M-12-7h1M-12 0h1M-12 7h1"/></g>
+    <text x="493" y="193" text-anchor="middle" font-size="14" font-weight="700" fill="#172f4d">Visits list</text>
+  </g>
+</svg>

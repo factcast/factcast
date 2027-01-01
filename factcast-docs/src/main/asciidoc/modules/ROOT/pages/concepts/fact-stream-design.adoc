@@ -1,8 +1,14 @@
 = Fact Stream Design
 :icons: font
 
-If you are familiar with other products that store facts, you might be familiar with the concept of a fact stream. In
-most solutions, the consumer subscribes to particular stream of facts and then picks those of interest for him.
+FactCast stores facts in a shared log.
+Each subscription selects its own stream using xref:ROOT:concepts/fact-specifications.adoc[fact specifications].
+The matching facts retain their publication order.
+
+image::fact-stream-selection.svg["Fact 4, UserFollowedUser, matches both user IDs. User A receives facts 1, 3 and 4. User B receives 2, 4 and 5. The password reset report receives 3 and 5.",width=700,align=center,role=structural-diagram]
+
+Fact 4 appears in both user histories because it references both users.
+The report selects password resets by type across all users.
 
 == Fact Stream per Aggregate
 
