@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "factcast.ui.demo-mode",
+      "type": "java.lang.Boolean",
+      "description": "Allow the Server UI to prefill a dedicated DemoLogin on /login?demo=true. Only enable for local demos.",
+      "defaultValue": false
+    }
+  ]
+}

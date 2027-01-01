@@ -13,21 +13,11 @@
   <packaging>pom</packaging>
   <name>${project.groupId}:${project.artifactId}</name>
   <modules>
-    <module>factcast-example-petclinic-events</module>
-    <module>factcast-example-petclinic-schema-registry</module>
-    <module>factcast-example-petclinic-event-store</module>
-    <module>factcast-example-petclinic-application</module>
-    <module>factcast-example-client-basicauth</module>
-    <module>factcast-example-client-spring-boot2</module>
-    <module>factcast-example-client-dynamo</module>
-    <module>factcast-example-client-mongodb</module>
+    <module>factcast-example-petclinic</module>
+    <module>factcast-example-client</module>
+    <module>factcast-example-client-projection-db</module>
     <module>factcast-example-server</module>
-    <module>factcast-example-server-basicauth</module>
-    <module>factcast-example-tls-client</module>
-    <module>factcast-example-tls-server</module>
     <module>factcast-example-schema-registry</module>
-    <module>factcast-example-server-telemetry</module>
-    <module>factcast-example-server-ui-s3-reports</module>
   </modules>
   <properties>
     <sonar.skip>true</sonar.skip>

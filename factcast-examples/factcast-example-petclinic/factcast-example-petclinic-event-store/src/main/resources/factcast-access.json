@@ -1,0 +1,23 @@
+{
+  "accounts": [
+    {
+      "id": "petclinic",
+      "roles": ["petclinic"]
+    },
+    {
+      "id": "viewer",
+      "roles": ["viewer"]
+    }
+  ],
+  "roles": [
+    {
+      "id": "petclinic",
+      "read": { "include": ["petclinic"] },
+      "write": { "include": ["petclinic"] }
+    },
+    {
+      "id": "viewer",
+      "read": { "include": ["petclinic"] }
+    }
+  ]
+}

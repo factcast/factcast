@@ -1,6 +1,9 @@
 = Atomicity
 :icons: font
 
+This page covers how a projection saves its state and fact stream position together.
+For atomicity when publishing several events, see the xref:ROOT:Usage/factus/petclinic.adoc#atomic-publication[PetClinic integration test].
+
 [NOTE]
 ====
 Atomic projections only make sense in terms of:

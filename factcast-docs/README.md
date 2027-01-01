@@ -49,14 +49,17 @@ regenerate `.github/workflows/docs.yaml` after changing it:
 kotlin .github/kts/docs.main.kts
 ```
 
-## Java examples from PetClinic
+## Source excerpts from example applications
 
-The [optimistic locking guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/optimistic-locking.adoc)
-includes tagged Java source through relative symbolic links in
-[`ROOT/examples/petclinic`](src/main/asciidoc/modules/ROOT/examples/petclinic).
+The [optimistic locking guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/optimistic-locking.adoc),
+[DynamoDB guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/projections/example/example-dynamodb.adoc)
+and [MongoDB guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/projections/example/example-mongodb.adoc)
+include tagged source through relative symbolic links in
+[`ROOT/examples`](src/main/asciidoc/modules/ROOT/examples).
 Use a checkout that preserves symbolic links. Antora resolves the source in the same branch
-or release tag as the guide. Edit the Java source to change an example and keep its
-`// tag::name[]` and `// end::name[]` markers around the lines readers should see.
+or release tag as the guide. Edit the original source and keep the `tag::name[]` and
+`end::name[]` comments around the lines readers should see.
+When moving an example, update its symlinks and the source path attributes at the top of the guide.
 
 ## Blog and search
 

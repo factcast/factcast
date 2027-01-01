@@ -1,1 +1,1 @@
-../../../../../../../../factcast-examples/factcast-example-petclinic-application/src/test/java/org/factcast/example/petclinic/examples/OnSuccessExampleTest.java
+../../../../../../../../factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/src/test/java/org/factcast/example/petclinic/examples/OnSuccessExampleTest.java

@@ -8,6 +8,7 @@ how `FactCast` might differ from other solutions you are already familiar with. 
 
 With `FactCast` you can _publish_ `Facts` which will be written into a log. You can publish a single `Fact` as well as a
 list of `Facts` atomically (all-or-none).
+The xref:ROOT:Usage/factus/petclinic.adoc#atomic-publication[PetClinic integration test] shows how a blank pet name prevents both the pet and its owner from being registered in a single publication.
 
 With optimistic locking you can use conditional publishing, which is based upon aggregates that do not change during the
 lifecycle of the lock (see xref:ROOT:Usage/lowlevel/java/optimistic_locking.adoc[optimistic locking]).

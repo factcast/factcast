@@ -77,6 +77,7 @@
 ***** xref:Usage/factus/projections/example/index.adoc[Overview]
 ***** xref:Usage/factus/projections/example/example-spring-tx.adoc[Spring TX]
 ***** xref:Usage/factus/projections/example/example-redis-tx.adoc[Redis TX]
+***** xref:Usage/factus/projections/example/example-dynamodb.adoc[DynamoDB]
 ***** xref:Usage/factus/projections/example/example-mongodb.adoc[MongoDB]
 
 **** xref:Usage/factus/projections/callbacks.adoc[Callbacks]
@@ -94,6 +95,7 @@
 ** xref:UI/deployment-options.adoc[Deployment Options]
 ** xref:UI/properties.adoc[Properties]
 ** xref:UI/report_storage.adoc[Report Storage]
+** xref:UI/s3-reports.adoc[Store Reports in Amazon S3]
 ** xref:UI/security.adoc[Security]
 ** xref:UI/plugins.adoc[Plugins]
 
@@ -101,6 +103,7 @@
 ** xref:Ops/index.adoc[Overview]
 ** xref:Ops/metrics.adoc[Metrics]
 ** xref:Ops/telemetry.adoc[Telemetry]
+** xref:Ops/telemetry-actuator.adoc[Subscription Telemetry in Actuator]
 ** xref:Ops/postgres.adoc[Postgres]
 ** xref:Ops/ops-tips.adoc[Ops Tips]
 

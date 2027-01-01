@@ -1,5 +1,5 @@
 = Spring PetClinic with Factus
-:examples: https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples
+:examples: https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic
 :clinic: {examples}/factcast-example-petclinic-application
 :walkthrough: {clinic}/use-cases.md
 :code: {clinic}/src/main/java/org/factcast/example/petclinic
@@ -16,6 +16,10 @@ FactCast stores the fact, and Factus applies it to the views that show the appoi
 . Check *Date History*, then choose *Reschedule Visit* and pick a different future date.
 . Look for the new date on the visit page and in the *Visits* list.
 The list follows a background subscription and may take a moment to catch up.
+. {clinic}/README.md#inspect-the-facts[Inspect the facts] in the xref:ROOT:UI/index.adoc[FactCast Server UI] running inside the event store.
+Open *FactCast Server UI* in the PetClinic footer. PetClinic explicitly enables xref:ROOT:UI/properties.adoc[demo mode] to prefill the read-only `viewer` account.
+Click *Log in* and query `VisitRescheduled` in the `petclinic` namespace.
+Compare the old and new dates in the payload with Pip's date history.
 
 {tests}/PetClinicSmokeTest.java[PetClinicSmokeTest] starts both packaged applications, finds Pip's checkup and registers an owner through the web form.
 
@@ -48,6 +52,9 @@ The previous owner removes the pet, the new owner adds it and the pet records it
 |xref:ROOT:Usage/factus/optimistic-locking.adoc[Follow the optimistic lock on UserIndex].
 The {tests}/service/PetClinicUseCasesIntegrationTest.java[use case tests] show how a retry checks the name again.
 
+|What if the second event fails schema validation?
+|<<atomic-publication,Run the atomic publication test>> to see why the first event also stays out of the store.
+
 |Can a vet appear without the requested specialties?
 |{walkthrough}#atomic-publication-when-registering-a-vet[Trace a vet registration].
 FactCast stores the registration and initial assignments together or rejects the whole batch.
@@ -60,3 +67,23 @@ Only the successful attempt runs its `tx.onSuccess` callback.
 |The {examples}/factcast-example-petclinic-schema-registry/pom.xml[schema registry build] generates the registry from versioned JSON schemas.
 {examples}/factcast-example-petclinic-event-store/src/test/java/org/factcast/example/petclinic/eventstore/PetClinicEventStoreIntegrationTest.java[The event store tests] submit an invalid payload and an unknown event version directly to the store.
 |===
+
+[#atomic-publication]
+
+== Atomic publication without a lock
+
+What happens if you register an owner and a pet in one call to `factus.publish`?
+This test from {tests}/service/PetClinicUseCasesIntegrationTest.java[PetClinicUseCasesIntegrationTest] pairs a valid owner registration with a pet whose name is blank.
+It constructs the pet event directly so the invalid name reaches the store's schema validator.
+
+[source,java]
+----
+include::example$petclinic/PetClinicUseCasesIntegrationTest.java[tag=atomic-publication,indent=0]
+----
+
+Both events carry the new owner's UUID.
+The test reads the fact stream and finds neither registration because FactCast rejected the entire list.
+Two separate calls to `publish` would have left the owner registered.
+
+The {walkthrough}#atomic-publication-when-registering-a-vet[vet registration example] adds xref:ROOT:Usage/factus/optimistic-locking.adoc[optimistic locking] because another request could delete a selected specialty before publication.
+The lock lets Factus retry the decision if the relevant facts change.

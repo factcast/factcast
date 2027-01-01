@@ -1,1 +1,1 @@
-../../../../../../../../factcast-examples/factcast-example-petclinic-application/src/main/java/org/factcast/example/petclinic/projections/UserIndex.java
+../../../../../../../../factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/src/main/java/org/factcast/example/petclinic/projections/UserIndex.java

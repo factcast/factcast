@@ -1,0 +1,1 @@
+../../../../../../../../factcast-examples/factcast-example-client-projection-db/src/main/java/org/factcast/example/client/mongodb/hello/UserMongoDbTxManagedProjection.java

@@ -19,7 +19,7 @@ Status](https://github.com/factcast/factcast/actions/workflows/maven.yaml/badge.
 
 ## Try Spring PetClinic with FactCast
 
-[Run PetClinic locally](factcast-examples/factcast-example-petclinic-application/README.md#run-locally) and reschedule Pip’s annual checkup. Follow the [code walkthrough](factcast-examples/factcast-example-petclinic-application/use-cases.md#a-first-tour-through-the-code) to see how the Spring Boot application publishes events, rebuilds views and handles concurrent changes with Factus.
+[Run PetClinic locally](factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/README.md#run-locally) and reschedule Pip’s annual checkup. Follow the [code walkthrough](factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/use-cases.md#a-first-tour-through-the-code) to see how the Spring Boot application publishes events, rebuilds views and handles concurrent changes with Factus.
 
 ## The Problem at hand
 

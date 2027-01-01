@@ -115,4 +115,4 @@ Factus discovers one specification from `@FilterByAggIdProperty("previousOwnerId
 `Owner.postprocess()` adds a second specification for `newOwnerId`.
 The specifications are alternatives, so the handler receives the transfer for both owners while excluding matches on `petId` alone.
 
-https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic-application/use-cases.md#how-one-transfer-updates-three-aggregates[Follow the transfer through all three aggregates and the integration test].
+https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/use-cases.md#how-one-transfer-updates-three-aggregates[Follow the transfer through all three aggregates and the integration test].

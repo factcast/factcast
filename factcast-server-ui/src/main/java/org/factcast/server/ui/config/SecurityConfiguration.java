@@ -15,9 +15,12 @@
  */
 package org.factcast.server.ui.config;
 
+import com.vaadin.flow.server.UIInitListener;
 import com.vaadin.flow.spring.security.VaadinSecurityConfigurer;
 import lombok.extern.slf4j.Slf4j;
 import org.factcast.server.ui.views.LoginView;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -28,6 +31,17 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfiguration {
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnProperty(name = "factcast.ui.demo-mode", havingValue = "true")
+  static class DemoMode {
+    @Bean
+    @ConditionalOnBean(DemoLogin.class)
+    UIInitListener demoLoginListener(DemoLogin demoLogin) {
+      log.warn("Server UI demo mode exposes the demo login credentials to every visitor.");
+      return init -> init.getUI().addAfterNavigationListener(demoLogin::prefill);
+    }
+  }
+
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) {
     return http.authorizeHttpRequests(registry -> registry.requestMatchers("/files/**").permitAll())
