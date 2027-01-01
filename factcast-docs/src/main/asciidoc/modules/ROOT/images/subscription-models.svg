@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="216" viewBox="0 0 562 216" role="img" aria-labelledby="title desc">
+  <title id="title">Three subscriptions opened when the log contains four facts</title>
+  <desc id="desc">Follow replays facts 1 to 4, receives onCatchup and continues with fact 5. Catch-up replays the same facts, then receives onCatchup and onComplete. Ephemeral skips history, receives onCatchup and continues with fact 5.</desc>
+  <defs>
+    <g id="history">
+      <path d="M0 0H142" stroke="#526c89" stroke-width="1.5"/>
+      <g fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2">
+        <rect x="0" y="-13" width="26" height="26" rx="5"/>
+        <rect x="36" y="-13" width="26" height="26" rx="5"/>
+        <rect x="72" y="-13" width="26" height="26" rx="5"/>
+        <rect x="108" y="-13" width="26" height="26" rx="5"/>
+      </g>
+      <g fill="#195ca3">
+        <text x="13" y="5">1</text>
+        <text x="49" y="5">2</text>
+        <text x="85" y="5">3</text>
+        <text x="121" y="5">4</text>
+      </g>
+      <path d="M150 0l-8-5v10z" fill="#526c89"/>
+    </g>
+    <g id="signal">
+      <rect x="0" y="-15" width="104" height="30" rx="7" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.2"/>
+      <text x="52" y="5" fill="#6844a2">onCatchup()</text>
+      <path d="M107 0H119" stroke="#526c89" stroke-width="2"/>
+      <path d="M125 0l-8-5v10z" fill="#526c89"/>
+    </g>
+    <g id="live">
+      <path d="M0 0H127" stroke="#526c89" stroke-width="1.5"/>
+      <path d="M133 0l-8-5v10z" fill="#526c89"/>
+      <g fill="#dff4ef" stroke="#62b9a9" stroke-width="1.2">
+        <rect x="0" y="-13" width="26" height="26" rx="5"/>
+        <rect x="36" y="-13" width="26" height="26" rx="5"/>
+        <rect x="72" y="-13" width="26" height="26" rx="5"/>
+      </g>
+      <g fill="#00786f">
+        <text x="13" y="5">5</text>
+        <text x="49" y="5">6</text>
+        <text x="85" y="5">7</text>
+      </g>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="560" height="214" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#172f4d" text-anchor="middle">
+    <text x="21" y="28" text-anchor="start">Subscription</text>
+    <text x="183" y="28" fill="#195ca3">Earlier facts</text>
+    <text x="322" y="28" fill="#6844a2">Catch-up signal</text>
+    <text x="464" y="28" fill="#00786f">Later facts</text>
+    <path d="M16 40H546M16 96H546M16 152H546" stroke="#d6e0ed"/>
+    <g text-anchor="start" font-size="15">
+      <text x="21" y="73">Follow</text>
+      <text x="21" y="129">Catch-up</text>
+      <text x="21" y="185">Ephemeral</text>
+    </g>
+    <use href="#history" x="116" y="68"/>
+    <use href="#signal" x="270" y="68"/>
+    <use href="#live" x="398" y="68"/>
+    <use href="#history" x="116" y="124"/>
+    <use href="#signal" x="270" y="124"/>
+    <rect x="398" y="109" width="132" height="30" rx="7" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.2"/>
+    <text x="464" y="129" fill="#6844a2">onComplete()</text>
+    <text x="183" y="185" fill="#526c89" font-weight="400">Skips history</text>
+    <use href="#signal" x="270" y="180"/>
+    <use href="#live" x="398" y="180"/>
+  </g>
+</svg>

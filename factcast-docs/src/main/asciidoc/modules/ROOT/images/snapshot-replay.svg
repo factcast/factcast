@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="158" viewBox="0 0 562 158" role="img" aria-labelledby="title desc">
+  <title id="title">Rebuilding the same projection with and without a snapshot</title>
+  <desc id="desc">A full replay applies all six matching facts. Restoring a snapshot taken after fact 4 and applying only facts 5 and 6 produces the same state.</desc>
+  <defs>
+    <g id="tail">
+      <path d="M0 0H92" stroke="#526c89" stroke-width="1.5"/>
+      <path d="M98 0l-8-5v10z" fill="#526c89"/>
+      <g fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2">
+        <rect x="13" y="-14" width="28" height="28" rx="5"/>
+        <rect x="55" y="-14" width="28" height="28" rx="5"/>
+      </g>
+      <text x="27" y="5" fill="#195ca3">5</text>
+      <text x="69" y="5" fill="#195ca3">6</text>
+      <rect x="102" y="-17" width="120" height="34" rx="7" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.2"/>
+      <text x="162" y="5" fill="#00786f">After fact 6</text>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="560" height="156" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#172f4d">
+    <text x="19" y="27" text-anchor="start">Starting point</text>
+    <text x="270" y="27" fill="#195ca3">Matching facts</text>
+    <text x="483" y="27" fill="#00786f">Projection state</text>
+    <path d="M16 38H546M16 92H546" stroke="#d6e0ed"/>
+    <g font-size="15" text-anchor="start">
+      <text x="19" y="70">Full replay</text>
+      <text x="19" y="124">With snapshot</text>
+    </g>
+    <path d="M155 65H294" stroke="#526c89" stroke-width="1.5"/>
+    <g fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2">
+      <rect x="139" y="51" width="28" height="28" rx="5"/>
+      <rect x="181" y="51" width="28" height="28" rx="5"/>
+      <rect x="223" y="51" width="28" height="28" rx="5"/>
+      <rect x="265" y="51" width="28" height="28" rx="5"/>
+    </g>
+    <g fill="#195ca3">
+      <text x="153" y="70">1</text>
+      <text x="195" y="70">2</text>
+      <text x="237" y="70">3</text>
+      <text x="279" y="70">4</text>
+    </g>
+    <use href="#tail" x="294" y="65"/>
+    <rect x="139" y="102" width="154" height="34" rx="7" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.2"/>
+    <text x="216" y="124" fill="#6844a2">State after fact 4</text>
+    <use href="#tail" x="294" y="119"/>
+  </g>
+</svg>

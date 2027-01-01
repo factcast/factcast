@@ -5,7 +5,9 @@ include::ROOT:partial$petclinic.adoc[]
 
 Two people try to register `alex` at the same time.
 Both can read the same list of usernames, see that `alex` is available and decide to publish a registration.
-How can the clinic accept just one of them?
+The first conditional write succeeds. Factus retries the other request with an updated username index.
+
+image::optimistic-locking-retry.svg["Both requests find alex available. FactCast commits request B first. Request A's conditional write fails. On retry, the refreshed UserIndex contains alex and PetClinic rejects the duplicate.",width=700,align=center,role=structural-diagram]
 
 In xref:ROOT:development/factus/petclinic-example.adoc[PetClinic], *Setup → Create User* demonstrates this uniqueness rule.
 It grants no sign-in or event store access.

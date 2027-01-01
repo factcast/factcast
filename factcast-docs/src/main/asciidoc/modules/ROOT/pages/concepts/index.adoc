@@ -32,7 +32,9 @@ Each subscription receives matching facts in publication order.
 See xref:ROOT:concepts/guarantees-and-limitations.adoc#replay[replay and recovery] for what happens after an interruption.
 ====
 
-The three usual subscription models and their corresponding use cases are:
+In this example, facts 1–4 are already in the log when the subscriptions open. Facts 5–7 arrive later. All seven facts match the subscriptions.
+
+image::subscription-models.svg["Follow replays facts 1 to 4, receives onCatchup and continues with fact 5. Catch-up replays the same facts, then receives onCatchup and onComplete. Ephemeral skips history, receives onCatchup and continues with fact 5.",width=700,align=center,role=structural-diagram]
 
 [cols="1,3", options="header"]
 |===

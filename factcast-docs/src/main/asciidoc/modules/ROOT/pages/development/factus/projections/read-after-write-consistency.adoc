@@ -122,15 +122,14 @@ to make the user in question (the writer) wait for the model to be updated.
 
 === Subscribed Projections and Additional Waiting
 
-When using subscribed projections you have no control over when the fact arrives at the model. So
-in order to make the data appear consistent to the user who just changed something, you'd need to
-defer his query after the write _until the relevant change has been applied_.
+An immediate query can return the previous name if the subscribed projection has yet to apply the change.
+To make the change visible to the writer, wait for the projection before querying it.
 
-This can be done using the `factus.waitFor(mySubscribedProjection, factIdOfTheFactToWaitFor [, duration])` method.
-In order to achieve this, you'd need to return the id of the fact published to the client and make it
-come back for a read with this id (or a token that you asssociate with this id).
-This way, you could implement your queries to wait for the model to get consistent to the change represented by
-the id.
+image::read-after-write-timeline.svg["An immediate read after publication can return the previous name. Waiting for the projection to reach the published fact's position before reading lets the query see the new name.",width=700,align=center,role=structural-diagram]
 
-For in-depth discussion of how to use this approach,
-see xref:ROOT:development/factus/projections/projection-types/subscribed.adoc[Subscribed Projections]
+Pass the published fact ID to the read operation, either directly or through a token.
+Call `factus.waitFor(projection, factId, timeout)` before reading the view.
+Factus checks the projection's stream position until it reaches or passes the position of the published fact.
+If the wait times out, handle `TimeoutException` before returning data that may still be stale.
+
+See xref:ROOT:development/factus/projections/projection-types/subscribed.adoc[Subscribed projections] for a Java example.

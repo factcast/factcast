@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="344" viewBox="0 0 562 344" role="img" aria-labelledby="title desc">
+  <title id="title">Two requests compete for the username alex</title>
+  <desc id="desc">Both requests find alex available. FactCast commits request B first. Request A's conditional write fails. On retry, the refreshed UserIndex contains alex and PetClinic rejects the duplicate.</desc>
+  <rect x="1" y="1" width="560" height="342" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <g stroke="#a2b3c6" stroke-width="1.5" stroke-dasharray="4 4">
+      <path d="M92 52V271M281 52V262M470 52V165"/>
+    </g>
+    <g font-size="16" font-weight="700" stroke-width="1.5">
+      <rect x="16" y="16" width="152" height="36" rx="8" fill="#fff" stroke="#c8d6e5"/>
+      <text x="92" y="40">Request A</text>
+      <rect x="205" y="16" width="152" height="36" rx="8" fill="#e6f0fc" stroke="#80aadd"/>
+      <text x="281" y="40" fill="#195ca3">FactCast</text>
+      <rect x="394" y="16" width="152" height="36" rx="8" fill="#fff" stroke="#c8d6e5"/>
+      <text x="470" y="40">Request B</text>
+    </g>
+    <g fill="#f1edfc" stroke="#b29bdd">
+      <rect x="16" y="67" width="152" height="31" rx="6"/>
+      <rect x="394" y="67" width="152" height="31" rx="6"/>
+    </g>
+    <g fill="#6844a2" font-weight="700">
+      <text x="92" y="87">alex is available</text>
+      <text x="470" y="87">alex is available</text>
+    </g>
+    <g fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round">
+      <path d="M470 131H289M281 165H462M92 205H273"/>
+      <path d="M281 243H100" stroke-dasharray="5 4"/>
+    </g>
+    <path d="M281 131l9-5v10zM470 165l-9-5v10zM281 205l-9-5v10zM92 243l9-5v10z" fill="#526c89"/>
+    <text x="376" y="122">Conditional write</text>
+    <text x="376" y="156" font-weight="700" fill="#00786f">UserCreated committed</text>
+    <text x="186" y="196">Conditional write</text>
+    <text x="186" y="234" font-weight="700" fill="#a44412">Conflict</text>
+    <rect x="16" y="270" width="152" height="57" rx="8" fill="#fff1e6" stroke="#dcaa88"/>
+    <text x="92" y="292" font-weight="700" fill="#a44412">Retry</text>
+    <text x="92" y="313">alex is taken</text>
+    <path d="M172 299H213" stroke="#526c89" stroke-width="2"/>
+    <path d="M220 299l-9-5v10z" fill="#526c89"/>
+    <rect x="224" y="270" width="322" height="57" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+    <text x="385" y="292" font-weight="700" fill="#00786f">PetClinic rejects the duplicate</text>
+    <text x="385" y="313">Only request B registered alex</text>
+  </g>
+</svg>

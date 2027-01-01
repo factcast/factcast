@@ -1,6 +1,8 @@
 = Hitchhiker's Guide to Projection Selection
 :icons: font
 
+image::projection-decision-tree.svg["For on-demand state, use a snapshot projection or an aggregate for one aggregate ID. Use managed projections for explicit refreshes and subscribed projections for continuous updates. Choose the local variant for process-local state.",width=700,align=center,role=structural-diagram]
+
 [NOTE]
 ====
 This guide is targeting an audience that is already informed about the projection types offered by Factus, and about

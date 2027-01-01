@@ -5,10 +5,11 @@ FactCast stores facts in a shared log.
 Each subscription selects its own stream using xref:ROOT:concepts/fact-specifications.adoc[fact specifications].
 The matching facts retain their publication order.
 
-image::fact-stream-selection.svg["Fact 4, UserFollowedUser, matches both user IDs. User A receives facts 1, 3 and 4. User B receives 2, 4 and 5. The password reset report receives 3 and 5.",width=700,align=center,role=structural-diagram]
+image::fact-stream-selection.svg["Both user histories filter by fact type and aggregate ID. User A receives facts 1, 3 and 4. User B receives 2, 4 and 5. The reset report filters by type alone and receives facts 3 and 5.",width=700,align=center,role=structural-diagram]
 
-Fact 4 appears in both user histories because it references both users.
-The report selects password resets by type across all users.
+Each user history selects facts by type and aggregate ID.
+Fact 4 matches both histories because they subscribe to `UserFollowedUser` and the fact references both user IDs.
+The reset report filters only by type and includes password resets for all users.
 
 == Fact Stream per Aggregate
 

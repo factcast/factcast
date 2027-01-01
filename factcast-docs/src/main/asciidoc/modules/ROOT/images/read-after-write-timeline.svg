@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="246" viewBox="0 0 562 246" role="img" aria-labelledby="title desc">
+  <title id="title">Reading a subscribed projection after a name change</title>
+  <desc id="desc">An immediate read after publication can return the previous name. Waiting for the projection to reach the published fact's position before reading lets the query see the new name.</desc>
+  <rect x="1" y="1" width="560" height="244" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="166" y="57" width="226" height="146" fill="#fff1e6"/>
+    <path d="M166 42V203M392 42V203" stroke="#859ab3" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <g font-weight="700">
+      <text x="166" y="24" fill="#195ca3">FactCast</text>
+      <text x="166" y="42">Change published</text>
+      <text x="392" y="24" fill="#00786f">Subscribed projection</text>
+      <text x="392" y="42">Change applied</text>
+      <text x="279" y="76" fill="#a44412">View still shows old name</text>
+    </g>
+    <g stroke="#526c89" stroke-width="2" fill="none">
+      <path d="M139 104H534M139 149H534M139 189H534"/>
+    </g>
+    <path d="M542 104l-9-5v10zM542 149l-9-5v10zM542 189l-9-5v10z" fill="#526c89"/>
+    <g text-anchor="start" font-weight="700">
+      <text x="16" y="109">Projection</text>
+      <text x="16" y="154">Immediate read</text>
+      <text x="16" y="194">Wait, then read</text>
+    </g>
+    <circle cx="166" cy="104" r="6" fill="#195ca3"/>
+    <circle cx="392" cy="104" r="6" fill="#00786f"/>
+    <rect x="211" y="134" width="112" height="30" rx="6" fill="#fff" stroke="#dcaa88"/>
+    <text x="267" y="154" fill="#a44412" font-weight="700">Old name</text>
+    <rect x="211" y="174" width="181" height="30" rx="6" fill="#f1edfc" stroke="#b29bdd"/>
+    <text x="301" y="194" fill="#6844a2" font-weight="700">factus.waitFor(…)</text>
+    <rect x="415" y="174" width="106" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9"/>
+    <text x="468" y="194" fill="#00786f" font-weight="700">New name</text>
+    <path d="M139 225H534" stroke="#526c89" stroke-width="1.5"/>
+    <path d="M542 225l-9-5v10z" fill="#526c89"/>
+    <text x="16" y="230" text-anchor="start" fill="#526c89">Time</text>
+  </g>
+</svg>

@@ -5,6 +5,8 @@ A snapshot captures the state of a xref:ROOT:development/factus/projections/proj
 Factus can restore that state and replay only the matching facts that follow it.
 The fact stream remains the source of truth.
 
+image::snapshot-replay.svg["A full replay applies all six matching facts. Restoring a snapshot taken after fact 4 and applying only facts 5 and 6 produces the same state.",width=700,align=center,role=structural-diagram]
+
 == Configure snapshots
 
 * xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[Storage backends] determine where Factus stores snapshots. Choose a backend for your application.

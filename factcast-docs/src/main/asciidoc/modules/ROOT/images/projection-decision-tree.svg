@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="474" viewBox="0 0 640 474" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#172f4d">
+  <title id="title">Choosing a Factus projection</title>
+  <desc id="desc">For on-demand state, use a snapshot projection or an aggregate for one aggregate ID. Use managed projections for explicit refreshes and subscribed projections for continuous updates. Choose the local variant for process-local state.</desc>
+  <rect x="1" y="1" width="638" height="472" rx="12" fill="#f9fbfe" stroke="#d6e0ed"/>
+  <rect x="173" y="15" width="294" height="40" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+  <text x="320" y="40" font-size="17" fill="#195ca3" font-weight="700">When should the view update?</text>
+  <path d="M320 55V68H18V382" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <path d="M18 122H38" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <path d="M44 122l-9-5v10z" fill="#526c89"/>
+  <rect x="47" y="81" width="162" height="82" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+  <text x="128" y="116" font-size="16" fill="#195ca3" font-weight="700">On demand</text>
+  <text x="128" y="138" font-size="14" fill="#195ca3" font-weight="400">Fetch a snapshot</text>
+  <path d="M209 122h20m0-30v60M229 92h185M229 152h185" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <text x="319" y="84" font-size="15" fill="#526c89" font-weight="400">One aggregate ID</text>
+  <path d="M421 92l-9-5v10z" fill="#526c89"/>
+  <rect x="425" y="69" width="195" height="46" rx="8" fill="white" stroke="#80aadd" stroke-width="1.5"/>
+  <text x="522" y="98" font-size="16" fill="#195ca3" font-weight="700">Aggregate</text>
+  <text x="319" y="144" font-size="15" fill="#526c89" font-weight="400">Other scopes</text>
+  <path d="M421 152l-9-5v10z" fill="#526c89"/>
+  <rect x="425" y="129" width="195" height="46" rx="8" fill="white" stroke="#80aadd" stroke-width="1.5"/>
+  <text x="522" y="158" font-size="16" fill="#195ca3" font-weight="700">Snapshot</text>
+  <path d="M18 252H38" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <path d="M44 252l-9-5v10z" fill="#526c89"/>
+  <rect x="47" y="211" width="162" height="82" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+  <text x="128" y="246" font-size="16" fill="#6844a2" font-weight="700">Explicit refresh</text>
+  <text x="128" y="268" font-size="14" fill="#6844a2" font-weight="400">Call factus.update</text>
+  <path d="M209 252h20m0-30v60M229 222h185M229 282h185" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <text x="319" y="214" font-size="15" fill="#526c89" font-weight="400">In this process</text>
+  <path d="M421 222l-9-5v10z" fill="#526c89"/>
+  <rect x="425" y="199" width="195" height="46" rx="8" fill="white" stroke="#b29bdd" stroke-width="1.5"/>
+  <text x="522" y="228" font-size="16" fill="#6844a2" font-weight="700">Local managed</text>
+  <text x="319" y="274" font-size="15" fill="#526c89" font-weight="400">Shared datastore</text>
+  <path d="M421 282l-9-5v10z" fill="#526c89"/>
+  <rect x="425" y="259" width="195" height="46" rx="8" fill="white" stroke="#b29bdd" stroke-width="1.5"/>
+  <text x="522" y="288" font-size="16" fill="#6844a2" font-weight="700">Managed</text>
+  <path d="M18 382H38" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <path d="M44 382l-9-5v10z" fill="#526c89"/>
+  <rect x="47" y="341" width="162" height="82" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+  <text x="128" y="376" font-size="16" fill="#00786f" font-weight="700">Continuously</text>
+  <text x="128" y="398" font-size="14" fill="#00786f" font-weight="400">Follow the stream</text>
+  <path d="M209 382h20m0-30v60M229 352h185M229 412h185" stroke="#526c89" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <text x="319" y="344" font-size="15" fill="#526c89" font-weight="400">In this process</text>
+  <path d="M421 352l-9-5v10z" fill="#526c89"/>
+  <rect x="425" y="329" width="195" height="46" rx="8" fill="white" stroke="#62b9a9" stroke-width="1.5"/>
+  <text x="522" y="358" font-size="16" fill="#00786f" font-weight="700">Local subscribed</text>
+  <text x="319" y="404" font-size="15" fill="#526c89" font-weight="400">Shared datastore</text>
+  <path d="M421 412l-9-5v10z" fill="#526c89"/>
+  <rect x="425" y="389" width="195" height="46" rx="8" fill="white" stroke="#62b9a9" stroke-width="1.5"/>
+  <text x="522" y="418" font-size="16" fill="#00786f" font-weight="700">Subscribed</text>
+  <text x="320" y="455" font-size="15" fill="#526c89" font-weight="400">An aggregate is a snapshot projection scoped to one aggregate ID.</text>
+</svg>
