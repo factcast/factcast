@@ -1,4 +1,7 @@
 <footer class="footer">
+  {{#with (resolvePage 'ROOT:About/thanks.adoc' component='docs')}}
+  <a href="{{{relativize ./url}}}">Contribute</a>
+  {{/with}}
   {{#with (resolvePage 'ROOT:About/imprint.adoc' component='docs')}}
   <a class="footer-imprint" href="{{{relativize ./url}}}">Legal Notice/Imprint</a>
   {{/with}}

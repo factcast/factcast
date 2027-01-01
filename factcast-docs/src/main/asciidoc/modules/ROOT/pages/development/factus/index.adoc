@@ -1,0 +1,32 @@
+= Factus
+:icons: font
+
+Factus is the high-level API for Java, Kotlin and other JVM languages.
+You publish typed events and write handlers that turn those events into queryable state.
+Factus maps the events to and from FactCast facts. Also Factus provides different kinds of Projections
+that assemble application state from those events.
+
+Start with the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory tutorial].
+It uses the same `UserAdded` and `UserRemoved` events to assemble a directory of email-addresses that can be used by the application.
+
+In the more complete xref:ROOT:development/factus/petclinic-example.adoc[Spring PetClinic example], you can find all sorts of patterns applied to build a modified version of the famous spring petclinic application.
+
+== Getting started
+
+. xref:ROOT:development/factus/setup.adoc[Set up Factus] and xref:ROOT:development/connect-a-grpc-client/index.adoc[connect to your server].
+. Define an xref:ROOT:development/factus/introduction.adoc#eventobjects[event object] with a namespace, type and version, then xref:ROOT:development/factus/publish-events.adoc[publish an event].
+. xref:ROOT:development/factus/projections/choose-a-projection.adoc[Choose a projection] based on the queries you need to answer.
+Learn how xref:ROOT:development/factus/projections/index.adoc[projections] handle events and which xref:ROOT:development/factus/handler-parameters.adoc[parameters] a handler can receive.
+. Use xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking] when a decision to publish depends on state that another writer could change.
+. xref:ROOT:development/testing/index.adoc#_testing_with_factus[Test the handlers and the complete projection] with the email directory example.
+
+== Take the next step
+
+* Configure xref:ROOT:development/factus/snapshots/index.adoc[snapshots] for snapshot projections and aggregates.
+* Persist projection state with the xref:ROOT:development/factus/projections/examples/index.adoc[Spring, Redis, DynamoDB and MongoDB examples].
+* Check the xref:ROOT:concepts/guarantees-and-limitations.adoc#replay[replay guarantees] before adding side effects to a handler.
+* xref:ROOT:development/schema-evolution/index.adoc[Evolve an event schema] while older consumers still run.
+* Use the xref:ROOT:development/factcast-client/index.adoc[FactCast client] directly for access to fact headers, JSON payloads and subscriptions.
+
+NOTE: Factus has been used in production for years. Its API is under active development and may change.
+If you find sharp edges or missing features, please https://github.com/factcast/factcast/issues/new/choose[open an issue on GitHub].

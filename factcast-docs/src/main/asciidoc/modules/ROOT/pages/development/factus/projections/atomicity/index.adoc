@@ -1,0 +1,123 @@
+= Atomicity
+:icons: font
+
+This page covers how a projection saves its state and fact stream position together.
+For atomicity when publishing several events, see the xref:ROOT:development/factus/petclinic-example.adoc#atomic-publication[PetClinic integration test].
+
+[NOTE]
+====
+Atomic projections only make sense in terms of:
+ xref:ROOT:development/factus/projections/projection-types/managed.adoc[managed projections] and for
+ xref:ROOT:development/factus/projections/projection-types/subscribed.adoc[subscribed projections].
+as _snapshot projections_ (including Aggregates) work with local state & externalized snapshots and thus are atomic by design.
+====
+
+== Introduction
+
+When processing events, an externalized projection has two tasks:
+
+1. persist the changes resulting from the fact
+2. store the current fact stream position
+
+When using an external datastore (e.g. Redis, JDBC, MongoDB), Factus needs to ensure that these two tasks happen atomically: either **both**
+tasks are executed or **none**. This prevents corrupted data in case e.g. the Datastore goes down in the wrong moment.
+
+Factus offers atomic writes through _atomic projections_.
+
+[mermaid]
+----
+sequenceDiagram
+  participant Projection
+  participant External Data Store
+  Projection->>External Data Store: 1) update projection
+  Note right of External Data Store: Inside Transaction
+  Projection->>External Data Store: 2) store fact stream position
+----
+
+_In an atomic Projection, the projection update and the update of the fact stream position need to run atomically_
+
+Factus currently supports atomicity for the following external data stores:
+
+* xref:ROOT:development/factus/projections/atomicity/spring-transactions.adoc[data stores supported by Spring Transaction Management] (e.g. JDBC / MongoDB / Cassandra)
+* Redis
+  * via xref:ROOT:development/factus/projections/atomicity/redis-transactions.adoc[transactions]
+
+[NOTE]
+====
+There is an internal API available you can use to support your favorite data store.
+====
+
+== Configuration
+
+The xref:ROOT:development/factus/projections/examples/spring-transactions.adoc[Spring] and xref:ROOT:development/factus/projections/examples/redis-transactions.adoc[Redis] transactional base classes use the same default batch limit.
+To change it, set `bulkSize` on `@SpringTransactional` or `@RedisTransactional`.
+
+[cols="1,2,1", options="header"]
+|===
+| Parameter Name | Description | Default Value
+| `bulkSize` | Maximum facts per transaction | 1000
+|===
+
+== Optimization: Bulk Processing
+
+In order to improve the throughput of event processing, atomic projections support _bulk processing_.
+
+With _bulk processing_
+
+* the concrete underlying transaction mechanism (e.g. Spring Transaction Management) can optimize accordingly.
+* skipping unnecessary fact stream position updates is possible (see next section).
+
+The client flushes a batch when it reaches the configured limit or the end of a gRPC message.
+The xref:ROOT:reference/grpc-client-properties.adoc#factcast-client-specific[inbound message size] can therefore limit the number of facts processed together.
+
+=== Skipping Fact Stream Position Updates
+
+Skipping unnecessary updates of the fact stream position reduces the writes to the external datastore,
+thus improving event-processing throughput.
+
+The concept is best explained with an example: Suppose we have three events which are processed by a transactional projection and the bulk size set to "1".
+Then, we see the following writes going to the external datastore:
+
+[mermaid]
+----
+sequenceDiagram
+  participant Projection
+  participant External Data Store
+  Projection->>External Data Store: event 1: update projection data
+  Projection->>External Data Store: event 1: store fact stream position
+  Projection->>External Data Store: event 2: update projection data
+  Projection->>External Data Store: event 2: store fact stream position
+  Projection->>External Data Store: event 3: update projection data
+  Projection->>External Data Store: event 3: store fact stream position
+----
+
+_Processing three events with bulk size "1" - each fact stream position is written_ +
+As initially explained, here, each update of the projection is accompanied by an update of the fact stream position.
+
+In order to minimize the writes to the necessary, we now increase the bulk size to "3":
+
+[mermaid]
+----
+sequenceDiagram
+  participant Projection
+  participant External Data Store
+  Projection->>External Data Store: event 1: update projection data
+  Projection->>External Data Store: event 2: update projection data
+  Projection->>External Data Store: event 3: update projection data
+  Projection->>External Data Store: event 3: store fact stream position
+----
+
+_Processing three events with bulk size "3" - only the last fact stream position written_
+
+This configuration change eliminates two unnecessary intermediate fact stream position updates.
+The bulk is still executed atomically, so in terms of fact stream position updates, we are just interested
+in the last, most recent position.
+
+Skipping unnecessary intermediate updates to the fact stream position, noticeably reduces
+the required writes to the external datastore. Measure throughput with representative events before tuning the batch size.
+
+[NOTE]
+====
+'Large enough' of course depends on multiple factors like network, storage, etc.
+Your mileage may vary.
+====

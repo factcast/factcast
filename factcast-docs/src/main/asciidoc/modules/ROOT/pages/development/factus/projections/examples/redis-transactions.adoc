@@ -1,0 +1,123 @@
+= Redis Transactional Projection Example
+:icons: font
+
+An example for a projection that handles _UserCreated_ and _UserDeleted_ events.
+It solves the same problem as the xref:ROOT:development/factus/projections/examples/spring-transactions.adoc[Spring transactional projection example].
+However, it uses Redis as our data store and https://github.com/redisson/redisson[Redisson] as the access API.
+
+== Configuration
+
+The `@RedisTransactional` annotation provides various configuration options:
+
+[cols="1,1,1", options="header"]
+|===
+|Parameter Name |Description |Default Value
+|`bulkSize` |Maximum facts per transaction |1000
+|`timeout` |Timeout in milliseconds until a transaction is interrupted and rolled back |30000
+|`responseTimeout` |Timeout in milliseconds for Redis response. Starts to countdown when transaction has been successfully submitted |5001
+|`retryAttempts` |Maximum attempts to send transaction |5
+|`retryInterval` |Time interval in milliseconds between retry attempts |3000
+|===
+
+== Constructing
+
+Extend `AbstractRedisTxManagedProjection` and pass the `RedissonClient` to its constructor.
+The base class handles the writer lock and stream position.
+The example uses `@ProjectionMetaData(revisionId = "1")` to identify the revision and the default transaction settings of `@RedisTransactional`.
+
+== Updating the Projection
+
+=== Applying Events
+
+Received events are processed inside the methods annotated with `@Handler` (the _handler methods_). To participate in
+the transaction, these methods have an additional `RTransaction` parameter which represents the current transaction.
+
+Let's have a closer look at the handler for the `UserCreated` event:
+
+[source,java]
+----
+@Handler
+void apply(UserCreated e, RTransaction tx) {
+  Map<UUID, String> userNames = tx.getMap(redisKey());
+  userNames.put(e.aggregateId(), e.userName());
+}
+----
+
+[NOTE]
+====
+RTransaction handling is the responsibility of Factus. As developers, you must not call e.g. `commit()`
+or `rollback()` yourself.
+====
+
+[#_default_rediskey]
+
+== Redis keys
+
+By default, `redisKey()` combines the projection's class name with the `revisionId` configured on `@ProjectionMetaData`.
+The example uses this key for the map of user names.
+Both managed and subscribed Redis projections also use two keys for coordination.
+
+* `redisKey() + "_state_tracking"` stores the last `FactStreamPosition`.
+* `redisKey() + "_lock"` identifies the shared writer lock.
+
+== Redisson API Datastructures vs. Java Collections
+
+As seen in the above example, some Redisson data structures also implement the appropriate Java Collections interface.
+For example, you can assign
+a https://www.javadoc.io/doc/org.redisson/redisson/latest/org/redisson/api/RMap.html[Redisson RMap]
+also to a standard Java `Map`:
+
+[source,java]
+----
+// 1) use specific Redisson type
+RMap<UUID, String> redisMap = tx.getMap(redisKey());
+
+// 2) use Java Collections type
+Map<UUID, String> userNames = tx.getMap(redisKey());
+----
+
+There are good reasons for either variant, `1)` and `2)`:
+
+[cols="1,1", options="header"]
+|===
+|Redisson Specific |Plain Java
+|Extended functionality which e.g. reduces I/O load. (e.g. see https://www.javadoc.io/doc/org.redisson/redisson/latest/org/redisson/api/RMap.html[`RMap.fastPut(...)` and `RMap.fastRemove(...)`]) |Standard, intuitive
+|Only option when using data-structures which are not available in standard Java Collections (e.g. https://javadoc.io/doc/org.redisson/redisson/latest/org/redisson/RedissonListMultimap.html[RedissonListMultimap]) |Easier to test
+|===
+
+== Full Example
+
+The query reads the map directly through Redisson. The handlers use the map obtained from the current transaction so that updates commit together with the stream position.
+
+[source,java]
+----
+@ProjectionMetaData(revisionId = "1")
+@RedisTransactional
+public class UserNames extends AbstractRedisTxManagedProjection {
+
+  public UserNames(RedissonClient redisson) {
+    super(redisson);
+  }
+
+  public List<String> getUserNames() {
+    Map<UUID, String> userNames = redisson.getMap(redisKey());
+    return new ArrayList<>(userNames.values());
+  }
+
+  @Handler
+  void apply(UserCreated e, RTransaction tx) {
+    Map<UUID, String> userNames = tx.getMap(redisKey());
+    userNames.put(e.aggregateId(), e.userName());
+  }
+
+  @Handler
+  void apply(UserDeleted e, RTransaction tx) {
+    tx.getMap(redisKey()).remove(e.aggregateId());
+  }
+}
+----
+
+include::ROOT:partial$example-ref.adoc[]
+:test-source: https://github.com/factcast/factcast/blob/{example-ref}/factcast-itests/factcast-itests-factus/src/test/java/org/factcast/itests/factus
+
+See {test-source}/proj/RedisTxProjectionExample.java[RedisTxProjectionExample] and its {test-source}/client/RedisTransactionalProjectionExampleITest.java[integration test].

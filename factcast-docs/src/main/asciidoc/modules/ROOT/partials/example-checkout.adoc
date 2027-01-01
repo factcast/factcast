@@ -1,0 +1,5 @@
+include::ROOT:partial$example-ref.adoc[]
+
+Use JDK 21, Maven, a running Docker engine and a checkout of
+https://github.com/factcast/factcast/tree/{example-ref}[FactCast at `{example-ref}`].
+Run the commands from the repository root.

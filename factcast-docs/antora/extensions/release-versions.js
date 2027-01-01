@@ -3,6 +3,13 @@
 const legacyReleases = new Set(['0.12.5', '0.12.6'])
 
 module.exports.register = function ({ config = {} }) {
+  // Older releases provide /index as an alias, which exists only after AsciiDoc conversion.
+  this.once('documentsConverted', ({ contentCatalog }) => {
+    if (!contentCatalog.registerSiteStartPage('docs:ROOT:index.adoc')) {
+      throw new Error('The latest documentation release needs a site start page.')
+    }
+  })
+
   this.once('contentAggregated', ({ contentAggregate }) => {
     const releases = []
     const versions = new Set()

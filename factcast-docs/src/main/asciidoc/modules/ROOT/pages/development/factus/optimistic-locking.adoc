@@ -1,0 +1,113 @@
+= Optimistic Locking
+:icons: font
+
+include::ROOT:partial$petclinic.adoc[]
+
+Two people try to register `alex` at the same time.
+Both can read the same list of usernames, see that `alex` is available and decide to publish a registration.
+How can the clinic accept just one of them?
+
+In xref:ROOT:development/factus/petclinic-example.adoc[PetClinic], *Setup → Create User* demonstrates this uniqueness rule.
+It grants no sign-in or event store access.
+The Java excerpts below come from the application and its integration tests.
+
+== Choose what can invalidate the decision
+
+Each registration generates a fresh user UUID.
+A lock on that UUID would miss a competing registration with the same name and a different UUID.
+Instead, lock on the facts that can change the answer to “Is this username available?”
+FactCast checks whether those facts have changed as part of the write. You don't need to maintain a version counter on each user.
+
+The {code}/projections/UserIndex.java[UserIndex snapshot projection] records every registered username.
+PetClinic only creates users, so a single handler covers all changes to that set.
+
+[source,java]
+----
+include::example$petclinic/UserIndex.java[tag=user-index,indent=0]
+----
+
+Factus derives the lock scope from the projection's xref:ROOT:development/factus/projections/filtering.adoc[fact specifications].
+Here, any `UserCreated` fact can trigger a retry, even for a different username.
+A visit booking cannot.
+
+== Check the rule inside the attempt
+
+In {code}/service/PetClinicCommands.java[PetClinicCommands], `createUser` builds the proposed event once.
+Every attempt uses the same user UUID and checks the name against a fresh view of the index.
+
+[source,java]
+----
+include::example$petclinic/PetClinicCommands.java[tag=create-user,indent=0]
+----
+
+. FactCast captures the current state of the facts in the lock scope. Factus refreshes the projection and calls the attempt with the projection and a `RetryableTransaction`.
+. The assertion rejects a duplicate. Factus wraps the failure in `LockedOperationAbortedException`, and PetClinic's `commandFailure` returns the validation error to the caller.
+. If the name is available, `tx.publish` queues the event. FactCast publishes the queued facts atomically only if the lock scope is unchanged.
+. If a matching fact arrived in the meantime, Factus discards the queued events and tries again with an updated index.
+
+A check made before `attempt` would run only once. The retry would reuse a decision made before the competing registration.
+
+=== What happens on a retry?
+
+The {tests}/service/PetClinicUseCasesIntegrationTest.java[use case tests] arrange for a second request to publish between the first request's check and its conditional write.
+
+[cols="1,1,3",options="header"]
+|===
+|First request |Other request commits |Outcome on retry
+
+|`alex` |`alex`
+|The refreshed index contains `alex`. The assertion rejects the first request. Only one registration exists.
+
+|`robin` |`jamie`
+|The refreshed index contains `jamie`. The first request can still register `robin` with its original user UUID.
+|===
+
+[#on-success]
+
+== Run a callback after success
+
+An attempt can run several times. Register work that depends on success with `tx.onSuccess` so a discarded attempt cannot trigger it.
+In {tests}/examples/OnSuccessExampleTest.java[OnSuccessExampleTest], a competing registration forces the first attempt to retry.
+The test records which attempt ran its callback, then submits the same username again to demonstrate an explicit abort.
+
+[source,java]
+----
+include::example$petclinic/OnSuccessExampleTest.java[tag=on-success,indent=0]
+----
+
+Only attempt 2 adds a confirmation. Calling `tx.abort` ends the later request without retrying or running its callback.
+The callback runs in the application after publication. A callback failure leaves the facts published, and a process crash can prevent the callback from running.
+Use it for work that can tolerate missed delivery.
+If a request must survive a crash, see xref:ROOT:development/failure-handling-and-recovery.adoc#effects[how to handle external effects].
+
+== Other lock scopes and options
+
+[cols="2,3",options="header"]
+|===
+|Lock scope |When to use it
+
+|`factus.withLockOn(UserIndex.class)`
+|A snapshot projection covers a rule shared by many records, such as username uniqueness.
+
+|`factus.withLockOn(Pet.class, petId)`
+|An aggregate supplies the current state for one ID. Factus uses its handlers and filters to determine which facts can invalidate the decision.
+
+|`factus.withLockOn(vetIndex)`
+|Factus updates this managed projection before each attempt, so the vet directory includes recent specialty assignments.
+
+|`factus.withLockOn(specs)`
+|Supply explicit `FactSpec` values when the decision spans several aggregates. The attempt receives only the transaction. Include every fact that can invalidate the decision in the scope.
+|===
+
+A subscribed projection cannot serve as a lock scope because it can lag behind the stream.
+Inside an attempt, use `tx.publish` to queue changes. Calling `factus.publish` directly is prohibited because it would bypass the conditional write.
+Use `tx.find` or `tx.fetch` for additional reads. These reads do not extend the lock scope.
+
+*Retry limits.* Chain `.retries(10).intervalMillis(50L)` before `.attempt(body)` to allow ten attempts in total and pause 50 milliseconds between attempts.
+The defaults are ten attempts and no pause. Exhausting the limit raises `OptimisticRetriesExceededException`.
+An explicit abort or a failed assertion stops the operation immediately.
+
+*Publication results.* The overload `attempt(body, resultFn)` passes the successfully published facts to a `Function<List<Fact>, R>` in publication order and returns its result.
+For a command that publishes one fact, `+facts -> facts.getFirst().id()+` returns its ID.
+You can pass that ID to `factus.waitFor(subscribedProjection, factId, timeout)` to xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[wait for a subscription to reach that position].
+Use `attempt(body, runnable)` when you only need a notification after success.

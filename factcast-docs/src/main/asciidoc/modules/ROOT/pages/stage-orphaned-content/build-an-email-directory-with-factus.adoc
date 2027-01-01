@@ -1,0 +1,237 @@
+= Build an email directory with Factus
+
+In this 20–30 minute tutorial, you'll register Pinky and the Brain, list their email addresses and remove Pinky.
+Then you'll enforce a rule that a user cannot be removed twice.
+Finally, you'll rebuild the directory from the stored events and compare it with the original.
+
+== Open the example
+
+include::ROOT:partial$example-checkout.adoc[]
+
+:example-path: https://github.com/factcast/factcast/blob/{example-ref}/factcast-itests/factcast-itests-server/src
+:example-package: java/org/factcast/itests/docexample/factus
+
+The https://github.com/factcast/factcast/tree/{example-ref}/factcast-itests/factcast-itests-server[example project]
+already has a Spring Boot application and an integration test that drives it.
+Open `factcast-itests/factcast-itests-server` and look for the package `org.factcast.itests.docexample.factus`.
+The code below walks through that project. You can run it as checked in and then change the test yourself.
+
+The test starts its own FactCast and PostgreSQL containers.
+You can stop the xref:ROOT:stage-orphaned-content/java-quickstart.adoc[quickstart] server.
+This application uses its own `user` namespace and two event types, `UserAdded` and `UserRemoved`.
+
+== 1. Define the events
+
+Open {example-path}/main/{example-package}/event/UserAdded.java[UserAdded.java] and
+{example-path}/main/{example-package}/event/UserRemoved.java[UserRemoved.java].
+
+[source,java]
+----
+@Getter
+@Specification(ns = "user", type = "UserAdded", version = 1)
+public class UserAdded implements EventObject {
+  private UUID userId;
+  private String email;
+
+  protected UserAdded() {}
+
+  public static UserAdded of(UUID userId, String email) {
+    UserAdded fact = new UserAdded();
+    fact.userId = userId;
+    fact.email = email;
+    return fact;
+  }
+
+  @Override
+  public Set<UUID> aggregateIds() {
+    return Set.of(userId);
+  }
+}
+----
+
+`@Specification` supplies the namespace, type and version for the fact header.
+Factus serializes the user ID and email into the payload.
+`UserRemoved` carries only the user ID.
+
+Both classes return the user ID from `aggregateIds()`.
+This puts the same ID in the headers of all facts about one user.
+Each fact still has its own unique fact ID, like the one the Java quickstart uses to fetch a single registration.
+
+== 2. Register two users
+
+Open {example-path}/test/{example-package}/UserEmailsFactusProjectionITest.java[UserEmailsFactusProjectionITest.java]
+and find `aUserCanOnlyBeRemovedOnce`.
+Spring injects a `Factus` instance into the test.
+Publish one event for each registration.
+
+[source,java]
+----
+UUID pinky = UUID.randomUUID();
+UUID brain = UUID.randomUUID();
+factus.publish(UserAdded.of(pinky, "pinky@example.org"));
+factus.publish(UserAdded.of(brain, "brain@example.org"));
+----
+
+The server now has the history of both registrations.
+To answer “Which addresses are active?” you'll build a view of that history.
+
+== 3. Build and query the directory
+
+{example-path}/main/{example-package}/UserEmailsFactusProjection.java[UserEmailsFactusProjection]
+is a xref:ROOT:development/factus/projections/projection-types/local-managed.adoc[local managed projection].
+It keeps a map in memory and updates it when you ask Factus to catch up.
+
+[source,java]
+----
+public class UserEmailsFactusProjection extends LocalManagedProjection {
+  private final Map<UUID, String> userEmails = new HashMap<>();
+
+  public Set<String> getEmails() {
+    return new HashSet<>(userEmails.values());
+  }
+
+  @Handler
+  void apply(UserAdded event) {
+    userEmails.put(event.getUserId(), event.getEmail());
+  }
+
+  @Handler
+  void apply(UserRemoved event) {
+    userEmails.remove(event.getUserId());
+  }
+}
+----
+
+The test calls its directory instance `uut` (unit under test).
+The first update reads both registrations and invokes the matching handler for each one.
+
+[source,java]
+----
+factus.update(uut);
+assertThat(uut.getEmails()).containsExactlyInAnyOrder("pinky@example.org", "brain@example.org");
+----
+
+The projection remembers its position.
+The next `update` on this instance only needs to process newer matching facts.
+
+== 4. Decide whether a user can be removed
+
+The directory projection tracks every user's email address.
+To decide whether Pinky can be removed, you only need Pinky's history.
+For this second projection, use an xref:ROOT:development/factus/projections/projection-types/aggregate.adoc[aggregate].
+Factus limits this snapshot projection to events that carry Pinky's user ID in their aggregate IDs.
+
+Open {example-path}/main/{example-package}/UserAccount.java[UserAccount.java].
+
+[source,java]
+----
+@ProjectionMetaData(revisionId = "1")
+public class UserAccount extends Aggregate {
+  private boolean active;
+
+  @Handler
+  void apply(UserAdded event) {
+    active = true;
+  }
+
+  @Handler
+  void apply(UserRemoved event) {
+    active = false;
+  }
+
+  public UserRemoved remove() {
+    if (!active) {
+      throw new IllegalStateException("User already removed");
+    }
+    return UserRemoved.of(aggregateId());
+  }
+}
+----
+
+`remove()` proposes an event. Only the handlers change the account's state.
+Factus can restore the aggregate from a snapshot and apply subsequent events.
+The example includes `factcast-snapshotcache-local-memory` for the test.
+When using aggregates in your own application, choose a xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backend].
+
+== 5. Publish the decision and test the rule
+
+Two requests might try to remove Pinky at the same time.
+The test's `removeUser` method uses xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking]
+to check for a concurrent change before publishing.
+
+[source,java]
+----
+private void removeUser(UUID userId) {
+  factus
+      .withLockOn(UserAccount.class, userId)
+      .attempt((account, tx) -> tx.publish(account.remove()));
+}
+----
+
+Factus loads the account for the supplied ID.
+If a relevant fact arrives before publication, Factus can retry the decision against the updated account.
+Keep side effects such as sending email outside the retryable callback.
+
+Return to the test and remove Pinky.
+The directory should now contain only the Brain.
+A second removal should fail for the specific reason the aggregate gave.
+
+[source,java]
+----
+removeUser(pinky);
+factus.update(uut);
+assertThat(uut.getEmails()).containsExactly("brain@example.org");
+assertThatThrownBy(() -> removeUser(pinky))
+    .isInstanceOf(LockedOperationAbortedException.class)
+    .hasRootCauseMessage("User already removed");
+----
+
+== 6. Rebuild the directory and run the test
+
+Create an empty projection and replay the history.
+The rebuilt view should agree with the one you updated incrementally.
+
+[source,java]
+----
+UserEmailsFactusProjection rebuilt = new UserEmailsFactusProjection();
+factus.update(rebuilt);
+assertThat(rebuilt.getEmails()).isEqualTo(uut.getEmails());
+----
+
+From the repository root, run the directory's unit and integration tests.
+`-Ddocker.skip=true` skips building a new server image.
+Testcontainers still needs Docker and uses the `factcast/factcast:latest` image.
+
+[source,bash]
+----
+mvn -pl :factcast-itests-server -am -Ddocker.skip=true \
+  -Dtest=UserEmailsFactusProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=UserEmailsFactusProjectionITest -Dfailsafe.failIfNoSpecifiedTests=false verify
+----
+
+Check the reports under `factcast-itests/factcast-itests-server/target`.
+The `surefire-reports` directory should show two passing unit tests.
+In `failsafe-reports`, look for three passing integration tests including `aUserCanOnlyBeRemovedOnce`, with zero skipped.
+If Docker is unavailable, the integration tests can be skipped.
+
+== Try it yourself
+
+In `aUserCanOnlyBeRemovedOnce`, insert the following lines just before creating `rebuilt`.
+Predict what the directory will contain after each update, then rerun the tests.
+
+[source,java]
+----
+removeUser(brain);
+assertThat(uut.getEmails()).containsExactly("brain@example.org");
+factus.update(uut);
+assertThat(uut.getEmails()).isEmpty();
+----
+
+The first assertion still sees the Brain because the local projection hasn't caught up yet.
+After the update both the original and the rebuilt directory should be empty.
+
+Next, xref:ROOT:development/factus/petclinic-example.adoc[reschedule a visit in Spring PetClinic].
+Compare the visit history, which updates on demand like the email directory, with the list of visits, which updates in the background.
+
+For help choosing between these views, xref:ROOT:development/factus/projections/choose-a-projection.adoc[compare projection types].
+For more on testing individual handlers and the whole application, see the xref:ROOT:development/testing/index.adoc[testing guide].

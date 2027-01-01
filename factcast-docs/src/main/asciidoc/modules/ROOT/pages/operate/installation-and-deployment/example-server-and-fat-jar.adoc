@@ -1,0 +1,10 @@
+= Example server and fat JAR
+
+Follow the xref:ROOT:stage-orphaned-content/java-quickstart.adoc#start-server[quickstart build and launch instructions] to package the example server as an executable Spring Boot JAR with its dependencies.
+The build produces `factcast-examples/factcast-example-server/target/factcast.jar`.
+
+You can also run `ExampleServerWithPostgresContainer` in your IDE.
+Both approaches use Testcontainers to start an ephemeral PostgreSQL instance and require Docker.
+
+For an existing database, review the xref:ROOT:operate/installation-and-deployment/prerequisites.adoc[PostgreSQL prerequisites] and
+xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[deployment options] before configuring your own server.

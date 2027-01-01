@@ -1,0 +1,54 @@
+= Glossary
+
+== Facts and identifiers
+
+Aggregate ID::
+Identifies a domain object across facts. Both `UserAdded` and `UserRemoved` can carry Pinky's user ID.
+One fact can refer to several aggregate IDs.
+
+Event object::
+The JVM representation of an event in xref:ROOT:development/factus/introduction.adoc#eventobjects[Factus].
+`@Specification` supplies the namespace, type and version.
+
+Fact::
+An immutable record in the log, consisting of a xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[JSON header] and a JSON payload.
+
+Fact ID::
+The UUID identifying one fact. Pinky's registration and removal have different fact IDs even though they describe the same user.
+See the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory example].
+
+Namespace, type and version::
+Together they identify a xref:ROOT:development/schema-evolution/index.adoc[schema], for example `users`, `UserCreated`, version 1.
+The namespace also scopes xref:ROOT:operate/server-security.adoc[access rules].
+
+Serial number::
+The server-assigned `_ser` value that orders facts within a store. A filtered stream can have gaps between serial numbers.
+
+== Reading the log
+
+Fact specification (`FactSpec`)::
+Describes which facts a consumer wants. A subscription can combine xref:ROOT:concepts/fact-specifications.adoc#specification[several specifications].
+
+Fact stream::
+The ordered facts matching a consumer's xref:ROOT:concepts/fact-stream-design.adoc[selection]. Different streams can contain the same fact.
+
+Stream position::
+A point in the log from which a reader resumes. Factus saves the fact ID and resumes xref:ROOT:development/factus/projections/initial-position.adoc[after that position].
+
+Subscription::
+A request to read a stream. xref:ROOT:concepts/index.adoc#read-subscribe[Catch-up, follow and ephemeral subscriptions] differ in how they handle history and future facts.
+
+== Building state
+
+Aggregate::
+A xref:ROOT:development/factus/projections/projection-types/aggregate.adoc[snapshot projection scoped to one aggregate ID].
+
+Projection::
+State built by handling events. The xref:ROOT:development/factus/projections/choose-a-projection.adoc[projection selection guide] compares snapshot, managed and subscribed projections.
+
+Snapshot::
+Saved projection state and its stream position. A xref:ROOT:development/factus/snapshots/index.adoc[snapshot] reduces the history that needs to be replayed.
+
+State token::
+Represents the state of a selection of facts for xref:ROOT:development/factcast-client/java/optimistic-locking.adoc[conditional publication].
+The server checks whether that selection changed before accepting the write.

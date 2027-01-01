@@ -1,0 +1,30 @@
+= Jackson JSON
+
+Factus uses `DefaultSnapshotSerializer`, a Jackson JSON serializer, when the application has no custom serializer bean or optional serializer module.
+Add a xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backend] and keep the default Factus dependencies.
+
+The serializer uses the FactCast Jackson mapper and writes uncompressed JSON bytes.
+The `factcast.factus.snapshot.compress` property has no effect on this format.
+
+== Use a dedicated mapper
+
+To change JSON mapping for snapshots, provide a `SnapshotSerializer` bean in a Spring configuration class.
+This example copies the FactCast mapper so the configuration change applies only to snapshots.
+
+[source,java]
+----
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import org.factcast.core.util.FactCastJson;
+import org.factcast.factus.serializer.JacksonSnapshotSerializer;
+import org.factcast.factus.serializer.SnapshotSerializer;
+import org.springframework.context.annotation.Bean;
+
+@Bean
+SnapshotSerializer snapshotSerializer() {
+    var mapper = FactCastJson.getObjectMapper().copy();
+    mapper.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+    return new JacksonSnapshotSerializer(mapper);
+}
+----
+
+With this setting, an unknown JSON property can cause snapshot restoration to fail and Factus to replay the projection.

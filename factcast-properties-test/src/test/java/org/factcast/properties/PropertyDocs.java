@@ -28,15 +28,12 @@ import java.util.stream.Stream;
  */
 class PropertyDocs {
 
-  /** The page that is supposed to list every property. */
-  static final String REFERENCE_PAGE = "Setup/properties.adoc";
-
   private static final String KEY_VALUE = "(factcast|spring|grpc|vaadin)\\.[\\w.-]+=.*";
 
   /**
    * @param defaultValue null if the property was not taken from a table with a "Default" column
    */
-  record Entry(String page, int line, String name, String defaultValue) {
+  record Entry(String page, int line, String name, String defaultValue, boolean reference) {
     @Override
     public String toString() {
       return page + ":" + line + " " + name;
@@ -48,17 +45,19 @@ class PropertyDocs {
     try (Stream<Path> files = Files.walk(pages)) {
       for (Path file : files.filter(f -> f.toString().endsWith(".adoc")).sorted().toList()) {
         String page = pages.relativize(file).toString().replace('\\', '/');
-        // describes former versions as well
-        if (!page.equals("About/migration.adoc")) {
-          entries.addAll(parse(page, Files.readAllLines(file)));
-        }
+        entries.addAll(parse(page, Files.readAllLines(file)));
       }
     }
     return entries;
   }
 
   private static List<Entry> parse(String page, List<String> lines) {
+    // Migration guides show obsolete settings alongside their replacements.
+    if (lines.contains(":page-role: migration-guide")) {
+      return List.of();
+    }
     List<Entry> entries = new ArrayList<>();
+    boolean reference = lines.contains(":page-role: property-reference");
     List<String> header = null;
     for (int i = 0; i < lines.size(); i++) {
       String line = lines.get(i).trim();
@@ -75,9 +74,13 @@ class PropertyDocs {
         int column = header.indexOf("Default");
         entries.add(
             new Entry(
-                page, i + 1, cells.get(0).replace("`", ""), column < 0 ? null : cells.get(column)));
+                page,
+                i + 1,
+                cells.get(0).replace("`", ""),
+                column < 0 ? null : cells.get(column),
+                reference));
       } else if (line.matches(KEY_VALUE)) {
-        entries.add(new Entry(page, i + 1, line.substring(0, line.indexOf('=')), null));
+        entries.add(new Entry(page, i + 1, line.substring(0, line.indexOf('=')), null, reference));
       }
     }
     return entries;

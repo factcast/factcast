@@ -1,0 +1,98 @@
+= Local test server
+
+The quickest way to run FactCast locally for testing is to start two Docker containers.
+One runs PostgreSQL and the other runs FactCast.
+You need Docker, a shell and OpenSSL to generate a temporary database password.
+You can start both containers without a FactCast checkout, JDK or Maven.
+
+If you already have a test database, follow xref:ROOT:operate/installation-and-deployment/docker-for-testing.adoc[Docker for testing] to connect the FactCast container to it.
+
+[WARNING]
+====
+This setup disables FactCast authentication and uses plaintext gRPC.
+Use it only for local tests with disposable data.
+Keep the https://docs.docker.com/engine/network/port-publishing/[published port] bound to `127.0.0.1`.
+
+The docker container provided is supposed to be used for **testing only**. It is tailored to be used in integration tests and optimized for fast startup, rather than performance.
+====
+
+If you have a postgreSQL instance installed or available, you can of course use that one instead of the postgres docker container.
+
+== Start PostgreSQL
+
+Create a dedicated Docker network and start PostgreSQL in the background.
+The database port stays inside the Docker network.
+
+[source,shell]
+----
+docker network create factcast-test
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+
+docker run --rm -d --name factcast-db --network factcast-test \
+  -e POSTGRES_DB=factcast -e POSTGRES_USER=factcast -e POSTGRES_PASSWORD \
+  postgres:16
+----
+
+Check that PostgreSQL accepts TCP connections.
+
+[source,shell]
+----
+docker exec factcast-db pg_isready -h 127.0.0.1 -U factcast -d factcast
+----
+
+If the result is `no response`, wait a few seconds and repeat the check.
+Continue when it reports `accepting connections`.
+
+== Start FactCast
+
+In the same terminal, start FactCast on the same network.
+The JDBC URL uses the PostgreSQL container name `factcast-db` as the host.
+Inside the FactCast container, `localhost` refers to FactCast itself.
+
+[source,shell]
+----
+export SPRING_DATASOURCE_PASSWORD="$POSTGRES_PASSWORD"
+
+docker run --rm --name factcast-server --network factcast-test \
+  -p 127.0.0.1:9090:9090 \
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://factcast-db:5432/factcast \
+  -e SPRING_DATASOURCE_USERNAME=factcast -e SPRING_DATASOURCE_PASSWORD \
+  -e FACTCAST_SECURITY_ENABLED=false \
+  factcast/factcast:0.13.2
+----
+
+Wait for `Started FactCastServer` and leave this terminal open.
+FactCast creates its tables in the `factcast` database on startup.
+
+== Connect a client
+
+From the host, connect to `127.0.0.1:9090` without credentials or TLS.
+The xref:ROOT:getting-started/set-up-a-client.adoc[client archetype] already uses this target in `src/main/resources/application.properties`.
+
+[source,properties]
+----
+spring.grpc.client.channel.factstore.target=static://127.0.0.1:9090
+----
+
+If port 9090 is in use, change the Docker mapping to `-p 127.0.0.1:19090:9090` and the client target to `static://127.0.0.1:19090`.
+The port inside the container remains 9090.
+
+To verify the connection with the generated client, run `mvn spring-boot:run` from `test-application` in a second terminal.
+The client prints `FactCast server time:` followed by a timestamp.
+
+== Stop the test server
+
+Press kbd:[Ctrl+C] in the FactCast terminal.
+You can restart FactCast with the same command while PostgreSQL is running.
+
+When you have finished testing, stop PostgreSQL and remove the network.
+Because the database container uses https://docs.docker.com/reference/cli/docker/container/run/#rm[`--rm`] with an anonymous volume, *stopping it deletes the test data*.
+
+[source,shell]
+----
+docker stop factcast-db
+docker network rm factcast-test
+unset POSTGRES_PASSWORD SPRING_DATASOURCE_PASSWORD
+----
+
+To configure authentication, TLS and a schema registry in your own Spring Boot application, continue with xref:ROOT:getting-started/set-up-a-server.adoc[Set up a server].

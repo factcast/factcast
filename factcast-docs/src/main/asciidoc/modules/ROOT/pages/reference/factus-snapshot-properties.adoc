@@ -1,0 +1,72 @@
+= Factus snapshot properties
+:icons: font
+:page-role: property-reference
+
+Set these properties in the application that loads and stores snapshots.
+See xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backends] for dependencies and storage setup.
+
+== Snapshots
+
+[#inmem-snapshots]
+
+=== In memory
+
+[cols="1,1,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.snapshot.local.mem.delete-snapshot-stale-for-days |Days without access before expiration. The JVM can reclaim entries earlier under memory pressure. |10
+|===
+
+[#inmemanddisk-snapshots]
+
+=== Local disk
+
+[cols="1,1,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.snapshot.local.disk.path-to-snapshots |Path to store the snapshots in the file system. |java.io.tmpdir
+|factcast.snapshot.local.disk.max-disk-space |Disk space in bytes. At 90% usage, the cache starts removing the oldest modified files. Use `0` for unlimited space. |0
+|===
+
+[#redissnapshots]
+
+=== Redis
+
+[cols="1,1,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.snapshot.redis.delete-snapshot-stale-for-days |Days without access before a snapshot expires. Use a positive number. |90
+|===
+
+[#jdbc-snapshots]
+
+=== JDBC
+
+[cols="1,1,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.snapshot.jdbc.delete-snapshot-stale-for-days |Days without access before a snapshot is eligible for cleanup. Set to `0` to disable scheduled cleanup. |90
+|factcast.snapshot.jdbc.snapshot-table-name |Table containing serialized snapshots and replay positions. |factcast_snapshot
+|factcast.snapshot.jdbc.snapshot-access-table-name |Table containing the last access date of each snapshot. |factcast_snapshot_access
+|===
+
+[#mongodb-snapshots]
+
+=== MongoDB
+
+[cols="1,1,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.snapshot.mongodb.delete-snapshot-stale-for-days |Days without access before a snapshot expires. Use a positive number. |90
+|spring.mongodb.database |Name of the database the snapshots are stored in. If it is not set, the former name `spring.data.mongodb.database` is used as a fallback. |factcast
+|===
+
+== Snapshot serializers
+
+See xref:ROOT:development/factus/snapshots/serializers/index.adoc[serializer setup] for the available formats and compression libraries.
+
+[cols="1,1,1",options="header"]
+|===
+|Property |Description |Default
+|factcast.factus.snapshot.compress |Enable compression for Jackson binary and, when a compression library is available, Fory and Fury. Jackson JSON is unaffected. |true
+|===

@@ -1,0 +1,9 @@
+= FactCast client
+:icons: font
+
+This section will walk you through how to use FactCast from an application programmers perspective.
+
+Please note, that this is a **low-level** API. If you're a Java Programmer and want to use a higher-level API or explore what you can do with FactCast in a more approachable way first, you should have a look at the xref:ROOT:development/factus/index.adoc[Factus] section.
+
+Start with the xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart] or explore the examples for
+xref:ROOT:development/factcast-client/java/index.adoc[Java] and xref:ROOT:development/factcast-client/javascript/index.adoc[JavaScript].

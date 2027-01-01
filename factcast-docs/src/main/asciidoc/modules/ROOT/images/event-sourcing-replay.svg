@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 292" width="820" height="292" role="img" aria-labelledby="title desc">
+  <title id="title">Reconstructing state from an event stream</title>
+  <desc id="desc">The stream contains six events. Replaying the first three reconstructs an earlier state. Replaying all six reconstructs the current state.</desc>
+  <rect x="1" y="1" width="818" height="290" rx="14" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="2"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#172f4d">
+    <text x="38" y="43" font-weight="bold" font-size="23">Event stream</text>
+    <g fill="none" stroke="#4b617b" stroke-width="2" stroke-linejoin="round">
+      <rect x="649" y="30" width="15" height="12" rx="2"/>
+      <path d="M652 30v-4a4.5 4.5 0 0 1 9 0v4"/>
+    </g>
+    <text x="675" y="42" font-size="18" fill="#4b617b">Append only</text>
+    <path d="M65 98H786" stroke="#96abc2" stroke-width="3"/>
+    <path d="M776 89l11 9-11 9" stroke="#96abc2" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/>
+    <g fill="none" stroke-width="3">
+      <path d="M329 120v11q0 17-17 17H231q-17 0-17 17v9" stroke="#195ca3"/>
+      <path d="M725 120v11q0 17-17 17H627q-17 0-17 17v9" stroke="#00786f"/>
+    </g>
+    <path d="M206 170h16l-8 12z" fill="#195ca3"/>
+    <path d="M602 170h16l-8 12z" fill="#00786f"/>
+    <g stroke="#718aa6" stroke-width="2.5" fill="#fff">
+      <circle cx="65" cy="98" r="23"/><circle cx="197" cy="98" r="23"/>
+      <circle cx="461" cy="98" r="23"/><circle cx="593" cy="98" r="23"/>
+    </g>
+    <circle cx="329" cy="98" r="26" fill="#195ca3"/>
+    <circle cx="725" cy="98" r="26" fill="#00786f"/>
+    <g font-size="22" text-anchor="middle" font-weight="bold">
+      <text x="65" y="106">1</text><text x="197" y="106">2</text><text x="329" y="106" fill="white">3</text>
+      <text x="461" y="106">4</text><text x="593" y="106">5</text><text x="725" y="106" fill="white">6</text>
+    </g>
+    <rect x="38" y="184" width="352" height="84" rx="10" fill="#e6f0fc" stroke="#b6ceea"/>
+    <rect x="434" y="184" width="352" height="84" rx="10" fill="#dff4ef" stroke="#a1d6cb"/>
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3">
+      <g transform="translate(82 226)" stroke="#195ca3">
+        <path d="M-19-6a20 20 0 1 1 0 13M-19-17v12h12M0-11V0l8 5"/>
+      </g>
+      <g transform="translate(478 226)" stroke="#00786f">
+        <circle r="20"/><path d="M-9 0l6 7L10-7"/>
+      </g>
+    </g>
+    <g font-size="22" font-weight="bold">
+      <text x="123" y="221" fill="#154e89">Earlier state</text>
+      <text x="519" y="221" fill="#00685f">Current state</text>
+    </g>
+    <g font-size="19">
+      <text x="123" y="247">Replay events 1–3</text>
+      <text x="519" y="247">Replay events 1–6</text>
+    </g>
+  </g>
+</svg>

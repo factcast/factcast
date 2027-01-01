@@ -1,7 +1,7 @@
 site:
   title: FactCast Documentation
   url: https://docs.factcast.org/
-  start_page: docs:ROOT:/About/index.adoc
+  # release-versions.js resolves the index page or its historical alias after conversion.
 output:
   # A release build must not retain development pages from an earlier local preview.
   clean: true
@@ -32,6 +32,7 @@ asciidoc:
     experimental: ''
 antora:
   extensions:
+    - require: './sync-nav.js'
     - require: './antora/extensions/release-versions.js'
       current_blog: true
     - require: '@sntke/antora-mermaid-extension'
@@ -39,5 +40,6 @@ antora:
       page_size: 10
     - require: '@antora/lunr-extension'
     - require: './antora/extensions/stable-doc-ids.js'
+    - require: './antora/extensions/snapshot-benchmark.js'
     - require: './antora/extensions/child-pages.js'
     - require: './antora/extensions/latest-redirects.js'

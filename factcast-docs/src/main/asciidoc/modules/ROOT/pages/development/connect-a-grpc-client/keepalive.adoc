@@ -1,0 +1,19 @@
+= gRPC KeepAlive
+:icons: font
+
+== Settings Recommendations
+
+Here are some good settings for an initial configuration of a SpringBoot FactCast client/server setup in case you ran
+into gRPC related client server communication troubles.
+
+- Sending keep-alive HTTP/2 PINGs on the connection is useful in case you are running on infrastructure that doesn't
+  support configurable idle timeouts, and therefore closes connections.
+
+- The proposed values are defining a scenario where the client sends keep-alive HTTP/2 PINGs every 300s and the server
+  accepts this behavior without sending `GO_AWAY ENHANCE_YOUR_CALM` to the client. Please adapt to your specific needs.
+
+== Configure both ends
+
+. In the xref:ROOT:reference/grpc-client-properties.adoc#_example_keepalive_settings[client settings], choose the ping interval and whether to send pings without calls.
+. In the xref:ROOT:reference/server-properties.adoc#_grpc_server_recommended_settings[server settings], allow the corresponding traffic. The minimum permitted interval must be no longer than the client's ping interval.
+. Test an idle connection through the same load balancer or proxy your clients use.

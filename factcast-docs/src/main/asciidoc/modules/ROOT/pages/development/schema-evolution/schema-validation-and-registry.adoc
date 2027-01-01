@@ -1,0 +1,19 @@
+= Schema Validation and Registry
+:icons: font
+
+FactCast uses the namespace, type and version of each fact to select a JSON schema for payload validation.
+Set `factcast.store.schema-registry-url` to load a registry from the classpath, a directory or an HTTP(S) endpoint.
+Without a registry URL, FactCast skips schema validation.
+
+Follow xref:ROOT:getting-started/create-a-schema-registry.adoc[Create a schema registry] to package a schema in a JAR and verify validation with the test application.
+
+FactCast reads the registry index at startup and checks for updates periodically.
+
+The CLI and Maven plugin also build `registry.zip` beside `index.json` in `static/registry`. With
+`factcast.store.schema-registry-zip-enabled=true`, an HTTP(S) registry downloads this ZIP on startup
+and reads its schemas and transformations locally. Scheduled refreshes still use the individual files.
+
+The registry must follow a specific directory structure and naming convention.
+Follow the xref:ROOT:development/schema-evolution/index.adoc[UserCreated example] to validate and build a registry with Maven and run it with the Java quickstart.
+The xref:ROOT:reference/command-line-tools/schema-registry-cli.adoc[Schema Registry CLI] can also generate the registry files from your schemas, examples and transformations.
+See the xref:ROOT:reference/server-properties.adoc#_schema_registry[schema registry properties] for validation and refresh settings.

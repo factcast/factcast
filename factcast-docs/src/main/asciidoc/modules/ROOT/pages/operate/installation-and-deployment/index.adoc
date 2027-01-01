@@ -1,0 +1,17 @@
+= Installation and deployment
+
+== Try FactCast locally
+
+For a temporary gRPC endpoint, xref:ROOT:getting-started/local-test-server.adoc[run FactCast and PostgreSQL in Docker].
+
+The xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart] runs the example server and a Spring Boot application that publishes and reads facts.
+The server starts a temporary PostgreSQL database using Testcontainers, so you only need Docker for the database.
+
+If you already have a test database, you can also use the xref:ROOT:operate/installation-and-deployment/docker-for-testing.adoc[Docker image for integration tests].
+
+== Deploy your own server
+
+Follow xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[Deploy a production server] to connect a Spring Boot server to persistent PostgreSQL, secure it and verify access.
+Compare xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[deployment options] before adding nodes or read replicas.
+
+Already have a server? xref:ROOT:development/connect-a-grpc-client/index.adoc[Connect a client].

@@ -189,9 +189,9 @@ test('all documentation versions share only the latest blog, including releases 
   }, { blog_only: false }, [{ version: '0.12.6' }, { version: '0.11.0', without_blog: true }])
   requireSuccess(site)
   for (const version of ['latest', '0.12.6', '0.11.0']) {
-    const page = site.read(`docs/${version}/About/index.html`)
-    assert.match(page, /href="(?:\.\.\/){3}blog\/index.html">\s*Blog\s*<\/a>/)
-    assert.match(page, /href="(?:\.\.\/){3}blog\/posts\/current.html"[^>]*>Current blog article<\/a>/)
+    const page = site.read(`docs/${version}/index.html`)
+    assert.match(page, /href="(?:\.\.\/){2}blog\/index.html">\s*Blog\s*<\/a>/)
+    assert.match(page, /href="(?:\.\.\/){2}blog\/posts\/current.html"[^>]*>Current blog article<\/a>/)
     assert.equal((page.match(/class="nav-link"[^>]*>Blog<\/a>/g) || []).length, 1)
     assert.ok(!existsSync(path.join(site.output, `docs/${version}/blog`)))
   }
@@ -245,19 +245,29 @@ test('the documentation playbook builds docs and blog with shared navigation and
     `-Dantora.output=${output}`,
   ], { encoding: 'utf8', timeout: 180000 })
   requireSuccess({ result })
-  assert.ok(existsSync(path.join(output, 'docs/latest/About/index.html')))
+  assert.ok(existsSync(path.join(output, 'docs/latest/index.html')))
   assert.ok(existsSync(path.join(output, 'blog/index.html')))
   const read = (file) => readFileSync(path.join(output, file), 'utf8')
   assert.match(read('sitemap.xml'), /sitemap-blog\.xml/)
   assert.match(read('sitemap.xml'), /sitemap-docs\.xml/)
   assert.doesNotMatch(read('sitemap-blog.xml'), /\/docs\/latest\//)
   assert.doesNotMatch(read('sitemap-docs.xml'), /https:\/\/docs.factcast.org\/blog\//)
-  const docs = read('docs/latest/About/index.html')
+  const docs = read('docs/latest/index.html')
   const blog = read('blog/index.html')
+  for (const html of [docs, blog]) {
+    const menu = html.match(/<div id="topbar-nav"[\s\S]*?<\/nav>/)[0]
+    const sections = [...menu.matchAll(/<a class="navbar-item"[^>]*>([^<]+)<\/a>/g)].map(match => match[1].trim())
+    const sidebar = html.match(/<nav class="nav-menu">[\s\S]*?<\/nav>/)[0]
+    const topLevel = [...sidebar.matchAll(/data-depth="1">[\s\S]*?class="nav-link"[^>]*>([^<]+)<\/a>/g)]
+      .map(match => match[1].trim())
+    assert.deepEqual(sections, topLevel)
+    assert.ok(sections.includes('Blog') && sections.includes('Getting Started'))
+  }
+  verifyLocalLinks(output)
   assert.match(docs, /href="[^\"]*blog\/index.html">\s*Blog\s*<\/a>/)
-  assert.match(blog, /href="[^\"]*docs\/latest\/About\/index.html">\s*About\s*<\/a>/)
+  assert.match(blog, /class="navbar-item" href="[^"]*docs\/latest\/index.html">\s*FactCast Documentation\s*<\/a>/)
   const search = read('search-index.js')
-  assert.match(search, /About\/index/)
+  assert.match(search, /docs\/latest\/index\.html/)
   const lunr = require(path.join(output, '_/js/vendor/lunr.js'))
   let searchData
   runInNewContext(search, {

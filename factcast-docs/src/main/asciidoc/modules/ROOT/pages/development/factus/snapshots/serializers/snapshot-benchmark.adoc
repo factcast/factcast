@@ -1,0 +1,45 @@
+= Snapshot benchmark
+:page-snapshot-benchmark: true
+
+The benchmark measures serialization time, deserialization time and encoded size for one inventory snapshot.
+It excludes event handling, storage and network access.
+
+Each entry contains an ID, a quantity and a 128-character description.
+Select one entry to model the state produced by a small fact, 32 for a small snapshot or 32,768 for a large snapshot.
+
+The upper bar in each cell shows repetitive text. The lower bar shows random text.
+Shorter bars indicate lower values. Each column has its own scale for the selected size.
+
+snapshot-benchmark::[]
+
+== What the measurements show
+
+* *One entry.* Jackson JSON serialized the snapshot fastest at 0.276 µs for both text patterns.
+* *32 entries.* Uncompressed Apache Fory was fastest in both directions. Serialization took 4.73–4.83 µs and deserialization took 1.74–1.75 µs.
+* *32,768 entries.* Uncompressed Apache Fury was fastest in both directions, but is deprecated. Uncompressed Apache Fory was the fastest of the remaining options.
+
+For the large snapshot with repetitive text, LZ4 reduced the Apache Fory payload from 4.22 MiB to 0.203 MiB.
+Serialization time increased from 3.27 ms to 3.79 ms.
+With random text, LZ4 added 1,449 bytes and doubled serialization time from 3.43 ms to 6.85 ms.
+Measure the trade-off with representative projection data and the intended storage backend.
+
+== Measurement setup
+
+The https://github.com/factcast/factcast-benchmarks[FactCast benchmarks] project runs each operation and workload in a fresh JVM.
+Before timing, it verifies that the restored snapshot equals the original. Deserialization starts from a pre-encoded byte array.
+After three 150 ms warm-up iterations, JMH measures the average time per operation in five 150 ms iterations.
+The table reports the median of those five averages.
+Small differences can vary between runs.
+
+* FactCast `0.13.3-SNAPSHOT` (https://github.com/factcast/factcast/commit/53802641dc989a211ab34d1dacb29dbba25f71f4[`53802641d`]), JMH 1.37, Amazon Corretto 21.0.5, one thread, G1 GC, 1 GiB heap.
+* Intel Core i9-13900H, Linux x86-64.
+* The repetitive description repeats `warehouse-aisle-` eight times. The random description uses a 64-character alphabet and seed `5265`.
+
+Download the xref:ROOT:attachment$snapshot-serializers.csv[measurements in microseconds and bytes (CSV)] or the xref:ROOT:attachment$snapshot-serializers.json[individual JMH iterations (JSON)].
+
+To repeat the experiment, run the following command at the root of `factcast-benchmarks` with the corresponding FactCast artifacts installed locally.
+
+[source,shell]
+----
+mvn -f factcast-snapshot-benchmark/pom.xml compile exec:exec
+----

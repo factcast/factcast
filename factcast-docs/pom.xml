@@ -62,7 +62,10 @@
               <executable>${antora.test.node}</executable>
               <arguments>
                 <argument>--test</argument>
+                <argument>antora/test/navigation.test.js</argument>
                 <argument>antora/test/release-docs.test.js</argument>
+                <argument>antora/test/snapshot-benchmark.test.js</argument>
+                <argument>antora/test/watch.test.js</argument>
               </arguments>
             </configuration>
           </execution>

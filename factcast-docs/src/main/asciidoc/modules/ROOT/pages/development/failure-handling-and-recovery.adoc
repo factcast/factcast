@@ -1,0 +1,206 @@
+= Failure handling and recovery
+:icons: font
+
+include::ROOT:partial$example-ref.adoc[]
+:tests: https://github.com/factcast/factcast/blob/{example-ref}/factcast-itests
+:client-tests: {tests}/factcast-itests-factus/src/test/java/org/factcast/itests/factus/client
+:server-tests: {tests}/factcast-itests-server/src/test/java/org/factcast/itests/exception/handling
+
+Suppose you remove Pinky from the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory] and the request times out.
+His address is still visible. Should you publish the removal again?
+
+*Check the fact log before retrying.* FactCast may have stored `UserRemoved` even though the publisher never received a reply.
+The directory may still need an update. A separate service may already have sent a confirmation email.
+Check each outcome independently.
+
+[cols="1,1",options="header"]
+|===
+|What happened? |Where to look first
+
+|<<publish,The publisher lost its connection>>
+|The original fact ID in the store
+
+|<<handler,A handler threw an exception>>
+|The cause and the last saved projection position
+
+|<<crash,The application crashed during an update>>
+|The state and position that survived the crash
+
+|<<replay,Replay always fails at the same fact>>
+|The stored version and the version the reader requested
+
+|<<database,PostgreSQL became unavailable>>
+|Which calls failed and which subscriptions are still running
+
+|<<lag,A projection is hours behind>>
+|Whether its position advances as matching facts arrive
+
+|<<effects,An external request failed or timed out>>
+|The recipient's record of the operation
+|===
+
+[#publish]
+
+== The publisher lost its connection
+
+The Java gRPC client retries eligible failures within its xref:ROOT:reference/grpc-client-properties.adoc#factcast-client-specific[configured limits].
+By default, it allows 10 attempts in a rolling 30-second window and waits 100 milliseconds between attempts.
+The window limits the attempt rate. It does not set a deadline for the call.
+If the connection drops after commit, even a successful first attempt can lead to a `DuplicateFactException` on retry.
+
+=== Unconditional publication
+
+For a registration, create the fact once and persist it with the request before publishing.
+Calling `factus.publish(event)` again converts the event to a new fact with a new UUID, even if the user ID is unchanged.
+
+[source,java]
+----
+Fact registration = factus.toFact(UserAdded.of(pinky, "pinky@example.org"));
+// Save the fact with the application request before sending it.
+factus.publish(registration);
+----
+
+After an uncertain outcome, use the low-level `FactCast` client to call `fc.fetchById(registration.id())`.
+If the process restarted, load the original fact from your request record first.
+
+* *Found and matches.* Compare the namespace, type, version, aggregate IDs and business content. Treat the publication as successful and check the projection separately.
+* *Found but different.* Stop and investigate ID reuse. A duplicate exception alone cannot establish what was stored.
+* *No result.* The original request might still be in flight. If you retry, send the same fact with the same ID. If the lookup itself fails, the outcome is still unknown.
+
+For an atomic list, check every ID and preserve the original order. Investigate partial matches before retrying.
+Keep `factcast.grpc.client.ignore-duplicate-facts` disabled to avoid xref:ROOT:concepts/guarantees-and-limitations.adoc#publication[separate commits on retry].
+
+{client-tests}/GrpcStoreResilienceITest.java[GrpcStoreResilienceITest] interrupts communication and restores it while publishers retry.
+{client-tests}/PublishDuplicateTest.java[PublishDuplicateTest] publishes the same fact twice and checks the exception.
+
+=== Conditional publication
+
+The tutorial removes Pinky inside `withLockOn(UserAccount.class, pinky)`.
+If his account is already inactive, refresh the directory with `factus.update`. A second removal will fail with `User already removed`.
+To distinguish your request from another writer's removal, record a stable request ID with the event and look for it in the account's history.
+If a new decision is still needed, run it under the same xref:ROOT:development/factus/optimistic-locking.adoc[optimistic lock] against current state.
+Keep external calls out of the callback because Factus may invoke it more than once.
+
+[#handler]
+
+== A handler threw an exception
+
+If a handler throws an ordinary application exception, Factus stops applying that batch at the failing fact.
+Catching the exception inside the handler and returning normally tells Factus it can advance past that fact.
+
+* For a *managed projection*, `factus.update(projection)` fails. Repair the cause and call `update` again on a consistent projection.
+* For a *subscribed projection*, use xref:ROOT:development/factus/projections/callbacks.adoc[`onError`] to flag the view as stale and alert the application. The default callback logs the error.
+After a terminal failure, start a new subscription once the old writer has stopped and the cause is fixed. A reconnect cannot repair a broken handler.
+
+Record the projection name, revision, saved position, exception cause and failing fact ID if available.
+If a handler changed in-memory state before throwing, recreate the projection from trusted history before serving it again.
+Rolling back a database transaction cannot undo a mutation to a Java object.
+
+=== Why six rows survived a failure on the seventh fact
+
+In {client-tests}/SpringTransactionalITest.java[SpringTransactionalITest], both the managed and subscribed examples process ten facts with a batch limit of five.
+
+. Facts 1–5 commit together with position 5.
+. The handler applies fact 6 and throws on fact 7. Factus rolls back the second transaction.
+. Factus reapplies the successful part of that batch, fact 6, in a new transaction. It commits position 6 and reports the failure.
+
+The test finds six rows. *The handler for fact 6 ran twice.* Once the cause is fixed, resuming from the saved position processes fact 7 next.
+The numbers here describe the order of matching facts in this example.
+
+[#crash]
+
+== The application crashed during an update
+
+Now suppose the same process dies while handling fact 7. It never gets a chance to reapply fact 6.
+If the second transaction did not commit, the last saved position is 5. On restart, *both 6 and 7* will run again.
+
+[cols="2,3",options="header"]
+|===
+|What survived? |How to recover
+
+|State and position committed xref:ROOT:development/factus/projections/atomicity/index.adoc[atomically]
+|Resume after the stored position. If the process died during commit, read the position back from the datastore.
+
+|State and position written separately
+|If the state is ahead, replay can apply a change twice. If the position is ahead, replay can skip a change. Reconcile both or rebuild from a known good starting point.
+
+|Only process-local state, lost on restart
+|A fresh projection uses its xref:ROOT:development/factus/projections/initial-position.adoc[initial position]. The default replays matching history. `fromNow()` skips earlier facts, including changes made during downtime.
+|===
+
+For the local email directory, create a fresh `UserEmailsFactusProjection`, call `factus.update` and check that Pinky's address is absent and the Brain's is still present.
+
+[#replay]
+
+== Replay always fails at the same fact
+
+A new publication that fails schema validation raises `FactValidationException`. Correct the outgoing event before resubmitting it.
+A historical fact can be valid in its original version and still fail when a reader requests another version.
+
+{server-tests}/ExceptionHandlingV4.java[ExceptionHandlingV4] stores a version 1 `UserCreated` fact and requests version 2.
+The broken transformation produces a `TransformationException` during a managed update and reaches `onError` on subscriptions, both during catch-up and while following live events.
+
+. Read the original with `fc.fetchById(id)`. Reproduce the reader's request with `fc.fetchByIdAndVersion(id, 2)`.
+. If conversion fails, check the xref:ROOT:development/schema-evolution/index.adoc[transformation path] and deploy the corrected registry files. If conversion succeeds, test deserialization and the handler with that result.
+. If the original payload lacks a field the handler assumes is present, teach the reader how to interpret that historical case. A later correction event cannot help a reader that stops before reaching it.
+. Verify the fix with the failing fact and the next matching fact. Resume from the last consistent position.
+If earlier facts produced incorrect state, xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuild a separate view] and compare it with expected results before switching readers.
+
+WARNING: Advancing the position by hand skips history. xref:ROOT:concepts/fact-exclusion.adoc[Excluding a fact] affects other consumers too and leaves previous effects in place.
+
+[#database]
+
+== PostgreSQL became unavailable
+
+While the server cannot reach its writable database, publishers cannot rely on new writes completing. Subscribers may drain buffered facts and then stall or receive an error.
+A client can still have a gRPC connection to the server while the server has lost its database connection.
+
+{client-tests}/DatabaseUnhealthyITest.java[DatabaseUnhealthyITest] breaks the server's PostgreSQL connection before a managed update.
+In that test, `factus.update` throws a `RetryableException` with gRPC status `UNKNOWN`. Other failures can surface differently.
+
+After restoring database connectivity, check the xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#subscriptions[notification path] and <<publish,reconcile uncertain publications>>.
+Retry failed managed updates from consistent state. For a live subscription, let the xref:ROOT:development/connect-a-grpc-client/resilience.adoc[resilient client] reconnect.
+If it has given up, start a replacement from the saved position. Verify that a new matching fact reaches the view.
+
+=== What a reconnect remembers
+
+In {client-tests}/SubscriptionReconnectionITest.java[SubscriptionReconnectionITest], `fromNowProjectionResumesOnReconnect` starts with existing history and receives a position.
+The test cuts the subscription's connection, stores a fact and restores the connection.
+The projection processes the missed fact and a new one without choosing a fresh starting point.
+
+That works because the subscription retained a fact ID. With an xref:ROOT:development/connect-a-grpc-client/resilience.adoc#ephemeral-subscriptions[ephemeral subscription] on an empty store, there may be no ID to resume from.
+After a process restart, the client's in-memory position is gone. Resume from the position saved with the view.
+
+[#lag]
+
+== A projection is hours behind
+
+First check whether the projection updates on demand. A managed view may simply need a call to `factus.update`.
+For a subscribed view, identify a recent matching fact and compare the saved position at two points in time.
+
+* *The position is stationary.* Check the filters, the writer token and the last error. If several services stalled together, check the server and PostgreSQL notifications.
+* *The position advances but the delay grows.* Compare the rate of matching publications with the rate the view applies them. Measure handler time and datastore writes. Remove slow external calls from the handler or tune xref:ROOT:development/factus/projections/atomicity/index.adoc[transaction batching] before considering a rebuild.
+
+During catch-up, watch progress and the `onCatchup` callback. After catch-up, xref:ROOT:reference/factus-metrics.adoc[`event_processing_latency`] samples the age of the first fact in each delivered batch.
+A stopped subscription produces no new samples. Gaps in serial numbers are normal for a filtered stream.
+
+To verify recovery, use xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[`factus.waitFor`] with a timeout and a known matching fact ID on a subscribed projection that tracks serial numbers.
+Then query the view to confirm the expected change. A timeout alone is no reason to republish the event.
+
+[#effects]
+
+== An external request failed or timed out
+
+Suppose a handler sends Pinky a confirmation email. The provider accepts it, but the application crashes before saving its position.
+Replay invokes the handler again. Saving the position first creates the opposite risk of losing the email entirely.
+
+For a durable projection, implement a *transactional outbox* in your application.
+The same approach works for payments and other requests that must survive a restart.
+
+. In the same database transaction as the projection update and its position, insert a pending delivery with a unique key such as `(factId, "removal-email")`.
+. Have a separate worker send the request with that same key if the provider supports idempotency. Mark the delivery complete after confirmation.
+. If the reply is lost, check the provider's record or retry with the same key within its deduplication window. If neither is possible, flag the delivery for reconciliation before sending again.
+
+An outbox alone cannot guarantee exactly one external effect. Keep completed delivery records across replays and prevent rebuilds from queuing historical requests for delivery.
+
+Test by stopping the worker after the provider accepts the request but before the worker records success. Check that the recipient sees only one effect after recovery.

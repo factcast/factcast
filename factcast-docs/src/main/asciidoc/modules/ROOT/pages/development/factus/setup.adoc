@@ -1,0 +1,26 @@
+= Setup
+:icons: font
+
+Factus uses a FactCast client. Follow the xref:ROOT:development/connect-a-grpc-client/index.adoc[gRPC client setup] to connect it to your server.
+Add the following dependencies to your Spring Boot application if they are not already present.
+The examples assume that `factcast-bom` manages the versions.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-factus</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-spring-boot-autoconfigure</artifactId>
+</dependency>
+----
+
+Inject `Factus` into a Spring bean to xref:ROOT:development/factus/publish-events.adoc[publish events].
+
+== Snapshot support
+
+If you use snapshot projections or aggregates, configure a xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backend].
+For a local application, start with the xref:ROOT:development/factus/snapshots/storage-backends/in-memory.adoc[in-memory store] and the default Jackson JSON serializer.
+You can change the xref:ROOT:development/factus/snapshots/serializers/index.adoc[serializer] independently of the store.

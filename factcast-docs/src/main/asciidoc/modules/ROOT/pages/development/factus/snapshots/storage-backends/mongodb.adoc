@@ -1,0 +1,29 @@
+= MongoDB snapshot store
+
+Add the MongoDB module to store snapshots in GridFS. A snapshot can exceed the 16 MiB limit for a single BSON document.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-snapshotcache-mongodb</artifactId>
+</dependency>
+----
+
+Provide a synchronous `com.mongodb.client.MongoClient` bean.
+Spring Boot can supply it through `spring-boot-starter-data-mongodb`.
+Set the database name and retention period in `application.properties`.
+
+[source,properties]
+----
+spring.mongodb.database=clinic
+factcast.snapshot.mongodb.delete-snapshot-stale-for-days=30
+----
+
+`MongoDbSnapshotCache` uses the `factus_snapshots` bucket.
+The application needs read and write access to the bucket and permission to create an index on `metadata.expireAt` in `factus_snapshots.files`.
+
+By default, snapshots expire after 90 days without access.
+The cache refreshes the expiration date on access and runs a daily cleanup that deletes expired files through GridFS.
+
+See xref:ROOT:reference/factus-snapshot-properties.adoc#mongodb-snapshots[MongoDB snapshot store properties].

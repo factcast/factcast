@@ -1,0 +1,34 @@
+= Reference
+
+Use the xref:ROOT:reference/glossary.adoc[glossary] for FactCast terminology.
+For changes between releases, see the xref:ROOT:operate/upgrade-and-migrate/index.adoc[migration guide].
+
+== Configuration by component
+
+[cols="1,2",options="header"]
+|===
+|Where the setting belongs |Look up
+|xref:ROOT:reference/server-properties.adoc[FactCast server]
+|xref:ROOT:reference/ports-and-addresses.adoc[Ports and addresses], xref:ROOT:reference/server-properties.adoc#_grpc_server[gRPC limits], xref:ROOT:reference/server-properties.adoc#security[security], xref:ROOT:reference/server-properties.adoc#_schema_registry[schema validation] and xref:ROOT:reference/server-properties.adoc#_transformation_registry[transformations]
+|xref:ROOT:reference/server-properties.adoc#performance-reliability[PostgreSQL store]
+|xref:ROOT:reference/server-properties.adoc#notifications[Notifications], xref:ROOT:reference/server-properties.adoc#catchup[catch-up], xref:ROOT:reference/server-properties.adoc#offload[offloading], xref:ROOT:reference/server-properties.adoc#publication-batching[publication batching] and xref:ROOT:reference/server-properties.adoc#tail-index[index maintenance]
+|xref:ROOT:reference/grpc-client-properties.adoc[gRPC client]
+|xref:ROOT:reference/grpc-client-properties.adoc#_grpc_client[Channel target and TLS], xref:ROOT:reference/grpc-client-properties.adoc#factcast-client-specific[credentials, retries, message size and health checks]
+|xref:ROOT:reference/factus-snapshot-properties.adoc[Factus application]
+|xref:ROOT:reference/factus-snapshot-properties.adoc#_snapshots[Snapshot caches] and xref:ROOT:reference/factus-snapshot-properties.adoc#_snapshot_serializers[serialization]
+|xref:ROOT:reference/ui-properties.adoc[Server UI]
+|Vaadin production mode and report storage
+|===
+
+== Facts and subscriptions
+
+* xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[Fact header], xref:ROOT:concepts/anatomy-of-a-fact.adoc#_the_metadata_object[server metadata] and xref:ROOT:concepts/anatomy-of-a-fact.adoc#_the_payload[payload]
+* xref:ROOT:concepts/fact-specifications.adoc#specification[FactSpec fields]
+* xref:ROOT:concepts/index.adoc#read-subscribe[Subscription types]
+* xref:ROOT:development/factus/handler-parameters.adoc[Factus handler parameters] and xref:ROOT:development/factus/projections/initial-position.adoc[initial positions]
+
+== Metrics and tools
+
+* xref:ROOT:reference/server-metrics.adoc[Server metrics], xref:ROOT:reference/factus-metrics.adoc[Factus metrics] and xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry.adoc[subscription lifecycle events]
+* xref:ROOT:reference/command-line-tools/schema-registry-cli.adoc[Schema Registry CLI] for validating and building a registry
+* xref:ROOT:reference/command-line-tools/factcast-cli-legacy.adoc[FactCast CLI (legacy)] for publishing and inspecting facts

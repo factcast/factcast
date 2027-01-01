@@ -1,0 +1,50 @@
+= Architectural considerations
+:icons: font
+
+Before development began, the FactCast team wanted an event store that operations teams could manage with familiar tools and application teams could use from different programming languages.
+These requirements shaped the choice of PostgreSQL for persistence and gRPC for communication.
+
+For the behavior of the current implementation, see xref:ROOT:concepts/guarantees-and-limitations.adoc[guarantees and limitations].
+
+== Requirements
+
+* Minimize operational effort.
+* Keep servers stateless to simplify failover and scale reads horizontally.
+* Use a familiar persistence layer to support operations and data protection requirements.
+* Prioritize fast reads while meeting the expected write throughput.
+* Let teams integrate FactCast into their existing development environments.
+
+The design did not target extreme write throughput or require a common programming model for all clients.
+
+== Technology choices
+
+=== PostgreSQL for persistence
+
+PostgreSQL combined transactional storage with established operational tools.
+
+[cols="2,5"]
+|===
+| Consideration | Rationale
+| Ordering and atomicity | Database transactions let FactCast serialize publications and store each list of facts atomically.
+| Operations | Teams could reuse existing tools and procedures for monitoring, alerting, backups, point-in-time recovery, access control and failover.
+| Filtering | GIN indexes on JSONB columns supported filtering facts for subscriptions.
+| Coordination | PostgreSQL `LISTEN` and `NOTIFY` let server instances signal new facts to one another. Publishers and subscribers could connect to different instances.
+| Read scaling | Read replicas offered an additional option for workloads with many subscribers.
+| Hosting | Managed PostgreSQL services such as Amazon RDS gave teams an alternative to operating their own database servers.
+|===
+
+=== gRPC
+
+The protocol needed to support streaming and compact messages across platforms.
+https://grpc.io/[gRPC] met those requirements and provided implementations for several languages, including Java, C++, Python, Go, Ruby, C#, Objective-C and PHP, as well as support for Node.js and Android.
+
+=== Spring Boot and Spring
+
+https://spring.io/projects/spring-boot[Spring Boot] simplified application startup and configuration for the Java server.
+On the client side, Spring integration made it easier to configure the gRPC client in Java applications.
+The choice of gRPC left other clients free to use their own frameworks.
+
+== Deployment
+
+Compare xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[single-node, multi-node and read-only deployments].
+Review the xref:ROOT:concepts/guarantees-and-limitations.adoc#scaling[limits of scaling a shared log] before choosing a topology.

@@ -1,0 +1,189 @@
+= Server metrics
+:icons: font
+
+For help interpreting a change in these metrics, see xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[monitor and troubleshoot].
+
+The FactCast server uses https://micrometer.io/[Micrometer] to collect metrics.
+Choose a https://micrometer.io/docs[registry for your monitoring backend] in the server application.
+See xref:ROOT:reference/factus-metrics.adoc[Factus metrics] for timings inside applications that handle events.
+
+== Namespaces and tags
+
+The backend may render a name like `factcast.store.timer` as `factcast_store_timer`.
+Use the following tags to find the operations listed below.
+
+[cols="2,3",options="header"]
+|===
+|Namespace |Tags
+|`factcast.server.timer`, `factcast.server.meter` |`name` identifies the operation. Traffic counters carry the client `id`.
+|`factcast.store.timer`, `factcast.store.meter` |`operation`, `store` (currently `pgsql`) and `exception` (`None` if unset)
+|`factcast.registry.timer`, `factcast.registry.meter`, `factcast.registry.gauge` |`name` identifies the operation.
+|`factcast.ui.timer` |`operation` and `exception`
+|===
+
+== Operations
+
+include::ROOT:partial$example-ref.adoc[]
+
+The operation names come from
+https://github.com/factcast/factcast/blob/{example-ref}/factcast-server-grpc/src/main/java/org/factcast/server/grpc/metrics/ServerMetrics.java[ServerMetrics],
+https://github.com/factcast/factcast/blob/{example-ref}/factcast-store/src/main/java/org/factcast/store/internal/StoreMetrics.java[StoreMetrics],
+https://github.com/factcast/factcast/blob/{example-ref}/factcast-store/src/main/java/org/factcast/store/registry/metrics/RegistryMetrics.java[RegistryMetrics] and
+https://github.com/factcast/factcast/blob/{example-ref}/factcast-server-ui/src/main/java/org/factcast/server/ui/metrics/Operations.java[UI operations].
+
+=== Server calls
+
+The `factcast.server` metrics cover the handshake and outbound traffic.
+
+[cols="1,1,2",options="header"]
+|===
+|Operation |Type |Description
+|clientversion |`meter` |Handshakes grouped by client ID and version.
+|handshake |`timer` |Duration of the initial handshake.
+|factsSent |`meter` |Number of facts sent to subscribed clients.
+|bytesSent |`meter` |Amount of facts (in bytes) sent to subscribed clients.
+|===
+
+[#store]
+
+=== PostgreSQL store
+
+The `factcast.store` metrics cover publications, subscriptions, notifications and database maintenance.
+
+[cols="1,1,2",options="header"]
+|===
+|Operation |Type |Description
+|publish |`timer` |Time to publish (write) a fact or a list of facts sent by the client. See xref:ROOT:concepts/anatomy-of-a-fact.adoc[concepts]
+|subscribe-follow |`timer` |Time to create and return a follow subscription (not the actual stream of facts). See xref:ROOT:concepts/anatomy-of-a-fact.adoc[concepts]
+|subscribe-catchup |`timer` |Time to create and return a catchup subscription (not the actual stream of facts). See xref:ROOT:concepts/anatomy-of-a-fact.adoc[concepts]
+|fetchBySer |`timer` |Time to retrieve a fact by its serial number.
+|fetchById |`timer` |Time to get a fact from a given ID.
+|serialOf |`timer` |Time to get the serial of a fact.
+|enumerateNamespaces |`timer` |Time to process namespaces enumeration.
+|enumerateVersions |`timer` |Time to enumerate versions of a fact type.
+|enumerateTypes |`timer` |Time to process types enumeration.
+|getStateFor |`timer` |Time to get the latest state token for a given fact specification. The state represents the serial of the last fact matching the specifications, and is used by the client to determine whether a fact stream has been updated at a given point in time. Relevant for optimistic locking. See xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking]
+|publishIfUnchanged |`timer` |Time to check against the given state token and possibly publish (write) a fact or a list of facts sent by the client. See xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking]
+|invalidateStateToken |`timer` |Time to invalidate the state token used for optimistic locking. The client can abort the transaction and let the server invalidate the token used for consistency. See xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking]
+|unsuccessfulConditionalPublish |`meter` |Conditional publications rejected because the state changed.
+|factsSent |`meter` |Fact signals processed by the store subscription pipeline.
+|notifyRoundTripLatency |`timer` |Time it takes for a notify on the database to be echoed back to the listener (roundtrip).
+|resultStreamStart |`timer` |Time it takes to start the stream of result sets after querying for events for a specific subscription.
+|selectDistinctNotifications |`timer` |Time to query distinct namespace and type pairs for notifications within the current horizon.
+|notificationsPerFetch |Distribution summary |Records one batch-size sample per successful fetch, including zero for an empty result. Each distinct namespace and type pair contributes one to the batch size.
+|missedRoundtrip |`meter` |If inactive for more than a configured interval (`factcast.store.fact-notification-blocking-wait-time-in-millis`), the server validates the health of the database connection. For this purpose it sends an internal notification to the database and waits to receive back an answer in the interval defined by `factcast.store.fact-notification-max-round-trip-latency-in-millis`. This metric counts the number of notifications sent without an answer from the database.
+|tailIndices |Distribution summary |Counts the number of tail indices being present after tail index maintenance. They have a "state" tag which can be used to distinguish between valid/invalid ones and they carry a "maintenance" tag which can be either skipped or executed and reflects whether maintenance was actually executed due to ongoing index operations.
+|===
+
+[#registry]
+
+=== Schema registry
+
+The `factcast.registry` metrics cover validation, refreshes and transformations.
+
+[cols="1,1,2",options="header"]
+|===
+|Operation |Type |Description
+|transformationCacheBufferSize |`gauge` |Number of entries in the transformation cache buffer at the last flush.
+|transformEvent |`timer` |Time to transform (upcast/downcast) a single fact. See xref:ROOT:development/schema-evolution/schema-transformations.adoc[transformation]
+|fetchRegistryFile |`timer` |Time to retrieve a file from the schema registry. See xref:ROOT:development/schema-evolution/schema-validation-and-registry.adoc[facts validation]
+|refreshRegistry |`timer` |Time to execute the schema registry refresh, in order to get the latest schema and transformation updates.
+|compactTransformationCache |`timer` |Time to delete old entries from the transformation cache.
+|transformationCache-hit |`meter` |Counts the number of hits from the transformation cache.
+|transformationCache-miss |`meter` |Counts the number of misses from the transformation cache.
+|missingTransformationInformation |`meter` |Counts the number of times that the server was not able to find transformation information from the schema registry.
+|transformationConflict |`meter` |Counts the number of conflicts encountered by the server during schema registry update, which is caused by trying to change an existing transformation.
+|registryFileFetchFailed |`meter` |Counts the number of times that the server was not able to get a json file from the schema registry.
+|schemaRegistryUnavailable |`meter` |Counts the number of times that the server was unable to reach the schema registry.
+|transformationFailed |`meter` |Counts the number of times that the server failed to transform a fact, using downcasting/upcasting scripts.
+|schemaConflict |`meter` |Counts the number of conflicts detected by the server on the facts schema returned by the schema registry.
+|factValidationFailed |`meter` |Counts the number of times that the server failed to validate a fact, that is attempted to be published, against the schema registry.
+|schemaMissing |`meter` |Counts the number of times that the server detected a schema missing from the schema registry.
+|schemaUpdateFailure |`meter` |Counts the number of times that the server was unable to update its schema definition from the schema registry, while fetching the initial state of the registry or during refresh.
+|===
+
+=== Measuring publication throughput
+
+The following operations use the existing `store=pgsql` tag. Timers belong to
+`factcast.store.timer`; counters and distribution summaries belong to `factcast.store.meter`.
+Durations use a monotonic clock and are exported in the backend's timer units.
+These measurements do not change flush scheduling or the default flush delay of zero.
+
+[cols="1,1,3",options="header"]
+|===
+|Operation |Type |Meaning
+|publicationBatchEntries |Distribution summary |Number of API publications drained into each queue batch. One list of facts is one publication.
+|publicationBatchFacts |Distribution summary |Total facts in each drained batch. Failed batches are included; individual fallback attempts do not add batch-size samples.
+|publicationQueueWait |Timer |Enqueue until removal from the queue, once per publication. Includes scheduling delay and waiting behind earlier batches; excludes its database execution and fallback retries.
+|publicationBacklogIdle |Timer |Time with queued work while no flush is active, once per productive flush. Starts at the first enqueue into an idle, empty queue, or when the previous flush finishes with entries remaining. Excludes active flush work (including fallback and completion callbacks) and time when the queue is empty. Zero durations are included; no-op scheduled tasks add no samples.
+|publicationTransaction |Timer |One `doPublish` attempt, around `TransactionTemplate.execute`: includes connection acquisition, lock acquisition, inserts, and transaction completion. Failed combined attempts and individual fallback attempts are all recorded, with the exception class in the `exception` tag. When joining a caller transaction, this measures only the participating call, not the caller's eventual commit or rollback.
+|publicationLock |Timer |The lock-acquisition call inside `doPublish`, including lock waiting and call overhead. Already-held locks can return immediately. This does not measure how long the lock is held or the earlier conditional-publication validation lock.
+|queuedPublicationsCommitted |Counter |Successfully committed queued API publications, incremented after `doPublish` returns and before completing the caller's future. Failed attempts do not increment it.
+|queuedFactsCommitted |Counter |Facts belonging to those committed queued publications. Use its rate for successful queued facts per second.
+|publicationBatchFallback |Counter |Combined queue batches that failed and entered individual retries.
+|===
+
+Queue measurements and committed counters cover only calls routed through `PublicationQueue`.
+Calls participating in a caller transaction bypass that queue. Transaction and lock timers also
+cover direct publications, so use a workload consisting only of queued unconditional publications
+when comparing those timers with queue metrics. `exception=None` means an attempt returned
+normally; it does not imply that a surrounding caller transaction has committed.
+
+For a baseline, use 256 concurrent synchronous producers, fixed payload/list sizes and batch limit,
+a warm-up period, and a fixed measurement window. Start without duplicates. Repeat runs with
+`factcast.store.publish-batched.flush-delay-millis` set to 0 and the delays being evaluated,
+alternating their order and keeping database conditions comparable.
+
+Compare successful facts/sec and publications/sec (counter rates), batch size distributions,
+queue-wait and backlog-idle durations, and transaction/lock durations. For summaries, sum divided
+by count gives mean batch size; timer total duration divided by count gives mean duration.
+Backend percentile or histogram configuration is needed for p50/p95/p99; this instrumentation
+does not enable histograms automatically. Record end-to-end publish latency at the producer as
+well, since store timers exclude network and client overhead. Treat any throughput difference
+smaller than run-to-run variation cautiously, including the overhead of collecting metrics.
+
+* Unchanged batch sizes with higher queue wait indicate that the flush delay adds waiting without improving batching.
+* Larger batches with lower throughput indicate that batching savings do not compensate for idle time.
+* Material backlog idle time at delay zero suggests that continuously draining the queue could improve throughput.
+* Long transaction durations with little backlog idle time suggest investigating database work; compare lock acquisition time to distinguish contention.
+
+Once the baseline is understood, introduce a controlled duplicate rate and inspect
+`publicationBatchFallback`. Committed counters exclude rolled-back facts, while transaction timers
+include the cost of failures and retries. SQL statement consolidation and preserving batching during
+failure recovery are separate follow-up experiments; neither is changed by this instrumentation.
+
+=== gRPC calls
+
+Compare end-to-end client timings with the corresponding store operation.
+The store measures the work in the FactStore and token store. Network transport and protocol buffer conversion add time outside that measurement.
+See the https://github.com/factcast/factcast/blob/{example-ref}/factcast-grpc-api/src/main/proto/FactStore.proto[gRPC service definitions] for the available calls.
+
+=== Executor Metrics
+
+Micrometer provides an integration to monitor the default thread pool executor created by Spring Boot.
+Under the same namespace `executor.*`, we publish metrics for our own thread pool executors used inside FactCast.
+
+You can distinguish them by the `name` tag.
+Currently, these are:
+
+- `subscription-factory` - used for incoming new subscriptions
+- `parallel-transformation` - used for batch transformation of buffered facts
+- `transformation-cache` - used for inserting/updating entries in the transformation cache (only if you use persisted cache)
+- `pg-listener` - used by the Guava EventBus that receives signals from the PostgreSQL
+- `telemetry` - used by the Guava EventBus that receives signals from the FactCast Server ( see xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry.adoc[telemetry])
+
+See https://micrometer.io/docs/ref/jvm for more information.
+
+=== UI Metrics
+
+Special metrics for the FactCast-Server UI are published via `factcast.ui.timer` namespace.
+
+[cols="1,1,2",options="header"]
+|===
+|Operation |Type |Description
+|plugin-execution |`timer` |Time to execute a specific plugin for one fact.
+|fact-processing |`timer` |Overall time to process one fact. This includes execution of every plugin, parsing JSON payload and building the final representation model.
+|===
+
+Additionally, all methods of the `org.factcast.server.ui.adapter.FactRepositoryImpl` are measured time-wise, and can be visualized via `class` and `method`
+dimension.

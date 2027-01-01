@@ -19,6 +19,27 @@ test('shared UI provides page version links, grouped search and image lightboxes
     .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
   const latest = versions[0]
   const oldest = versions.at(-1)
+  // Historical tags retain their original navigation and page titles.
+  const exists = (version, file) => fs.existsSync(path.join(root, 'docs', version, file))
+  const documents = Object.values(searchData.store.documents)
+  function page(version, title, legacy) {
+    const prefix = '/docs/' + version + '/'
+    const doc = documents.find(item => item.url.startsWith(prefix) && item.title === title)
+    return doc ? doc.url.slice(prefix.length) : legacy
+  }
+  const home = version => exists(version, 'About/index.html') ? 'About/index.html' : 'index.html'
+  assert.ok(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes(`docs/${latest}/${home(latest)}`))
+  const propertiesPage = (version, directory = 'Setup') => page(version,
+    directory === 'Setup' ? 'Server properties' : 'UI properties', directory + '/properties.html')
+  // Compare search results to the rendered page trail, including after a sidebar reorganization.
+  function pageTitle(version, file) {
+    const html = fs.readFileSync(path.join(root, 'docs', version, decodeURIComponent(file)), 'utf8')
+    const crumbs = html.match(/<nav class="breadcrumbs"[^>]*>([\s\S]*?)<\/nav>/)[1]
+    const parents = [...crumbs.matchAll(/<li>(.*?)<\/li>/g)].slice(1, -1).map(match => match[1].replace(/<[^>]+>/g, ''))
+    const title = html.match(/<h1 class="page">([^<]+)<\/h1>/)[1]
+    return [...parents, title].join(' / ').replaceAll('&amp;', '&')
+  }
+  const propertiesTitle = (version, directory) => pageTitle(version, propertiesPage(version, directory))
   const expectedMatches = lunr.Index.load(searchData.index).search('factcast').map(({ ref }) =>
     searchData.store.documents[ref.split('-')[0]])
   const imagePost = Object.values(searchData.store.documents).find((doc) =>
@@ -121,13 +142,13 @@ test('shared UI provides page version links, grouped search and image lightboxes
       await pageCall('Page.navigate', { url: base + pathname })
       await waitFor("document.readyState === 'complete' && document.querySelector('#search-input')?.disabled === false")
     }
-    async function openSearch(width, mobile, pathname = `/docs/${oldest}/About/index.html`) {
+    async function openSearch(width, mobile, pathname = `/docs/${oldest}/${home(oldest)}`) {
       await openPage(width, mobile, pathname)
       if (width < 1024) await evaluate("document.querySelector('.navbar-burger').click()")
       await evaluate("document.querySelector('#search-input').focus()")
     }
     async function assertPageVersions() {
-      await openPage(1440, false, `/docs/${latest}/Setup/properties.html`)
+      await openPage(1440, false, `/docs/${latest}/${propertiesPage(latest)}`)
       const sidebar = '.nav-panel-explore .component.is-current .versions'
       const links = selector => evaluate(`Array.from(document.querySelectorAll('${selector} a'), a => [a.textContent, a.pathname])`)
       assert.equal(await evaluate(`document.querySelector('${sidebar} .is-current a').textContent`), latest)
@@ -136,13 +157,14 @@ test('shared UI provides page version links, grouped search and image lightboxes
       assert.deepEqual(await links(sidebar), await links('.page-versions .version-menu'))
       await evaluate("document.querySelector('.nav-panel-explore .context').click()")
       await evaluate(`document.querySelector('${sidebar} li:last-child a').click()`)
-      await waitFor(`document.readyState === 'complete' && location.pathname === '/preview/docs/${oldest}/Setup/properties.html'`)
+      const previous = propertiesPage(oldest) === propertiesPage(latest) ? propertiesPage(oldest) : home(oldest)
+      await waitFor(`document.readyState === 'complete' && location.pathname === '/preview/docs/${oldest}/${previous}'`)
       assert.equal(await evaluate(`document.querySelector('${sidebar} .is-current a').textContent`), oldest)
       assert.equal(await evaluate(`document.querySelector('${sidebar} .is-latest a').textContent`), latest)
       assert.deepEqual(await links(sidebar), await links('.page-versions .version-menu'))
 
       // This page was introduced after the earliest release. Antora supplies its overview fallback.
-      await openPage(390, true, `/docs/${latest}/Concept/excluding-facts.html`)
+      await openPage(390, true, `/docs/${latest}/${page(latest, 'Fact Exclusion', 'Concept/excluding-facts.html')}`)
       assert.deepEqual(await links(sidebar), await links('.page-versions .version-menu'))
       assert.equal(await evaluate(`document.querySelector('${sidebar} li:last-child.is-missing a').pathname`),
         `/preview/docs/${oldest}/index.html`)
@@ -177,12 +199,20 @@ test('shared UI provides page version links, grouped search and image lightboxes
         if (result.pageUrl.includes('/preview/docs/')) assert.ok(result.pageUrl.includes('/docs/' + version + '/'))
       }
       for (const directory of ['Setup', 'UI']) {
-        const result = results.find(result => new URL(result.hitUrl).pathname === `/preview/docs/${version}/${directory}/properties.html`)
-        assert.equal(result?.title, `${directory} / Properties`)
+        const result = results.find(result => new URL(result.hitUrl).pathname === `/preview/docs/${version}/${propertiesPage(version, directory)}`)
+        assert.equal(result?.title, propertiesTitle(version, directory))
         assert.doesNotMatch(result.snippet, /Property Description|^Properties/)
         if (directory === 'Setup') assert.ok(result.sections.includes('#_schema_registry'))
       }
-      const basicAuth = results.find(result => result.title === 'Setup / gRPC Client / gRPC Basic Auth')
+      if (page(version, 'gRPC client properties')) {
+        for (const title of ['gRPC client properties', 'Factus snapshot properties']) {
+          const file = page(version, title)
+          const result = results.find(item => new URL(item.pageUrl).pathname === `/preview/docs/${version}/${file}`)
+          assert.equal(result?.title, pageTitle(version, file))
+        }
+      }
+      const basicAuthTitle = pageTitle(version, page(version, 'Basic authentication') || page(version, 'gRPC Basic Auth'))
+      const basicAuth = results.find(result => result.title === basicAuthTitle)
       assert.match(basicAuth.highlighted, /propert(y|ies)/i)
       assert.equal(await evaluate("document.querySelectorAll('.search-result-document-path').length"), 0)
     }
@@ -199,10 +229,10 @@ test('shared UI provides page version links, grouped search and image lightboxes
         versions: Array.from(item.querySelectorAll('.search-versions a'), a => [a.textContent, a.pathname]),
       }))`)
       for (const directory of ['UI', 'Setup']) {
-        const matches = pages.filter(item => item.title === directory + ' / Properties')
+        const matches = pages.filter(item => item.title === propertiesTitle(version, directory))
         assert.equal(matches.length, 1)
-        assert.equal(matches[0].url, `/preview/docs/${version}/${directory}/properties.html`)
-        assert.deepEqual(matches[0].versions, versions.map(v => [v, `/preview/docs/${v}/${directory}/properties.html`]))
+        assert.equal(matches[0].url, `/preview/docs/${version}/${propertiesPage(version, directory)}`)
+        assert.deepEqual(matches[0].versions, versions.map(v => [v, `/preview/docs/${v}/${propertiesPage(v, directory)}`]))
       }
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true)
       await screenshot('factcast-all-versions-' + version + '.png')
@@ -243,14 +273,14 @@ test('shared UI provides page version links, grouped search and image lightboxes
     await assertVersionSwitch(oldest)
     await searchFor('grpc')
     const grpc = await evaluate(`Array.from(document.querySelectorAll('.search-result-item'))
-      .filter(item => item.querySelector('.search-result-document-title a').textContent === 'Setup / Properties')
+      .filter(item => item.querySelector('.search-result-document-title a').textContent === ${JSON.stringify(propertiesTitle(oldest, 'Setup'))})
       .map(item => Array.from(item.querySelectorAll('.search-sections a'), a => a.hash))`)
     assert.equal(grpc.length, 1)
     assert.ok(grpc[0].includes('#_grpc') && grpc[0].includes('#_grpc_server'))
     await searchFor('offload')
     assert.equal(await evaluate("Boolean(document.querySelector('.search-result-document-hit .search-result-highlight'))"), true)
     await searchFor('roperti')
-    assert.ok((await groups())[0].urls.includes(`/preview/docs/${oldest}/Setup/properties.html`))
+    assert.ok((await groups())[0].urls.includes(`/preview/docs/${oldest}/${propertiesPage(oldest)}`))
     await searchFor('keyword:blog')
     assert.deepEqual((await groups()).map(group => group.kind), ['blog'])
     await searchFor('zzzznotafactcasttermzzzz')
@@ -263,7 +293,7 @@ test('shared UI provides page version links, grouped search and image lightboxes
       await evaluate("document.querySelector('#search-all-versions').click()")
       const matches = await groups()
       assert.equal(matches[0].kind, 'docs')
-      assert.ok(matches[0].urls.includes(`/preview/docs/${latest}/Ops/metrics.html`))
+      assert.ok(matches[0].urls.includes(`/preview/docs/${latest}/${page(latest, 'Server metrics', 'Ops/metrics.html')}`))
       const available = await evaluate("Array.from(document.querySelectorAll('.search-versions a'), a => a.textContent)")
       assert.ok(available.includes(latest) && !available.includes(oldest))
     }
@@ -329,9 +359,9 @@ test('shared UI provides page version links, grouped search and image lightboxes
     // from there to verify that both the site root and the section anchor resolve.
     await evaluate("document.querySelector('#search-input').focus()")
     await searchFor('properties')
-    await evaluate("document.querySelector('.search-sections a[href$=\"/Setup/properties.html#_schema_registry\"]').click()")
+    await evaluate(`document.querySelector('.search-sections a[href$="/${propertiesPage(latest)}#_schema_registry"]').click()`)
     await waitFor("document.readyState === 'complete' && location.hash === '#_schema_registry' && !!document.querySelector(':target')")
-    assert.equal(await evaluate('location.pathname'), path.join(root, 'docs', latest, 'Setup/properties.html'))
+    assert.equal(await evaluate('location.pathname'), path.join(root, 'docs', latest, propertiesPage(latest)))
     assert.deepEqual(exceptions, [])
     assert.deepEqual(missing, [])
   } finally {

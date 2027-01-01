@@ -1,0 +1,89 @@
+= Basic authentication
+:icons: font
+:stable: grpc-config-basicauth
+
+include::ROOT:partial$optional-for-exploration.adoc[]
+
+Give the xref:ROOT:getting-started/set-up-a-client.adoc[generated client] a FactCast account.
+The client sends its credentials with each gRPC request in the `Authorization` header.
+The server uses the account's roles to determine which namespaces the client can read or write.
+
+[WARNING]
+====
+https://www.rfc-editor.org/rfc/rfc7617.html#section-4[HTTP Basic authentication] does not encrypt credentials.
+Use a temporary password on loopback for this step.
+Enable xref:ROOT:getting-started/tls-for-grpc.adoc[TLS] before connecting over a network.
+====
+
+== Configure the server
+
+Stop the server with Ctrl+C.
+Create `test-server/src/main/resources/factcast-access.json` with the following content.
+
+[source,json]
+----
+{
+  "accounts": [{ "id": "test-application", "roles": [] }],
+  "roles": []
+}
+----
+
+The `test-application` account can request the server time without permission to read or write facts.
+To grant access to specific namespaces, configure xref:ROOT:operate/server-security.adoc[roles and access rules].
+
+In `test-server/src/main/resources/application.properties`, replace `factcast.security.enabled=false` with the following settings.
+The suffix `test-application` in the secret property must match the account ID.
+
+[source,properties]
+----
+factcast.security.enabled=true
+factcast.access.secrets.test-application=${FACTCAST_PASSWORD}
+----
+
+In the server terminal, keep the PostgreSQL settings and enter a new password for the client account.
+Run these commands from `test-server`.
+
+[source,bash]
+----
+read -rsp 'FactCast password: ' FACTCAST_PASSWORD && echo
+export FACTCAST_PASSWORD
+mvn spring-boot:run
+----
+
+== Configure the client
+
+Add both properties to `test-application/src/main/resources/application.properties`.
+
+[source,properties]
+----
+factcast.grpc.client.user=${FACTCAST_USER}
+factcast.grpc.client.password=${FACTCAST_PASSWORD}
+----
+
+In the client terminal, enter the same FactCast password and run the client from `test-application`.
+
+[source,bash]
+----
+export FACTCAST_USER=test-application
+read -rsp 'FactCast password: ' FACTCAST_PASSWORD && echo
+export FACTCAST_PASSWORD
+mvn spring-boot:run
+----
+
+The client should print `FactCast server time:` again.
+To verify that the server rejects an incorrect password, run the following command.
+The override applies only to this invocation.
+
+[source,shell]
+----
+FACTCAST_PASSWORD=incorrect mvn spring-boot:run
+----
+
+Expect `UNAUTHENTICATED: Authentication failed`.
+Keep both terminals open for the next step, xref:ROOT:getting-started/tls-for-grpc.adoc[TLS for gRPC].
+
+== Application configuration
+
+Supply passwords from your deployment's secret store.
+The combined `grpc.client.factstore.credentials` property is deprecated.
+See xref:ROOT:reference/grpc-client-properties.adoc[gRPC client properties] for the TLS and channel settings.

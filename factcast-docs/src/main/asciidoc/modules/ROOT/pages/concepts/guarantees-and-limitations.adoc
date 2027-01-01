@@ -1,0 +1,77 @@
+= Guarantees and limitations
+
+FactCast gives publishers and consumers a shared, ordered history in PostgreSQL.
+For example, the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory] can replay the registration and removal of a user in order.
+Whether a query sees the removal immediately depends on how the application updates its projection.
+
+For steps to take after a timeout, crash or failed replay, see xref:ROOT:development/failure-handling-and-recovery.adoc[Failure handling and recovery].
+
+[#ordering]
+
+== What order will a consumer see?
+
+Within one store, a subscription receives matching facts in publication order.
+The server assigns a serial number (`_ser`) to each fact. Use it to compare positions in the log.
+The xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[publication timestamp] (`_ts`) records when FactCast published the fact.
+An event can describe something that happened much earlier.
+
+Each xref:ROOT:concepts/fact-specifications.adoc#specification[subscription filter] selects a subset of the log, so gaps between serial numbers are normal.
+Two subscribers can process the same history at different speeds.
+
+[#publication]
+
+== What happens if a publish fails?
+
+The server stores the facts in a single publication in the supplied order and in one transaction.
+Either all of them commit or none do. This transaction covers the log. It does not include updates to another database or a call to an external service.
+
+If a connection drops before the response reaches the publisher, the transaction may already have committed.
+Keep the original fact IDs. Retrying with new IDs can record the same business event twice.
+By default, the Java client reports a `DuplicateFactException` if a retried publication encounters an existing ID.
+A duplicate ID alone says nothing about whether the payload matches. Check the stored facts before deciding whether the original operation succeeded.
+
+IMPORTANT: With `factcast.grpc.client.ignore-duplicate-facts=true`, the Java client can retry an unconditional batch one fact at a time after a duplicate.
+Those retries can commit separately. Leave this option disabled when the list must succeed or fail as a unit.
+
+If a write depends on earlier reads, use xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking].
+The xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory] checks whether a user is still active before publishing a removal.
+If another writer changes the relevant history, the application must reconsider the decision against the new state.
+
+[#replay]
+
+== Can a handler run twice?
+
+Yes. Suppose a consumer increments a count, then stops before it saves the fact ID.
+After a restart it resumes from the previous ID and can increment the count again.
+Ordered delivery alone cannot guarantee exactly-once effects.
+
+* Save the projection state and its stream position xref:ROOT:development/factus/projections/atomicity/index.adoc[in the same transaction] where supported.
+* For effects outside that transaction, such as a request to another service, make retries safe. For example, pass the fact ID as an idempotency key if the recipient supports one effect per fact.
+* For a durable view, resume xref:ROOT:development/factus/projections/initial-position.adoc[after the saved fact ID] or replay from the beginning.
+The resilient gRPC client's in-memory position lasts only for the subscription.
+An xref:ROOT:development/connect-a-grpc-client/resilience.adoc#ephemeral-subscriptions[ephemeral subscription] can miss facts during a disconnect if it has no recorded position.
+
+Rebuilding also depends on the history available to the reader.
+xref:ROOT:concepts/fact-exclusion.adoc[Excluding a fact] changes future replays and leaves earlier effects in place.
+Keep the xref:ROOT:development/schema-evolution/index.adoc[transformations] needed to read previous versions.
+
+[#visibility]
+
+== Will a query see my write?
+
+Publication can finish while a read model is still catching up.
+In the email directory, removing Pinky leaves his email visible in the local view until `factus.update` runs.
+For a subscribed projection, you can wait for a fact ID that the projection handles.
+The xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[read-after-write guide] explains both options and their latency costs.
+
+[#scaling]
+
+== How far can one store scale?
+
+Adding FactCast servers lets you distribute subscriptions and fail over between nodes.
+The standard xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[deployment] still uses one writable PostgreSQL primary.
+All writers share the publication order and the capacity of that database.
+Independent writable primaries in multiple regions have no built-in mechanism to establish a single FactCast order.
+
+For a write-heavy workload, xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[measure publication throughput] with representative payloads, concurrency and batch sizes.
+Check end-to-end latency as well as committed facts per second.

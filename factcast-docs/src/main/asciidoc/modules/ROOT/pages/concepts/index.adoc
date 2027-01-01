@@ -1,0 +1,108 @@
+= Concepts
+:icons: font
+
+A publisher writes xref:ROOT:concepts/anatomy-of-a-fact.adoc[facts] to a shared log.
+Each subscriber describes the facts it wants with xref:ROOT:concepts/fact-specifications.adoc[fact specifications].
+See xref:ROOT:concepts/fact-stream-design.adoc[fact stream design] for examples of different consumers reading the same history.
+
+== Write (Publish)
+
+With `FactCast` you can _publish_ `Facts` which will be written into a log. You can publish a single `Fact` as well as a
+list of `Facts` atomically (all-or-none).
+The xref:ROOT:development/factus/petclinic-example.adoc#atomic-publication[PetClinic integration test] shows how a blank pet name prevents both the pet and its owner from being registered in a single publication.
+
+With optimistic locking you can use conditional publishing, which is based upon aggregates that do not change during the
+lifecycle of the lock (see xref:ROOT:development/factcast-client/java/optimistic-locking.adoc[optimistic locking]).
+
+[#read-subscribe]
+
+== Read (Subscribe)
+
+In order to receive `Facts` you have to subscribe to `FactCast` with a subscription request. This is where `FactCast`
+significantly differs from other solutions because the subscription request contains the _full specification_ of what
+events to receive. This means that no server-side administration is needed, nor any prior knowledge about the streams
+where to publish the `Facts` into.
+
+In addition to the specification of events to read, the `SubscriptionRequest` also specifies the events to skip (e.g.
+due to previous consumption). The request also defines how to deal with `Facts` being published in the future.
+
+[NOTE]
+====
+Each subscription receives matching facts in publication order.
+See xref:ROOT:concepts/guarantees-and-limitations.adoc#replay[replay and recovery] for what happens after an interruption.
+====
+
+The three usual subscription models and their corresponding use cases are:
+
+[cols="1,3", options="header"]
+|===
+| Subscription Type | Description
+| Follow
+| This covers the 80% of the use cases. Here the consumer catches up with `Facts` from the past and also receives `Facts` in the future _as they are published_.
+On subscription the consumer sends the `id` of the last event processed and gets every `Fact` that matches the specification and has been published _after_ this last known `Fact`.
+
+| Catchup
+| This subscription catches up with past events but does not receive any new `Facts` in the future.
+A usual use case for this subscription is a write model that needs to collect all kinds of information about a specific aggregate in order to validate or to reject an incoming command.
+
+| Ephemeral
+| The consumer does not catch up with past events, but receives matching `Facts` in the future.
+A possible use case is e.g. cache invalidation. Not suitable for read models.
+|===
+
+All these subscription types rely on a streaming transport which uses (at the time of writing) gRPC.
+
+=== Subscription signals
+
+Alongside matching facts, the server sends signals that describe the progress and status of a subscription.
+The Java client exposes these signals through `FactObserver` callbacks, except for the subscription keepalive.
+
+*Fact stream information* — `onFactStreamInfo(info)`::
+The Java subscription builder requests `FactStreamInfo` by default.
+The server sends it once before replay begins.
+`startSerial` is the serial number of the fact after which replay starts, or zero when reading from the beginning.
+`horizonSerial` is the upper bound for the initial catch-up.
+Both serial numbers refer to the full log. They help estimate replay progress but do not indicate how many facts match.
+An initial `fromNowOn()` subscription skips replay and receives no stream information.
+
+*Fast-forward* — `onFastForward(position)`::
+With fast-forward enabled, the server can advance the subscription from the last matching fact to the horizon before signaling catch-up.
+This also applies when no facts matched.
+For an ephemeral subscription, it can also signal the initial position when the store is nonempty.
+The `FactStreamPosition` contains the fact ID and serial number at that position.
+After processing the preceding facts, a consumer can resume after this ID even if the fact itself did not match the subscription.
+
+*Catch-up* — `onCatchup()`::
+The server sends this signal without a payload once it has delivered all matching facts through the initial horizon, even if none matched.
+An ephemeral subscription receives it after skipping history.
+A follow subscription stays open for subsequent facts.
+
+*Completion* — `onComplete()`::
+The server sends this signal without a payload when the subscription ends successfully.
+For a catch-up-only subscription, it follows `onCatchup()`.
+No further facts or signals follow.
+
+*Error* — `onError(cause)`::
+If the server cannot establish or continue the subscription, it terminates the gRPC stream with an error status.
+The Java callback receives the cause as a `Throwable`.
+With xref:ROOT:development/connect-a-grpc-client/resilience.adoc[gRPC resilience] enabled, the client retries eligible failures before reporting an error to the observer.
+A successful resubscription can deliver another catch-up signal.
+
+*Keepalive* — `KeepAlive`::
+If the subscription requests a keepalive interval with `withKeepaliveIntervalInMs(ms)`, the server sends a message without a payload at that interval, even when no facts match.
+The gRPC client uses it to detect a stalled subscription.
+It carries no stream position and triggers no observer callback.
+
+== Read (Fetch)
+
+In some situations the bandwidth of the consumption has to be reduced. This can happen if either there are too many
+consumers interested in the same `Fact` or consumers keep receiving the same `Facts` (e.g. catchup subscriptions without
+snapshotting). Pushing **only 'ids' (or URLs)** instead of complete `Facts` can improve the performance. Depending on
+the protocol being used HTTP-Proxies or local caches can also be applied for further performance enhancement.
+
+== Further reading
+
+* xref:ROOT:concepts/guarantees-and-limitations.adoc[Guarantees and limitations] covers ordering, retries, consistency and scaling.
+* xref:ROOT:motivation/architectural-considerations.adoc[Architectural considerations] explains why the team chose PostgreSQL and gRPC.
+* xref:ROOT:development/factus/projections/index.adoc[Factus projections] turn the event history into queryable state.
+* xref:ROOT:development/schema-evolution/index.adoc[Schema evolution] shows how consumers can read different versions of the same fact.

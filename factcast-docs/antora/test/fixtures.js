@@ -14,11 +14,11 @@ module.exports.register = function ({ config }) {
     }
     if (config.versions?.length) {
       // Model release snapshots without creating commits or depending on repository tags.
-      const rootPage = blog.files.find(({ path }) => path === 'modules/ROOT/pages/About/index.adoc')
+      const rootPage = blog.files.find(({ path }) => path === 'modules/ROOT/pages/index.adoc')
       const rootNav = blog.files.find(({ path }) => path === 'modules/ROOT/nav.adoc')
       rootPage.contents = Buffer.from('= Documentation\n\nxref:docs:blog:posts/current.adoc[Current blog article]\n')
-      rootNav.contents = Buffer.from('* xref:About/index.adoc[About]\n')
-      blog.startPage = 'ROOT:About/index.adoc'
+      rootNav.contents = Buffer.from('* xref:index.adoc[Documentation]\n')
+      blog.startPage = 'ROOT:index.adoc'
       blog.files = blog.files.filter((file) => file === rootPage || file === rootNav || file.path.startsWith('modules/blog/'))
       for (const { version, withoutBlog } of config.versions) {
         const release = { ...blog, version, nav: [...blog.nav], files: blog.files.map((file) => file.clone()) }

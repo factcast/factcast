@@ -1,0 +1,228 @@
+= Create a schema registry
+:plugin-version: {page-component-version}
+ifeval::["{page-component-version}" == "latest"]
+:plugin-version: 0.13.3-SNAPSHOT
+endif::[]
+
+include::ROOT:partial$optional-for-exploration.adoc[]
+
+A schema registry contains an index and the JSON schemas that FactCast uses to validate facts before storing them.
+The server selects a schema by namespace, event type and version.
+
+The test application publishes a `TestEvent` with a single field, `message`.
+Package its schema as a JAR and load it from the server's classpath.
+This setup requires no separate registry service.
+
+== Create the registry project
+
+Stop the xref:ROOT:getting-started/tls-for-grpc.adoc[local server] and keep the database, credentials and TLS settings from the previous steps.
+In a separate terminal, install the Schema Registry Maven plugin from the root of the FactCast checkout.
+
+[source,shell]
+----
+mvn -pl :factcast-schema-registry-maven-plugin -am -DskipTests -DskipITs install
+----
+
+Change to the directory containing `test-server` and `test-application`.
+Create a third project for the registry.
+The plugin requires an `index.md` description for the registry, namespace, event type and version.
+
+[source,shell]
+----
+mkdir test-registry
+cd test-registry
+root=src/main/resources
+event="$root/test/TestEvent"
+mkdir -p "$event/versions/1/examples"
+echo 'Schemas for the test application.' > "$root/index.md"
+echo 'Events in the test namespace.' > "$root/test/index.md"
+echo 'TestEvent carries a message.' > "$event/index.md"
+echo 'Version 1 requires a nonempty message.' > "$event/versions/1/index.md"
+----
+
+== Define the schema and example
+
+The directory `test/TestEvent/versions/1` corresponds to namespace `test`, event type `TestEvent` and version `1`.
+These values must match the `@Specification` annotation in the test application.
+
+Create `src/main/resources/test/TestEvent/versions/1/schema.json`.
+The schema requires a nonempty string in `message` and rejects additional fields.
+
+[source,json]
+----
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["message"],
+  "properties": {
+    "message": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}
+----
+
+Save a valid payload in `src/main/resources/test/TestEvent/versions/1/examples/example.json`.
+The Maven plugin checks this example against the schema during the build.
+
+[source,json]
+----
+{
+  "message": "Test message"
+}
+----
+
+== Configure the Maven plugin
+
+Create `pom.xml` in `test-registry`.
+Use the same plugin version as the `factcast-bom` version in `test-server/pom.xml`.
+
+[source,xml,subs="+attributes"]
+----
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId>
+  <artifactId>test-registry</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <build>
+    <resources>
+      <resource>
+        <directory>${project.build.directory}/registry/static/registry</directory>
+        <targetPath>schema-registry</targetPath>
+        <excludes>
+          <exclude>registry.zip</exclude>
+        </excludes>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.factcast</groupId>
+        <artifactId>factcast-schema-registry-maven-plugin</artifactId>
+        <version>{plugin-version}</version>
+        <executions>
+          <execution>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>build</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+----
+
+== Build and inspect the registry
+
+[source,shell]
+----
+mvn clean install
+jar tf target/test-registry-1.0-SNAPSHOT.jar
+----
+
+During `generate-resources`, the plugin writes the registry to `target/registry/static/registry`.
+Maven packages the generated files under `schema-registry/` and installs the JAR in the local Maven repository.
+Check for these entries in the JAR.
+
+[source,text]
+----
+schema-registry/index.json
+schema-registry/test/TestEvent/1/schema.json
+----
+
+== Load the registry on the server
+
+Add the following dependency to the main `<dependencies>` section of `test-server/pom.xml`, outside `<dependencyManagement>`.
+
+[source,xml]
+----
+<dependency>
+  <groupId>org.example</groupId>
+  <artifactId>test-registry</artifactId>
+  <version>1.0-SNAPSHOT</version>
+</dependency>
+----
+
+Add the registry location to `test-server/src/main/resources/application.properties`.
+
+[source,properties]
+----
+factcast.store.schema-registry-url=classpath:schema-registry
+----
+
+The `test-application` account from xref:ROOT:getting-started/basic-authentication.adoc[Basic authentication] has no write access yet.
+Replace `test-server/src/main/resources/factcast-access.json` with the following configuration to allow publication only in the `test` namespace.
+
+[source,json]
+----
+{
+  "accounts": [{ "id": "test-application", "roles": ["publisher"] }],
+  "roles": [
+    { "id": "publisher", "write": { "include": ["test"] } }
+  ]
+}
+----
+
+Run `mvn spring-boot:run` in the server terminal from `test-server`.
+Wait for `Started FactCastServerApplication`.
+
+== Verify publication and validation
+
+In `test-application/src/main/java/org/example/client/FactusClientApplication.java`, add these imports.
+
+[source,java]
+----
+import java.util.Set;
+import java.util.UUID;
+import org.factcast.factus.event.EventObject;
+import org.factcast.factus.event.Specification;
+----
+
+Replace the `checkConnection` bean, including its `@Bean` annotation, with this event record and publisher inside `FactusClientApplication`.
+
+[source,java]
+----
+@Specification(ns = "test", type = "TestEvent", version = 1)
+public record TestEvent(String message) implements EventObject {
+    @Override
+    public Set<UUID> aggregateIds() {
+        return Set.of();
+    }
+}
+
+@Bean
+ApplicationRunner publishTestEvent(Factus factus) {
+    return args -> {
+        String message = System.getenv().getOrDefault("TEST_MESSAGE", "Test message");
+        factus.publish(new TestEvent(message));
+        System.out.println("Published TestEvent");
+    };
+}
+----
+
+In the client terminal, run the following command from `test-application`.
+
+[source,shell]
+----
+mvn spring-boot:run
+----
+
+The test application publishes the example payload and prints `Published TestEvent`.
+Each successful run writes a new fact.
+
+Run the client again with an empty message.
+
+[source,shell]
+----
+TEST_MESSAGE='' mvn spring-boot:run
+----
+
+The server rejects this payload before storing it.
+The client exits with a `FactValidationException` that identifies `#/message` as the failing field.
+
+== Add more events
+
+For each new event, add a version directory with its schema and example.
+Keep existing versions available for replay.
+Rebuild and install the registry JAR, then restart the server with the updated dependency.
+See xref:ROOT:development/schema-evolution/index.adoc[Schema evolution] for transformations between versions and xref:ROOT:reference/server-properties.adoc#_schema_registry[Schema registry settings] for other ways to load a registry.

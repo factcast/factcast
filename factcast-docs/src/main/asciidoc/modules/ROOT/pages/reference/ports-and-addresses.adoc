@@ -1,0 +1,18 @@
+= Ports and addresses
+:icons: font
+
+Set the gRPC listener with `spring.grpc.server.address` and `spring.grpc.server.port`.
+Set the client's destination with `spring.grpc.client.channel.factstore.target`.
+
+[cols="2,1,3", options="header"]
+|===
+|Server |TCP port |Example client target
+|Default gRPC listener |9090 |`static://localhost:9090`
+|xref:ROOT:getting-started/local-test-server.adoc[Local test server (Docker)] |9090 |`static://127.0.0.1:9090`
+|xref:ROOT:stage-orphaned-content/java-quickstart.adoc#start-server[Java quickstart] |19090 |`static://127.0.0.1:19090`
+|xref:ROOT:getting-started/tls-for-grpc.adoc[Server archetype with TLS] |9090 |`static://127.0.0.1:9090`
+|===
+
+The quickstart binds to loopback and disables authentication.
+TLS does not require a separate port.
+Enable it on both the server listener and the xref:ROOT:reference/grpc-client-properties.adoc[client channel].

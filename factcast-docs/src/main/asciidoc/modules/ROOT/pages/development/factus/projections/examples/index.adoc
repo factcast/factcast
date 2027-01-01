@@ -1,0 +1,7 @@
+= Examples
+:icons: font
+
+These examples use abstract base classes to integrate projections with Spring transactions, Redis, DynamoDB and MongoDB.
+If you use a different datastore, follow the guide to xref:ROOT:development/factus/projections/add-a-datastore.adoc[extending Factus database support].
+
+child-pages::[]

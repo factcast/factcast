@@ -1,0 +1,95 @@
+= Schema evolution
+
+A registration service publishes `UserCreated` facts. A directory service now needs a `displayName` for every user, including users who registered years ago.
+How can you deploy the directory while the registration service still publishes version 1?
+
+The xref:ROOT:stage-orphaned-content/java-quickstart.adoc#registration[Java quickstart] plays both roles in one application.
+It publishes one registration, then requests three versions of that same fact.
+You can use its registry to see what happens when the two services upgrade independently.
+
+== Define the versions
+
+include::ROOT:partial$example-checkout.adoc[]
+
+:registry-module: factcast-examples/factcast-example-schema-registry
+:event-source: https://github.com/factcast/factcast/tree/{example-ref}/{registry-module}/src/main/resources/users/UserCreated
+
+Open the {event-source}[source files for `users/UserCreated`].
+The directory names match the namespace and type in the fact header.
+Each numbered directory under `versions/` contains a JSON Schema in `schema.json` and a sample payload in `examples/simple.json`.
+
+[cols="1,2,3",options="header"]
+|===
+|Version |New required fields |How an older registration gets them
+
+|1
+|`firstName`, `lastName`
+|The original publisher supplies both names.
+
+|2
+|`salutation`
+|The {event-source}/transformations/1-2[1-2 transformation] sets it to `"NA"` because version 1 didn't record it.
+
+|3
+|`displayName`
+|The {event-source}/transformations/2-3[2-3 transformation] joins the first and last names with a space.
+|===
+
+Keep the earlier schemas and examples when you add a version.
+The server uses the publisher's namespace, type and version to xref:ROOT:development/schema-evolution/schema-validation-and-registry.adoc[validate an incoming payload].
+The consumer's requested version determines which transformations run when it reads the fact.
+
+== Check both deployment orders
+
+*Directory upgrades first.* The directory requests version 3 with `FactSpec.ns("users").type("UserCreated").version(3)`.
+For each version 1 fact, FactCast runs `1-2` and then `2-3`.
+This xref:ROOT:development/schema-evolution/schema-transformations.adoc#_upcast[upcast] works for historical registrations and for new ones that still arrive as version 1.
+The original payload remains available under the same fact ID.
+
+*Registration upgrades first.* Suppose the directory already reads version 2 when the publisher starts writing version 3.
+The example's {event-source}/transformations/3-2[3-2 transformation] leaves the payload unchanged.
+Version 2 permits extra fields, so a reader that ignores `displayName` can still use the other fields.
+If you rename or remove a field the older reader requires, supply a xref:ROOT:development/schema-evolution/schema-transformations.adoc#_downcast[downcast] that restores it.
+
+== Validate and build the registry
+
+The https://github.com/factcast/factcast/blob/{example-ref}/{registry-module}/pom.xml[example POM] runs the Schema Registry Maven plugin during `generate-resources`.
+Build the example to check the schemas, example payloads and transformations together.
+
+[source,bash]
+----
+mvn -pl :factcast-example-schema-registry -am -DskipUnitTests package
+----
+
+Open `{registry-module}/target/registry/static/registry/`.
+You should find `index.json`, `registry.zip` and the schemas and transformations under `users/UserCreated/`.
+
+== Run the Java example with your registry
+
+The quickstart server normally loads a copy bundled in its JAR.
+To try your build, follow the xref:ROOT:stage-orphaned-content/java-quickstart.adoc#start-server[quickstart build step] for the server and client.
+Stop any running quickstart server and start it with the generated registry in terminal 1.
+
+[source,bash]
+----
+java -jar factcast-examples/factcast-example-server/target/factcast.jar \
+  --spring.grpc.server.address=127.0.0.1 --spring.grpc.server.port=19090 \
+  --factcast.store.schema-registry-url="file://$PWD/factcast-examples/factcast-example-schema-registry/target/registry/static/registry"
+----
+
+In terminal 2, xref:ROOT:stage-orphaned-content/java-quickstart.adoc#run-client[run the Java application].
+Compare the four JSON lines. The original and version 1 match, version 2 adds `"salutation":"NA"` and version 3 also includes `"displayName":"Horst Lichter"`.
+
+The runner also publishes two version 3 registrations. Copy the ID from the second `published DefaultFact` line and run the client again.
+Look for that ID in both catch-up subscriptions, first for version 3 and then for version 1.
+The subscriptions print IDs, so use the four JSON lines above to inspect the field changes.
+
+Stop the server with kbd:[Ctrl+C] when you're done.
+
+== Roll out a schema change
+
+. Publish the generated registry directory to the location configured in xref:ROOT:reference/server-properties.adoc#_schema_registry[`factcast.store.schema-registry-url`].
+Keep earlier versions available for replay.
+. Wait for the xref:ROOT:development/schema-evolution/schema-validation-and-registry.adoc[registry refresh] on each server before using the new version.
+. Test both directions with your services. Replay old facts through the new reader and send a new payload to the oldest reader you still support.
+. Once both checks pass, deploy the publisher and consumers independently.

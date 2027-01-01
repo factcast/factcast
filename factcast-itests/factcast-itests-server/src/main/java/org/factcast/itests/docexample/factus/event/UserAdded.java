@@ -15,7 +15,6 @@
  */
 package org.factcast.itests.docexample.factus.event;
 
-import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
@@ -41,6 +40,6 @@ public class UserAdded implements EventObject {
 
   @Override
   public Set<UUID> aggregateIds() {
-    return Collections.emptySet();
+    return Set.of(userId);
   }
 }

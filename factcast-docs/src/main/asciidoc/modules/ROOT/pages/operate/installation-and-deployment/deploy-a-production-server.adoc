@@ -1,0 +1,51 @@
+= Deploy a production server
+
+The xref:ROOT:stage-orphaned-content/java-quickstart.adoc[quickstart] starts a temporary database and disables authentication.
+For a persistent installation, package a Spring Boot application with your own database and access configuration.
+The xref:ROOT:operate/installation-and-deployment/docker-for-testing.adoc[test image] is intended for integration tests only.
+
+== 1. Choose the topology
+
+Start with xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[a single writable server] and a xref:ROOT:operate/installation-and-deployment/prerequisites.adoc[dedicated PostgreSQL database].
+For failover or additional read capacity, connect multiple writable servers to the same primary.
+If you plan to run a reporting server against a replica, also plan how it will receive notifications.
+Review the xref:ROOT:concepts/guarantees-and-limitations.adoc#scaling[scaling limits] before sizing the installation.
+
+== 2. Package the server
+
+xref:ROOT:getting-started/set-up-a-server.adoc[Generate a server] with `factcast-archetype-server`.
+The generated Spring Boot application includes the following components.
+
+* `factcast-spring-boot-autoconfigure` wires the components into Spring Boot.
+* `factcast-server-grpc` exposes the service to clients.
+* `factcast-store` provides the PostgreSQL store.
+
+Configure the datasource in the deployment environment. This example reads three environment variables in `application.properties`.
+
+[source,properties]
+----
+spring.datasource.url=${FACTCAST_JDBC_URL}
+spring.datasource.username=${FACTCAST_DB_USER}
+spring.datasource.password=${FACTCAST_DB_PASSWORD}
+----
+
+Supply a JDBC URL for the intended database and inject credentials at runtime.
+If your service validates payloads or serves multiple event versions, xref:ROOT:development/schema-evolution/schema-validation-and-registry.adoc[configure the schema registry] before starting publishers.
+
+== 3. Restrict access
+
+. Remove `factcast.security.enabled=false` from the generated configuration to enable authentication.
+. Define a separate account for each client and limit its xref:ROOT:operate/server-security.adoc[read and write roles] to the namespaces it needs.
+. Configure xref:ROOT:getting-started/tls-for-grpc.adoc[TLS] and the corresponding client trust settings. Restrict the xref:ROOT:reference/ports-and-addresses.adoc[gRPC listener] to intended clients.
+. If you expose the xref:ROOT:operate/server-ui/deployment-options.adoc[server UI], verify xref:ROOT:operate/server-ui/ui-security.adoc[UI authorization] and access to xref:ROOT:operate/server-ui/report-storage.adoc[stored reports] separately.
+
+[#verify]
+
+== 4. Verify before accepting traffic
+
+. Start the server and check the logs for database migration failures, missing secrets and registry errors.
+. Connect a xref:ROOT:development/connect-a-grpc-client/index.adoc[Java client] with its own credentials. Verify that it can read an authorized namespace and that a restricted account cannot publish outside its role. Use an isolated test environment for write checks.
+. In that environment, xref:ROOT:development/factcast-client/java/publish-facts.adoc[publish a fact], record its ID and confirm that a xref:ROOT:development/factcast-client/java/subscribe-to-facts.adoc[catch-up subscription] can replay it after a server restart.
+. Capture a xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[monitoring baseline] and xref:ROOT:operate/maintenance-and-recovery.adoc#restore[test recovery] before relying on the installation.
+
+For an existing database, read the xref:ROOT:operate/upgrade-and-migrate/index.adoc[upgrade instructions] *before* starting a new server version.

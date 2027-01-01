@@ -1,0 +1,45 @@
+= gRPC Client
+:icons: font
+
+For a new Spring Boot application, xref:ROOT:getting-started/set-up-a-client.adoc[generate a client with the Maven archetype].
+To add a gRPC client to an existing application, follow the steps below.
+
+include::ROOT:partial$example-ref.adoc[]
+
+See https://github.com/factcast/factcast/tree/{example-ref}/factcast-examples/factcast-example-client[factcast-example-client] for the complete Spring Boot application.
+
+== Add the client dependencies
+
+The example uses `factcast-bom` to manage the versions of these two dependencies.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-client-grpc</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-spring-boot-autoconfigure</artifactId>
+</dependency>
+----
+
+== Connect to the server
+
+`factcast-client-grpc` uses `spring-boot-starter-grpc-client`.
+To connect to the xref:ROOT:getting-started/set-up-a-server.adoc[local server], set the target of the `factstore` channel in `application.properties`.
+
+[source,properties]
+----
+spring.grpc.client.channel.factstore.target=static://127.0.0.1:9090
+----
+
+For a different server, substitute its host and port.
+Inject `org.factcast.core.FactCast` into a Spring bean to
+xref:ROOT:development/factcast-client/java/publish-facts.adoc[publish facts] or
+xref:ROOT:development/factcast-client/java/subscribe-to-facts.adoc[subscribe to a stream].
+
+== Channel settings
+
+See xref:ROOT:reference/grpc-client-properties.adoc[gRPC client properties] for the target, TLS, keepalive and retry defaults.
+For a secured server, configure xref:ROOT:getting-started/basic-authentication.adoc[client credentials].

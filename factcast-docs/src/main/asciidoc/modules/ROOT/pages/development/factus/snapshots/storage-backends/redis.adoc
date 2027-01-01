@@ -1,0 +1,28 @@
+= Redis snapshot store
+
+Add the Redisson module to share snapshots through Redis.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-snapshotcache-redisson</artifactId>
+</dependency>
+----
+
+Provide an `org.redisson.api.RedissonClient` bean connected to your Redis deployment.
+Reuse an existing client or configure one with the https://github.com/redisson/redisson/tree/master/redisson-spring-boot-starter[Redisson Spring Boot starter].
+Factus uses this bean to create a `RedissonSnapshotCache`.
+
+Each snapshot occupies one Redis key with a time to live of 90 days by default.
+Writing a snapshot sets its expiration and a successful read refreshes it.
+To retain snapshots for 30 days after the last access, set the following property.
+
+[source,properties]
+----
+factcast.snapshot.redis.delete-snapshot-stale-for-days=30
+----
+
+Instances that share snapshots must use the same Redis database and projection revisions.
+
+See xref:ROOT:reference/factus-snapshot-properties.adoc#redissnapshots[Redis snapshot store properties].

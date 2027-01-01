@@ -1,0 +1,8 @@
+= Java
+:icons: font
+
+Run the xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart] to see a Spring Boot application publish, fetch and subscribe to facts.
+
+Please note, that this is a **low-level** API. If you're a Java Programmer and want to use a higher-level API or explore what you can do with FactCast in a more approachable way first, you should have a look at the xref:ROOT:development/factus/index.adoc[Factus] section.
+
+child-pages::[]

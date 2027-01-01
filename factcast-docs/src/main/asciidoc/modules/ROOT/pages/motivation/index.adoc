@@ -1,0 +1,48 @@
+= Overview
+:icons: font
+
+FactCast is written in Java & Kotlin and serves as a basis for working in a distributed environment with loosely coupled software systems that communicate over events.
+
+It provides two APIs for the JVM:
+
+1. **FactCast client** lets you publish and subscribe to facts over gRPC.
+2. **Factus** maps facts to Java objects and supports several types of projections, including aggregates.
+
+and also a schema registry that enables FactCast to **validate & transform** events on the fly.
+
+Explore xref:ROOT:motivation/existing-solutions.adoc[existing solutions] and the xref:ROOT:motivation/architectural-considerations.adoc[architectural considerations] behind FactCast, then check the xref:ROOT:concepts/guarantees-and-limitations.adoc[guarantees and limitations] against your requirements.
+
+'''
+
+**Factus** also integrates with external Datastores like
+
+pass:[<div class="datastore-logos" style="text-align: center;">]
+pass:[<img src="../_images/logos/postgres-logo.svg" width="100px" height="100px"/>]
+pass:[<img src="../_images/logos/maria-logo.png" width="100px"/>]
+pass:[<img src="../_images/logos/mysql-logo.svg" width="100px" height="100px"/>]
+pass:[<img src="../_images/logos/rds-logo.png" width="100px"/>]
+pass:[<img src="../_images/logos/jdbc-logo.png" width="100px" height="100px"/>]
+pass:[<img src="../_images/logos/redis-logo.png" width="100px" height="100px"/>]
+pass:[<img src="../_images/logos/valkey-logo.png" width="100px" height="100px"/>]
+pass:[<img src="../_images/logos/dynamo-logo.svg" width="100px" height="100px"/>]
+pass:[</div>]
+
+but adding support for any other datastore (be it transactional or not) is very easy to implement.
+
+'''
+
+Despite being on a version <1.0, the project was started in April 2017 and is in production use since mid 2018.
+
+There is at least one installation with >100mio events (~1TB) on a tiny server (16GB RAM) with a modest AWS RDS powering it, serving ~30 application instances.
+
+'''
+
+Explore the motivations behind FactCast, how fits into an event-sourced application and why it uses PostgreSQL and gRPC.
+
+child-pages::[]
+
+== How to Contribute
+
+The project is https://github.com/factcast/factcast[hosted on GitHub] and any kind of contribution is very welcome.
+
+If you have questions that are not easily answered by this website, feel free to open a _"question"_ issue on https://github.com/factcast/factcast/issues?q=is%3Aissue+label%3Aquestion[GitHub], or ask a question on https://gitter.im/factcast/community[gitter].

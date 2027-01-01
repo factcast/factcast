@@ -1,0 +1,21 @@
+= Choose an API
+:icons: font
+
+Both APIs work with the same xref:ROOT:concepts/anatomy-of-a-fact.adoc[facts].
+Factus uses the FactCast client underneath, so publishers and consumers can choose independently.
+
+== Build a JVM application with Factus
+
+Start with xref:ROOT:development/factus/index.adoc[Factus] if you want to model events as Java objects.
+Factus handles serialization and dispatches events to your projection's handlers.
+It also provides patterns for updating projections and handling concurrent writes.
+
+Follow the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory tutorial] to publish events, query the directory and enforce a business rule.
+
+== Work directly with the FactCast client
+
+Use the xref:ROOT:development/factcast-client/index.adoc[FactCast client] if you want to construct fact headers and JSON payloads yourself or manage subscriptions directly.
+The xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart] uses this API to publish a registration and replay it.
+There are also xref:ROOT:development/factcast-client/javascript/index.adoc[JavaScript examples].
+
+To compare the code side by side, see how the xref:ROOT:development/testing/index.adoc[testing guide] builds the same email directory with both APIs.

@@ -1,0 +1,31 @@
+= Development
+
+Follow xref:ROOT:getting-started/index.adoc[Getting Started] to run a local server and a Spring Boot client.
+Then xref:ROOT:concepts/choose-an-api.adoc[choose an API] for your application.
+If you already have a server, xref:ROOT:development/connect-a-grpc-client/index.adoc[connect your gRPC client].
+
+== Build with Factus
+
+Follow the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory tutorial] to build two projections from the same events, one for the whole directory and one for each user.
+To see a complete Spring Boot application, xref:ROOT:development/factus/petclinic-example.adoc[run PetClinic] and trace a visit from the web form to the event store and back to the screen.
+
+xref:ROOT:development/factus/index.adoc[Factus] maps facts to JVM objects.
+xref:ROOT:development/factus/setup.adoc[Add the dependencies], then
+xref:ROOT:development/factus/publish-events.adoc[publish an event].
+Learn how xref:ROOT:development/factus/projections/index.adoc[projections] turn events into state and
+xref:ROOT:development/factus/projections/choose-a-projection.adoc[choose a projection type] for your use case.
+
+== Work directly with facts
+
+Use the xref:ROOT:development/factcast-client/index.adoc[FactCast client] to publish and subscribe to facts over gRPC.
+
+* Java — xref:ROOT:development/factcast-client/java/publish-facts.adoc[publish] or xref:ROOT:development/factcast-client/java/subscribe-to-facts.adoc[subscribe]
+* JavaScript — xref:ROOT:development/factcast-client/javascript/publish-facts.adoc[publish] or xref:ROOT:development/factcast-client/javascript/subscribe-to-facts.adoc[subscribe]
+
+== Evolve and test your application
+
+* xref:ROOT:development/schema-evolution/index.adoc[Evolve an event schema] when publishers and consumers deploy independently.
+* xref:ROOT:development/failure-handling-and-recovery.adoc[Recover from failures] when a publish times out, a handler fails or a projection falls behind.
+* xref:ROOT:development/testing/index.adoc[Test publishers and projections] and set up
+  xref:ROOT:development/testing/junit-integration-tests.adoc[JUnit integration tests].
+* Browse xref:ROOT:development/patterns-and-recipes.adoc[patterns and recipes] for consistency and persistence decisions.

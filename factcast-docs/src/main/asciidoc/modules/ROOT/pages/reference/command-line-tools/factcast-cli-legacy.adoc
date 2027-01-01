@@ -1,0 +1,78 @@
+= FactCast CLI
+:icons: font
+
+The FactCast CLI is a legacy tool for publishing and inspecting facts.
+For new applications, start with the xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart].
+
+== Usage
+
+Build the CLI separately from the repository root.
+Place global options before the command and command options after it.
+
+[source,shell]
+----
+mvn -pl :factcast-client-grpc-cli -am -DskipUnitTests -Dspring-boot.repackage.layout=JAR package
+java -jar factcast-client-grpc-cli/target/fc-cli.jar --help
+java -jar factcast-client-grpc-cli/target/fc-cli.jar --address static://127.0.0.1:19090 catchup -ns users
+----
+
+The catchup command uses the quickstart port. The CLI defaults to port 9090.
+You can set the default address with the `FACTCAST_SERVER` environment variable.
+
+----
+Usage: fc-cli [options] [command] [command options]
+  Options:
+    --debug
+      show debug-level debug messages
+    --address
+      the address to connect to
+      Default: static://localhost:9090
+    --basic, -basic
+      Basic-Auth credentials in the form "user:password"
+    --pretty
+      format JSON output
+  Commands:
+    catchup      Read all the matching facts up to now and exit.
+      Usage: catchup [options]
+        Options:
+          -from
+            start reading AFTER the fact with the given id
+        * -ns
+            the namespace filtered on
+
+    follow      read all matching facts and keep connected while listening for
+            new ones
+      Usage: follow [options]
+        Options:
+          -from
+            start reading AFTER the fact with the given id
+          -fromNowOn
+            read only future facts
+        * -ns
+            the namespace filtered on
+
+    publish      publish a fact
+      Usage: publish [options]
+        Options:
+        * --header, -h
+            Filename of an existing json file to read the header from
+        * --payload, -p
+            Filename of an existing json file to read the payload from
+
+    enumerateNamespaces      lists all namespaces in the factstore in no
+            particular order
+      Usage: enumerateNamespaces
+
+    enumerateTypes      lists all types used with a namespace in no particular
+            order
+      Usage: enumerateTypes namespace
+
+    serialOf      get the serial of a fact identified by id
+      Usage: serialOf id
+
+----
+
+== 3rd-Party Alternatives
+
+As an alternative to the FactCast CLI there is also a Python based version: https://gitlab.com/friendly-facts/pyfactcast[PyFactCast].
+It is still in early development, but you might want to check it out.

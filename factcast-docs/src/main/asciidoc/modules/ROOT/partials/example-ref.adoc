@@ -1,0 +1,7 @@
+:example-ref: {page-component-version}
+ifeval::["{page-component-version}" == "latest"]
+:example-ref: {page-origin-refname}
+ifdef::petclinic-ref[]
+:example-ref: {petclinic-ref}
+endif::[]
+endif::[]

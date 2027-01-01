@@ -1,0 +1,30 @@
+= Local disk snapshot store
+
+Add the disk module to keep snapshots across restarts of a single application instance.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-snapshotcache-local-disk</artifactId>
+</dependency>
+----
+
+`InMemoryAndDiskSnapshotCache` looks in memory first and loads missing entries from disk.
+It writes snapshots to disk asynchronously. The disk module includes the memory layer.
+
+Create a writable directory for this instance. Set its path and an optional size limit in bytes in `application.properties`.
+
+[source,properties]
+----
+factcast.snapshot.local.disk.path-to-snapshots=/var/lib/clinic
+factcast.snapshot.local.disk.max-disk-space=1073741824
+----
+
+The cache creates `factcast/snapshots` below the configured directory.
+With this 1 GiB limit it starts evicting the oldest modified files at 90% usage.
+The default directory is `java.io.tmpdir` and the default size limit is `0` (unlimited).
+
+File locking is local to the JVM. Give each instance its own directory.
+
+See xref:ROOT:reference/factus-snapshot-properties.adoc#inmemanddisk-snapshots[Local disk snapshot store properties].

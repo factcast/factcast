@@ -91,7 +91,7 @@ class DocumentedPropertiesTest {
   void existingPropertiesAreDocumented() {
     Set<String> documented =
         docs.stream()
-            .filter(doc -> doc.page().equals(PropertyDocs.REFERENCE_PAGE))
+            .filter(PropertyDocs.Entry::reference)
             .map(doc -> doc.name().replaceAll("\\.<.*", ""))
             .collect(Collectors.toSet());
 
@@ -100,7 +100,7 @@ class DocumentedPropertiesTest {
     missing.removeAll(documented);
     missing.removeAll(UNDOCUMENTED.keySet());
 
-    assertThat(missing).as("properties missing in %s", PropertyDocs.REFERENCE_PAGE).isEmpty();
+    assertThat(missing).as("properties missing from the property reference pages").isEmpty();
   }
 
   @Test

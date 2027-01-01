@@ -1,0 +1,37 @@
+= Apache Fory
+
+Add the Fory module to encode snapshots with Apache Fory.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-factus-serializer-fory</artifactId>
+</dependency>
+----
+
+The serializer uses Fory's Java mode with schema compatibility enabled and allows unregistered classes.
+Restrict write access to the snapshot store to trusted applications.
+
+== Configure compression
+
+With compression enabled, Spring Boot selects the first available option in this order.
+
+[cols="2,2",options="header"]
+|===
+|Runtime dependency |Selected serializer
+|`at.yawk.lz4:lz4-java` |`LZ4ForySnapshotSerializer`
+|`org.apache.commons:commons-compress` |`SnappyForySnapshotSerializer`
+|Neither |`ForySnapshotSerializer` (uncompressed)
+|===
+
+The compression libraries are optional dependencies of the Fory module.
+Check the runtime classpath of each instance that shares the store.
+To use the uncompressed format regardless of the libraries present, set the following property.
+
+[source,properties]
+----
+factcast.factus.snapshot.compress=false
+----
+
+At startup, check the `SnapshotSerializerSelector` log entry for the selected default serializer.

@@ -1,0 +1,63 @@
+= Snapshots
+:icons: font
+
+A snapshot captures the state of a xref:ROOT:development/factus/projections/projection-types/snapshot.adoc[snapshot projection] at a known position in the fact stream.
+Factus can restore that state and replay only the matching facts that follow it.
+The fact stream remains the source of truth.
+
+== Configure snapshots
+
+* xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[Storage backends] determine where Factus stores snapshots. Choose a backend for your application.
+* xref:ROOT:development/factus/snapshots/serializers/index.adoc[Serializers] determine how Factus encodes projection state. Jackson JSON is the default.
+
+== How Factus uses a snapshot
+
+. On `factus.fetch(PetIndex.class)`, Factus asks the `SnapshotCache` for the latest snapshot of the projection.
+For an xref:ROOT:development/factus/projections/projection-types/aggregate.adoc[aggregate], `factus.find(Visit.class, visitId)` also uses the aggregate ID.
+. If a snapshot is available, the `SnapshotSerializer` restores the projection and Factus resumes after the saved fact ID.
+If the snapshot is missing or deserialization fails, Factus starts at the projection’s xref:ROOT:development/factus/projections/initial-position.adoc[initial position]. By default, it replays all matching facts.
+. When catch-up advances the position, Factus stores the serialized state, the serializer ID and the fact ID at that position.
+During long replays, Factus also saves intermediate snapshots at batch boundaries, roughly every 30 seconds.
+
+[#serials]
+
+== Revisions
+
+Use `@ProjectionMetaData(revisionId = "1")` on a projection class to identify a compatible snapshot format.
+The revision ID is a string. You can also use a descriptive value such as `"visit-dates"`.
+
+Choose a new revision ID when older snapshots would restore incorrect state or fail to deserialize.
+For example, a new handler might need to count past events that the previous projection ignored.
+Persistent snapshot caches include the revision ID in the cache key.
+When no snapshot exists for the new revision, Factus replays matching facts from the initial position.
+The stored facts and their event versions stay unchanged.
+
+When migrating from the deprecated numeric `revision`, keep the same value as a string to preserve existing keys.
+See the xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_12_5[revision ID migration guide].
+
+[#event-versions-projection-revisions-and-fact-ids]
+
+=== Event versions, projection revisions and fact IDs
+
+Suppose you reschedule the same xref:ROOT:development/factus/petclinic-example.adoc[PetClinic] visit twice. The visit keeps its UUID, and each change produces a new fact.
+
+[cols="1,2,2",options="header"]
+|===
+|Concept |What it identifies |Example from PetClinic
+
+|Event version
+|The payload schema for an event type in a namespace.
+|Both facts use version `1` of `petclinic/VisitRescheduled`.
+
+|Projection revision
+|Which snapshots a projection can safely restore.
+|The `Visit` aggregate keeps `revisionId = "5"` across both changes.
+
+|Fact ID
+|One published fact.
+|Each rescheduling has its own fact UUID, even if the second change restores the original date.
+|===
+
+include::ROOT:partial$petclinic.adoc[]
+
+The {walkthrough}#event-versions-snapshot-revisions-and-fact-ids[PetClinic walkthrough] shows how a form can use the fact ID to detect that the appointment moved and then moved back.

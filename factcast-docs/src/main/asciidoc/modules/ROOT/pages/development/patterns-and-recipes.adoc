@@ -1,0 +1,27 @@
+= Patterns and recipes
+:icons: font
+
+== Choose and store a projection
+
+* xref:ROOT:development/factus/projections/choose-a-projection.adoc#_selecting_the_right_projection_type[Which projection fits my queries?]
+Compare xref:ROOT:development/factus/projections/choose-a-projection.adoc#_comparing_projection_types[the trade-offs] for each type.
+* xref:ROOT:development/factus/projections/examples/index.adoc[How do I persist state with Spring, Redis, DynamoDB or MongoDB?]
+See how to xref:ROOT:development/factus/projections/atomicity/index.adoc[commit state and stream position together].
+* xref:ROOT:development/factus/projections/add-a-datastore.adoc[How do I add support for another datastore?]
+
+== Handle concurrent updates
+
+* xref:ROOT:development/factus/optimistic-locking.adoc[What if another writer changes the state I based my decision on?]
+* xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[How do I make a write visible to the next query?]
+Depending on the projection, xref:ROOT:development/factus/projections/read-after-write-consistency.adoc#_managed_projections_and_selective_update[update it on demand] or xref:ROOT:development/factus/projections/read-after-write-consistency.adoc#_subscribed_projections_and_additional_waiting[wait for a specific fact].
+
+== Change a running application
+
+* xref:ROOT:development/schema-evolution/index.adoc[How do I change an event while older consumers still run?]
+* xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[How do I rebuild a projection while the old one still serves queries?]
+
+== Test publishers and projections
+
+The xref:ROOT:development/testing/index.adoc[testing guide] builds an email directory with both APIs.
+Go straight to the xref:ROOT:development/testing/index.adoc#_testing_with_factus[Factus tests] or the xref:ROOT:development/testing/index.adoc#_testing_factcast_low_level[FactCast client tests].
+Use the xref:ROOT:development/testing/junit-integration-tests.adoc[integration test base class] to start each test with an empty fact log.

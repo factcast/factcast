@@ -1,0 +1,21 @@
+= Prerequisites
+:icons: font
+
+== Postgres
+
+In order to run the FactCast server, you have to provide a Postgres database at least in version 15.
+Use a dedicated database role for the xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[server datasource].
+The writable server needs access to its schema for Liquibase migrations.
+
+=== Run without a superuser account
+
+. The database user needs at least the permission to query the `pg_roles` view.
+According to the https://www.postgresql.org/docs/15/view-pg-roles.html[documentation] it's publicly accessible, so that shouldn't be a problem.
+. FactCast needs the Postgres module https://www.postgresql.org/docs/15/uuid-ossp.html[uuid-ossp].
+Have a database administrator install the extension in the target database before starting FactCast.
+The server recognizes an existing installation.
++
+[source,sql]
+----
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+----

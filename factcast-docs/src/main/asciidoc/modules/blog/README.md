@@ -64,10 +64,10 @@ can be edited. Change `page_size` on the blog extension in the documentation pla
 
 ## Build and preview
 
-From the repository root, with Java 21+ and `mvn-lite` available:
+From the repository root, with Java 21+ and `mvn` available:
 
 ```sh
-mvn-lite -f factcast-docs/pom.xml install
+mvn -f factcast-docs/pom.xml install
 python3 -m http.server 8080 --directory factcast-docs/target/site
 ```
 
@@ -88,7 +88,7 @@ The main playbook defaults to `https://docs.factcast.org/`. Override the publish
 URL, including an optional path prefix, when building a preview:
 
 ```sh
-mvn-lite -f factcast-docs/pom.xml antora \
+mvn -f factcast-docs/pom.xml antora \
   -Dantora.additionalOptions=url=http://localhost:8080/
 ```
 
@@ -103,7 +103,7 @@ linger in previously generated files.
 For a blog-only preview using the same content, extension and UI:
 
 ```sh
-mvn-lite -f factcast-docs/pom.xml antora \
+mvn -f factcast-docs/pom.xml antora \
   -Dantora.playbook=antora-blog-playbook.yml \
   -Dantora.output=target/blog-site
 python3 -m http.server 8080 --directory factcast-docs/target/blog-site
@@ -114,10 +114,10 @@ This keeps the main site output intact. The blog-only playbook defaults to local
 
 ## Validate
 
-With Python 3 and `mvn-lite` available, run:
+With Python 3 and `mvn` available, run:
 
 ```sh
-mvn-lite -f factcast-docs/pom.xml -Ptest-blog verify
+mvn -f factcast-docs/pom.xml -Ptest-blog verify
 ```
 
 The opt-in profile uses Node's built-in test runner and the Node.js runtime already

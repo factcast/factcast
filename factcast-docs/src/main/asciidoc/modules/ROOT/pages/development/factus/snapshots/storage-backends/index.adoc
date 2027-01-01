@@ -1,0 +1,34 @@
+= Storage backends
+:stable: snapshot-caching
+
+A storage backend implements `SnapshotCache`. It stores the serialized projection, the serializer ID and the fact stream position.
+
+Add one storage module to the xref:ROOT:development/factus/setup.adoc[Factus application].
+The setup guides assume Spring Boot with `factcast-spring-boot-autoconfigure` and dependency versions managed by `factcast-bom`.
+
+[cols="1,3",options="header"]
+|===
+|Backend |When to use it
+
+|xref:ROOT:development/factus/snapshots/storage-backends/in-memory.adoc[In memory]
+|Each instance can rebuild its snapshots on restart. This is the setup used by xref:ROOT:development/factus/petclinic-example.adoc[PetClinic].
+
+|xref:ROOT:development/factus/snapshots/storage-backends/local-disk.adoc[Local disk]
+|One instance should reuse snapshots across restarts.
+
+|xref:ROOT:development/factus/snapshots/storage-backends/redis.adoc[Redis]
+|Several instances share snapshots through a Redisson client.
+
+|xref:ROOT:development/factus/snapshots/storage-backends/jdbc.adoc[JDBC]
+|An application stores aggregate snapshots in a relational database.
+
+|xref:ROOT:development/factus/snapshots/storage-backends/mongodb.adoc[MongoDB]
+|Several instances share snapshots in a MongoDB GridFS bucket.
+|===
+
+Without a store, Spring Boot configures `NoSnapshotCache`.
+It returns an empty result on lookup and throws `UnsupportedOperationException` on writes and removals.
+You can also supply your own `SnapshotCache` bean implementing `find`, `store` and `remove`.
+
+For persistent stores, annotate each projection with `@ProjectionMetaData`, for example `@ProjectionMetaData(revisionId = "1")`.
+The store uses the projection name and xref:ROOT:development/factus/snapshots/index.adoc#serials[revision ID] to distinguish compatible snapshots.

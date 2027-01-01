@@ -1,0 +1,28 @@
+= Apache Fury
+
+The Fury module is deprecated and scheduled for removal.
+Use xref:ROOT:development/factus/snapshots/serializers/apache-fory.adoc[Apache Fory] for new installations.
+
+== Existing applications
+
+The following dependency selects Fury in a Spring Boot application.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-factus-serializer-fury</artifactId>
+</dependency>
+----
+
+With compression enabled, Spring Boot selects `LZ4FurySnapshotSerializer` if LZ4 is available.
+If LZ4 is absent, it selects `SnappyFurySnapshotSerializer` when Apache Commons Compress is available and `FurySnapshotSerializer` otherwise.
+Set `factcast.factus.snapshot.compress=false` to force the uncompressed format.
+Only trusted applications should write to this store.
+
+== Migrate to Fory
+
+. Replace `factcast-factus-serializer-fury` with `factcast-factus-serializer-fory`.
+. Update any explicit `@SerializeUsing` annotations or serializer beans that reference Fury classes.
+. Assign a new xref:ROOT:development/factus/snapshots/index.adoc#serials[revision ID] to affected projections so Factus rebuilds their snapshots from facts.
+. Verify the selected serializer and check the restored state on a second fetch.

@@ -1,0 +1,122 @@
+= Java quickstart
+
+Run a local FactCast server and a Spring Boot application that publishes a user registration.
+Then run the application again to read the events it wrote the first time.
+
+== Before you start
+
+include::ROOT:partial$example-checkout.adoc[]
+
+Open two terminals in that directory.
+The first runs the server. The second runs the Java application.
+
+[#start-server]
+
+== 1. Start the server
+
+In *terminal 1*, build both examples with their dependencies.
+
+[source,bash]
+----
+mvn -pl :factcast-example-server,:factcast-example-client \
+  -am -DskipUnitTests -Dspring-boot.repackage.layout=JAR package
+----
+
+Start the server. It uses Testcontainers to launch a temporary PostgreSQL database.
+The example disables authentication, so keep it bound to the loopback address.
+
+[source,bash]
+----
+java -jar factcast-examples/factcast-example-server/target/factcast.jar \
+  --spring.grpc.server.address=127.0.0.1 --spring.grpc.server.port=19090
+----
+
+Wait for `Started ExampleServerWithPostgresContainer` and leave the server running.
+
+[#run-client]
+
+== 2. Run the Java application
+
+In *terminal 2*, run the Spring Boot client.
+The command overrides its default gRPC address to match the server you just started.
+
+:client-suffix: {page-component-version}
+ifeval::["{page-component-version}" == "latest"]
+:client-suffix: SNAPSHOT
+endif::[]
+
+[source,bash,subs="+attributes"]
+----
+java -jar factcast-examples/factcast-example-client/target/*-{client-suffix}.jar \
+  --spring.grpc.client.channel.factstore.target=static://127.0.0.1:19090
+----
+
+Look for `Handshake successful.` followed by output like this.
+Your fact IDs will differ.
+
+[source,text]
+----
+published DefaultFact [id=39449e9d-e189-4f07-9626-7f24da317dd6]
+{"lastName": "Lichter", "firstName": "Horst"}
+{"lastName": "Lichter", "firstName": "Horst"}
+{"lastName":"Lichter","firstName":"Horst","salutation":"NA"}
+{"lastName":"Lichter","firstName":"Horst","salutation":"NA","displayName":"Horst Lichter"}
+----
+
+Copy the ID from the first `published` line.
+The application prints more fact IDs as it runs its subscriptions, then exits.
+
+[#registration]
+
+== 3. Follow the registration through the code
+
+Open https://github.com/factcast/factcast/blob/{example-ref}/factcast-examples/factcast-example-client/src/main/java/org/factcast/example/client/hello/HelloWorldRunner.java[HelloWorldRunner.java]
+in the client project.
+Spring injects the `FactCast` client as `fc` and calls `run` on startup.
+The runner creates a xref:ROOT:concepts/anatomy-of-a-fact.adoc[fact] and publishes it.
+
+[source,java]
+----
+final UUID id = UUID.randomUUID();
+Fact fact =
+    Fact.builder()
+        .ns("users")
+        .type("UserCreated")
+        .version(1)
+        .id(id)
+        .build("{\"firstName\":\"Horst\",\"lastName\":\"Lichter\"}");
+fc.publish(fact);
+----
+
+Why did one publish produce four JSON lines?
+The runner first calls `fc.fetchById(id)` to read the original payload.
+It then calls `fc.fetchByIdAndVersion` for versions 1, 2 and 3 of the same fact.
+The example server's xref:ROOT:development/schema-evolution/index.adoc[registry and transformations] add `salutation` for version 2 and `displayName` for version 3.
+
+== 4. Replay the history
+
+The runner also subscribes to all `UserCreated` facts in the `users` namespace and asks for version 3.
+
+[source,java]
+----
+fc.subscribe(
+        SubscriptionRequest.catchup(FactSpec.ns("users").type("UserCreated").version(3))
+            .fromScratch(),
+        System.out::println)
+    .awaitCatchup();
+----
+
+Run the xref:ROOT:stage-orphaned-content/java-quickstart.adoc#run-client[client command] again while the same server is running.
+The first `published` line now has a new ID.
+Look for the ID you copied earlier among the `DefaultFact` lines after the JSON output.
+
+The original ID reappears because `fromScratch()` reads matching facts from the beginning of the log.
+Later in the runner, a xref:ROOT:concepts/index.adoc#read-subscribe[follow subscription] also listens for new facts.
+The final subscription narrows the selection to a single aggregate ID.
+
+== Next steps
+
+Stop the server with kbd:[Ctrl+C] in *terminal 1*. Testcontainers removes the temporary database.
+
+* xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[Build an email directory with Factus] to see how two projections use the same Java events.
+* xref:ROOT:development/connect-a-grpc-client/index.adoc[Connect your own Spring Boot application] to work directly with the FactCast client.

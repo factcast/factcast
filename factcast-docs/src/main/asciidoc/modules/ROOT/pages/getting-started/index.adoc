@@ -1,0 +1,30 @@
+= Getting Started
+
+For a quick local test, xref:ROOT:getting-started/local-test-server.adoc[start FactCast and PostgreSQL in Docker].
+This gives you a temporary gRPC endpoint for your client without building a server.
+
+FactCast supports single-node deployments, clusters of servers sharing a database and additional read-only instances.
+This guide uses one server on your local machine.
+See xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[Deployment options] for production topologies.
+
+== Build a server and client with Maven
+
+The FactCast Maven archetypes generate two standalone Spring Boot applications.
+The test application first reads the server time to verify the connection.
+In the final step, it publishes a test event so you can verify schema validation.
+
+The Docker setup is optional. If you tried it, stop the test server before starting the generated server.
+Both use port 9090 by default.
+
+Use JDK 21, Maven, Bash and PostgreSQL 15 or later.
+The TLS step also requires OpenSSL 3.
+Start in a FactCast source checkout to install both archetypes.
+Generate the two applications outside that checkout.
+
+== Setup sequence
+
+. xref:ROOT:getting-started/set-up-a-server.adoc[Set up a server] and connect it to PostgreSQL.
+. xref:ROOT:getting-started/set-up-a-client.adoc[Set up a client] and verify the gRPC connection.
+. xref:ROOT:getting-started/basic-authentication.adoc[Configure Basic authentication] with a dedicated client account.
+. xref:ROOT:getting-started/tls-for-grpc.adoc[Enable TLS for gRPC] and verify the server certificate.
+. xref:ROOT:getting-started/create-a-schema-registry.adoc[Create a schema registry] and validate a test event before storing it.

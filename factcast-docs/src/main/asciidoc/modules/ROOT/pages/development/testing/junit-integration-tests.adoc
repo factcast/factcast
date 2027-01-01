@@ -1,0 +1,29 @@
+= JUnit integration tests
+:icons: font
+
+To see the test setup in action, xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[run the email directory example].
+The xref:ROOT:development/testing/index.adoc[testing guide] explains which behaviors to test in isolation and which need a running server.
+
+== Start with an empty fact log
+
+Add xref:ROOT:development/testing/index.adoc#_preparation[`factcast-test` as a test dependency] and start Docker.
+In a Spring Boot application, extend `AbstractFactCastIntegrationTest` to run FactCast and PostgreSQL in containers and clear facts between tests.
+
+[source,java]
+----
+import org.factcast.test.AbstractFactCastIntegrationTest;
+
+public class MyIntegrationTest extends AbstractFactCastIntegrationTest {
+    // Add your JUnit tests here.
+}
+----
+
+Check the test report for skipped tests when Docker is unavailable.
+Use `@FactcastTestConfig` to pin the FactCast and PostgreSQL versions or supply a server configuration directory.
+
+To disable nonessential in-memory caches during tests, set the xref:ROOT:reference/server-properties.adoc#_testing[server property] `factcast.store.integration-test-mode=true`.
+
+== Local Redis
+
+In case you are also using Redis, there is an additional `factcast-test-redis` module.
+Adding it as a test dependency starts a local Redis instance alongside FactCast.

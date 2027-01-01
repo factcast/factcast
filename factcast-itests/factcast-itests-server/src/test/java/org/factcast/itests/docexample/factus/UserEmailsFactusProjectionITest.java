@@ -16,22 +16,53 @@
 package org.factcast.itests.docexample.factus;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.*;
 import org.factcast.factus.Factus;
+import org.factcast.factus.lock.LockedOperationAbortedException;
 import org.factcast.itests.docexample.factus.event.UserAdded;
 import org.factcast.itests.docexample.factus.event.UserRemoved;
 import org.factcast.test.AbstractFactCastIntegrationTest;
+import org.factcast.test.FactcastTestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
+@FactcastTestConfig(configDir = "./server-config/novalidation")
 public class UserEmailsFactusProjectionITest extends AbstractFactCastIntegrationTest {
 
   @Autowired Factus factus;
 
   UserEmailsFactusProjection uut = new UserEmailsFactusProjection();
+
+  @Test
+  void aUserCanOnlyBeRemovedOnce() {
+    UUID pinky = UUID.randomUUID();
+    UUID brain = UUID.randomUUID();
+    factus.publish(UserAdded.of(pinky, "pinky@example.org"));
+    factus.publish(UserAdded.of(brain, "brain@example.org"));
+    factus.update(uut);
+    assertThat(uut.getEmails()).containsExactlyInAnyOrder("pinky@example.org", "brain@example.org");
+
+    removeUser(pinky);
+    factus.update(uut);
+    assertThat(uut.getEmails()).containsExactly("brain@example.org");
+    assertThatThrownBy(() -> removeUser(pinky))
+        .isInstanceOf(LockedOperationAbortedException.class)
+        .hasRootCauseMessage("User already removed");
+
+    UserEmailsFactusProjection rebuilt = new UserEmailsFactusProjection();
+    factus.update(rebuilt);
+    assertThat(rebuilt.getEmails()).isEqualTo(uut.getEmails());
+  }
+
+  private void removeUser(UUID userId) {
+    factus
+        .withLockOn(UserAccount.class, userId)
+        .attempt((account, tx) -> tx.publish(account.remove()));
+  }
 
   @Test
   void projectionHandlesUserAddedEvent() {

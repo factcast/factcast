@@ -1,0 +1,26 @@
+= In-memory snapshot store
+
+Add the in-memory cache to the client for a single JVM. No external service or additional bean is required.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-snapshotcache-local-memory</artifactId>
+</dependency>
+----
+
+Spring Boot registers `InMemorySnapshotCache`.
+It holds serialized snapshots in memory using soft references. The JVM can reclaim them under memory pressure.
+By default, entries expire after ten days without access.
+
+To shorten the retention period to two days, set the following property in `application.properties`.
+
+[source,properties]
+----
+factcast.snapshot.local.mem.delete-snapshot-stale-for-days=2
+----
+
+Restarting the process clears the cache. The next fetch rebuilds the projection from the fact stream.
+
+See xref:ROOT:reference/factus-snapshot-properties.adoc#inmem-snapshots[In-memory snapshot store properties].

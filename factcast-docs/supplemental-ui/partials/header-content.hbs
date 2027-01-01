@@ -1,82 +1,28 @@
 <header class="header" role="banner">
-  <nav class="navbar">
+  <nav class="navbar" aria-label="Main">
     <div class="navbar-brand">
-      <a class="navbar-item" href="{{or site.url (or siteRootUrl siteRootPath)}}">
+      <a class="navbar-item" href="{{{relativize (or page.componentVersion.url site.homeUrl)}}}">
         {{site.title}}
       </a>
-
-      <button class="navbar-burger" data-target="topbar-nav">
+      <button class="navbar-burger" data-target="topbar-nav" aria-label="Toggle main menu">
         <span></span>
         <span></span>
         <span></span>
       </button>
     </div>
-
-
     <div id="topbar-nav" class="navbar-menu">
-     <div class="navbar-end">
-
-{{#with (resolvePage 'ROOT:About/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  About
-</a>
-{{/with}}
-
-{{#with (resolvePage 'ROOT:Concept/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  Concept
-</a>
-{{/with}}
-
-
-{{#with (resolvePage 'ROOT:Setup/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  Setup
-</a>
-{{/with}}
-
-
-
-{{#with (resolvePage 'ROOT:Usage/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  API
-</a>
-{{/with}}
-
-
-{{#with (resolvePage 'ROOT:UI/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  UI
-</a>
-{{/with}}
-
-{{#with (resolvePage 'ROOT:Ops/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  Ops
-</a>
-{{/with}}
-
-{{#with (resolvePage 'ROOT:Guides/index.adoc' component='docs')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  Guides
-</a>
-{{/with}}
-
-{{#with (resolvePage 'docs:blog:index.adoc')}}
-<a class="navbar-item" href="{{{relativize ./url}}}">
-  Blog
-</a>
-{{/with}}
-
-
-
-<div class="navbar-item search">
-  <input id="search-input"
-         type="text"
-         placeholder="Search docs" aria-label="Search documentation and blog" disabled>
-</div>
-
-
+      <div class="navbar-end">
+        {{! Each untitled nav file wraps its top-level links in a list. Follow the selected release's sidebar. }}
+        {{#each (or page.navigation site.components.docs.latest.navigation)}}
+          {{#each ./items}}
+            {{#if (eq ./urlType 'internal')}}
+        <a class="navbar-item" href="{{{relativize ./url}}}">{{{./content}}}</a>
+            {{/if}}
+          {{/each}}
+        {{/each}}
+        <div class="navbar-item search">
+          <input id="search-input" type="text" placeholder="Search docs" aria-label="Search documentation and blog" disabled>
+        </div>
       </div>
     </div>
   </nav>

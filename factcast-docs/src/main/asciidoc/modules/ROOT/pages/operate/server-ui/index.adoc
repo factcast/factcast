@@ -1,0 +1,23 @@
+= UI
+:icons: font
+
+== FactCast-Server UI
+
+The FactCast-Server UI is an easy to use UI based on Vaadin, that optionally can be plugged into FactCast. It allows to
+conveniently query for facts, without requiring knowledge of a query language or database access.
+
+image::ui.png[FactCast-Server UI]
+
+== Setup
+
+In order to setup and FactCast-Server-UI in your environment go through the following sections:
+
+First, decide on a xref:ROOT:operate/server-ui/deployment-options.adoc[deployment option] and configure the
+xref:ROOT:reference/ui-properties.adoc[necessary Vaadin property].
+
+There are also several options regarding xref:ROOT:operate/server-ui/ui-security.adoc[security].
+
+Choose where to xref:ROOT:operate/server-ui/report-storage.adoc[store reports] or follow the
+xref:ROOT:operate/server-ui/store-reports-in-amazon-s3.adoc[step-by-step guide to storing reports in Amazon S3].
+
+Last but not least xref:ROOT:operate/server-ui/plugins.adoc[plugins] allow you to customize your FactCast-Server-UI experience further.

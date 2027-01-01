@@ -1,0 +1,67 @@
+= Monitor and troubleshoot
+
+Collect xref:ROOT:reference/server-metrics.adoc[server metrics] and xref:ROOT:reference/factus-metrics.adoc[Factus metrics] over the same time window.
+Record normal publish latency, committed facts per second, catch-up duration and live processing latency for your workload.
+Compare an incident with a similar traffic period and separate clients replaying history from those following live events.
+
+For application recovery steps, see how to xref:ROOT:development/failure-handling-and-recovery.adoc#publish[check a publication],
+xref:ROOT:development/failure-handling-and-recovery.adoc#database[recover after a database outage] or
+xref:ROOT:development/failure-handling-and-recovery.adoc#lag[bring a projection up to date].
+
+[#connections]
+
+== Clients cannot connect or become unready
+
+. Check the xref:ROOT:reference/ports-and-addresses.adoc[listener and channel target]. The quickstart overrides the default gRPC port.
+Verify that the server and client agree on xref:ROOT:getting-started/tls-for-grpc.adoc[TLS] and that the client trusts the server certificate.
+. If the handshake succeeds but access fails, check the xref:ROOT:getting-started/basic-authentication.adoc[client credentials] and the account's xref:ROOT:operate/server-security.adoc[namespace roles].
+Check server startup logs for a missing secret or a secret with no account.
+. If a subscription is rejected with `RESOURCE_EXHAUSTED`, compare the client's catch-up and follow request rates with the xref:ROOT:reference/server-properties.adoc#_grpc_server[server limits].
+Look for repeated subscription creation or reconnects.
+. If readiness changes during transient connection failures, check whether the probe includes the gRPC client health indicator.
+When upgrading, review the xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_13_2[0.13.2 health-check property change].
+
+[#publishing]
+
+== Publishing slows down or fails
+
+Compare the time a producer spends in `publish` with the xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[publication metrics].
+Check whether the workload uses the publication queue before interpreting queue counters.
+
+[cols="2,3",options="header"]
+|===
+|Observation |What to check
+|`publicationQueueWait` increases while batch sizes stay flat
+|Compare the configured xref:ROOT:reference/server-properties.adoc#publication-batching[flush delay] with your baseline. Extra waiting may add latency without grouping more writes.
+|`publicationTransaction` and `publicationLock` both rise
+|Investigate contention between writers on the shared store. The lock timer measures acquisition time.
+|Transactions slow down while lock acquisition stays fast
+|Check connection availability, database load and xref:ROOT:operate/postgresql-tuning.adoc#gin[GIN pending-list flushes].
+|`publicationBatchFallback` rises
+|Inspect the transaction exception tags and producer errors for failed batches. Check for xref:ROOT:concepts/guarantees-and-limitations.adoc#publication[retries after an ambiguous publish] before resending facts.
+|===
+
+[#subscriptions]
+
+== A projection falls behind or misses a fact
+
+. Check the namespace, type, aggregate ID and xref:ROOT:concepts/fact-specifications.adoc#specification[other filters] against the fact header.
+Check the projection's xref:ROOT:development/factus/projections/initial-position.adoc[saved position] and whether the fact was xref:ROOT:concepts/fact-exclusion.adoc[excluded].
+. Distinguish initial catch-up from live delivery using xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry.adoc[subscription lifecycle events].
+`subscribe-follow` measures subscription creation. Check the server's `factsSent` counter for outbound traffic and Factus `event_processing_latency` for live delivery after catch-up.
+. If many followers stall together, check `missedRoundtrip` and `notifyRoundTripLatency` for problems in the xref:ROOT:reference/server-metrics.adoc#store[PostgreSQL notification path].
+For read replicas, verify the xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#replica[notification emitter and subscriber].
+. If one view is stale, check whether it updates on demand. Compare `managed_projection_update_duration` with the frequency of calls to `factus.update`.
+For queries immediately after publishing, see xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[read-after-write consistency].
+
+[#registry]
+
+== Validation or transformation fails
+
+Use the xref:ROOT:reference/server-metrics.adoc#registry[registry metrics] to narrow down the failure.
+
+* For `schemaRegistryUnavailable` or `registryFileFetchFailed`, check that each server can read the configured registry index and files.
+Check `refreshRegistry` after the next xref:ROOT:reference/server-properties.adoc#_schema_registry[scheduled refresh].
+* For `schemaMissing` or `factValidationFailed`, compare the publisher's namespace, type, version and payload with the deployed schema and examples.
+* For `missingTransformationInformation` or `transformationFailed`, check the path from the stored version to the requested version.
+Use the xref:ROOT:development/schema-evolution/index.adoc[schema evolution example] to test both old and new readers.

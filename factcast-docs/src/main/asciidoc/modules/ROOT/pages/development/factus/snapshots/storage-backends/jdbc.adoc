@@ -1,0 +1,125 @@
+= JDBC snapshot store
+
+`JdbcSnapshotCache` stores aggregate snapshots and their last access dates in two tables.
+Multiple application instances can share these tables.
+
+[IMPORTANT]
+====
+Use this implementation for aggregates.
+The current JDBC queries match rows with `aggregate_id = ?`.
+A snapshot projection without an aggregate ID supplies SQL `NULL`, which cannot match that predicate.
+The PostgreSQL primary key also requires a non-null ID.
+For applications that also fetch such projections, choose another xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[backend].
+====
+
+== Configure the client
+
+Add the JDBC module and provide a `javax.sql.DataSource` bean and the JDBC driver for your database.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-snapshotcache-jdbc</artifactId>
+</dependency>
+----
+
+In this version, explicitly import the JDBC configuration into your Spring Boot application.
+The module alone does not register it.
+
+[source,java]
+----
+import org.factcast.spring.boot.autoconfigure.snap.JdbcSnapshotCacheAutoConfiguration;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+
+@Configuration(proxyBeanMethods = false)
+@Import(JdbcSnapshotCacheAutoConfiguration.class)
+class SnapshotStoreConfiguration {}
+----
+
+== Create the tables
+
+Create both tables before starting the application.
+The cache validates the required tables and columns at startup.
+`factcast_snapshot` holds the serialized state and replay position.
+`factcast_snapshot_access` tracks access dates for daily cleanup.
+
+The default retention period is 90 days. Set `factcast.snapshot.jdbc.delete-snapshot-stale-for-days=0` to disable scheduled cleanup.
+See xref:ROOT:reference/factus-snapshot-properties.adoc#jdbc-snapshots[JDBC properties] to override the table names.
+
+=== PostgreSQL
+
+[source,sql]
+----
+CREATE TABLE IF NOT EXISTS factcast_snapshot
+(
+    projection_class       VARCHAR(512),
+    aggregate_id           VARCHAR(36) NULL,
+    last_fact_id           VARCHAR(36),
+    bytes                  BYTEA,
+    snapshot_serializer_id VARCHAR(128),
+    PRIMARY KEY (projection_class, aggregate_id)
+);
+
+CREATE TABLE IF NOT EXISTS factcast_snapshot_access
+(
+    projection_class VARCHAR(512),
+    aggregate_id     VARCHAR(36) NULL,
+    last_accessed    DATE        NOT NULL DEFAULT CURRENT_DATE,
+    PRIMARY KEY (projection_class, aggregate_id)
+);
+CREATE INDEX IF NOT EXISTS factcast_snapshot_access_index ON factcast_snapshot_access USING BTREE (last_accessed);
+----
+
+=== MySQL and MariaDB
+
+[source,sql]
+----
+CREATE TABLE IF NOT EXISTS factcast_snapshot
+(
+    projection_class       VARCHAR(512) NOT NULL,
+    aggregate_id           VARCHAR(36)  NULL,
+    last_fact_id           VARCHAR(36)  NOT NULL,
+    bytes                  BLOB,
+    snapshot_serializer_id VARCHAR(128) NOT NULL,
+    UNIQUE KEY (projection_class, aggregate_id)
+);
+
+CREATE TABLE IF NOT EXISTS factcast_snapshot_access
+(
+    projection_class VARCHAR(512) NOT NULL,
+    aggregate_id VARCHAR(36) NULL,
+    last_accessed DATE NOT NULL DEFAULT (CURRENT_DATE),
+    UNIQUE KEY (projection_class, aggregate_id)
+);
+
+CREATE INDEX factcast_snapshot_access_index ON factcast_snapshot_access (last_accessed) USING BTREE;
+----
+
+=== Oracle
+
+[source,sql]
+----
+CREATE TABLE factcast_snapshot
+(
+    projection_class VARCHAR2(512) NOT NULL,
+    aggregate_id VARCHAR2(36) NULL,
+    last_fact_id VARCHAR2(36) NOT NULL,
+    bytes BLOB,
+    snapshot_serializer_id VARCHAR2(128) NOT NULL,
+    CONSTRAINT uq_factcast_snapshot
+        UNIQUE (projection_class, aggregate_id)
+);
+
+CREATE TABLE factcast_snapshot_access
+(
+    projection_class VARCHAR2(512),
+    aggregate_id VARCHAR2(36) NULL,
+    last_accessed DATE DEFAULT SYSDATE NOT NULL,
+    CONSTRAINT uq_factcast_snapshot_access
+        UNIQUE (projection_class, aggregate_id)
+);
+
+CREATE INDEX factcast_snapshot_access_index ON factcast_snapshot_access (last_accessed);
+----

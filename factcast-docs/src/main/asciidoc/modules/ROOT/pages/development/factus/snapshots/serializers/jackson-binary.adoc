@@ -1,0 +1,43 @@
+= Jackson binary
+
+Use Jackson binary to encode snapshots as MessagePack instead of JSON.
+Add the module to the Factus application's `pom.xml`.
+
+[source,xml]
+----
+<dependency>
+    <groupId>org.factcast</groupId>
+    <artifactId>factcast-factus-serializer-binary</artifactId>
+</dependency>
+----
+
+Spring Boot selects `CompressedBinaryJacksonSnapshotSerializer` by default.
+The module includes LZ4. To keep MessagePack encoding and disable LZ4, set the following property in `application.properties`.
+
+[source,properties]
+----
+factcast.factus.snapshot.compress=false
+----
+
+== Customize field mapping
+
+The default `BinaryJacksonSnapshotSerializerCustomizer` makes all fields visible to Jackson.
+If you provide a customizer bean, it replaces the default customizer.
+To preserve the original visibility settings, apply the default first.
+
+[source,java]
+----
+import org.factcast.factus.serializer.binary.BinaryJacksonSnapshotSerializerCustomizer;
+import org.springframework.context.annotation.Bean;
+
+@Bean
+BinaryJacksonSnapshotSerializerCustomizer snapshotMapper() {
+    return mapper -> {
+        BinaryJacksonSnapshotSerializerCustomizer.defaultCustomizer().accept(mapper);
+        mapper.findAndRegisterModules();
+    };
+}
+----
+
+The older `factcast-factus-bin-snapser` artifact is a deprecated dependency wrapper.
+Use `factcast-factus-serializer-binary` directly.

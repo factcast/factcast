@@ -1,0 +1,25 @@
+= Operate FactCast
+
+== Bring a server online
+
+For a local server and client, follow xref:ROOT:getting-started/index.adoc[Getting Started].
+For a persistent installation, start with xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[deploying a production server].
+
+* Choose a xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[deployment topology] and prepare xref:ROOT:operate/installation-and-deployment/prerequisites.adoc[PostgreSQL].
+* Configure xref:ROOT:operate/server-security.adoc[access by namespace] and xref:ROOT:getting-started/tls-for-grpc.adoc[TLS].
+* To search facts and generate reports, deploy the optional xref:ROOT:operate/server-ui/index.adoc[server UI] and configure xref:ROOT:operate/server-ui/ui-security.adoc[UI access].
+
+== Investigate a problem
+
+xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[Monitor and troubleshoot] connects symptoms to metrics and configuration.
+
+* xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#connections[Clients cannot connect or become unready]
+* xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#publishing[Publishing slows down or fails]
+* xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#subscriptions[A projection falls behind or misses a fact]
+* xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#registry[Validation or transformation fails]
+
+== Maintain an installation
+
+* xref:ROOT:operate/postgresql-tuning.adoc[Tune PostgreSQL] for your workload.
+* xref:ROOT:operate/maintenance-and-recovery.adoc[Rehearse recovery] and review database maintenance tasks.
+* Check the xref:ROOT:operate/upgrade-and-migrate/index.adoc[migration guide] for each version you cross and compare your settings with the target version's xref:ROOT:reference/index.adoc[configuration reference].

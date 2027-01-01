@@ -1,0 +1,6 @@
+:petclinic-ref: {page-origin-refname}
+:examples: https://github.com/factcast/factcast/blob/{petclinic-ref}/factcast-examples/factcast-example-petclinic
+:clinic: {examples}/factcast-example-petclinic-application
+:walkthrough: {clinic}/use-cases.md
+:code: {clinic}/src/main/java/org/factcast/example/petclinic
+:tests: {clinic}/src/test/java/org/factcast/example/petclinic

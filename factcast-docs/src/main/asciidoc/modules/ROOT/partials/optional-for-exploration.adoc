@@ -1,0 +1,5 @@
+[NOTE]
+====
+This step is optional while you explore FactCast or Factus locally.
+We *strongly recommend* completing it before deploying your server to production.
+====

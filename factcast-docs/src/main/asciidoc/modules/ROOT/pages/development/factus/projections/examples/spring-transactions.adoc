@@ -1,0 +1,227 @@
+= Spring/JDBC Transactional Projection Example
+:icons: font
+
+Here is an example for a managed projection externalizing its state to a relational database (PostgreSQL here) using Spring transactional management.
+
+The example projects a list of used UserNames in the System.
+
+== Preparation
+
+We need to store two things in our JDBC Datastore:
+
+- the actual list of UserNames, and
+- the fact stream position of your projection.
+
+Therefore we create the necessary tables (probably using liquibase/flyway or similar tooling of your choice):
+
+[source,sql]
+----
+CREATE TABLE users (
+    name TEXT,
+    id UUID,
+    PRIMARY KEY (id));
+----
+
+[source,sql]
+----
+CREATE TABLE fact_stream_positions (
+    projection_name TEXT,
+    fact_stream_position UUID,
+    PRIMARY KEY (projection_name));
+----
+
+Given a unique projection name, we can use _fact_stream_positions_ as a common table for all our JDBC managed projections.
+
+[WARNING]
+The linked integration test uses a single writer. Its writer token provides no mutual exclusion.
+Before sharing this projection between writers, review xref:ROOT:development/factus/projections/examples/spring-transactions.adoc#writer-token[writer coordination].
+
+== Constructing
+
+Since we decided to use a managed projection, we extended the `AbstractSpringTxManagedProjection` class.
+To configure transaction management, our managed projection exposes the injected transaction manager to the rest of Factus by calling the parent constructor.
+
+[source,java]
+----
+@ProjectionMetaData(revisionId = "1")
+@SpringTransactional
+public class UserNames extends AbstractSpringTxManagedProjection {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public UserNames(
+            @NonNull PlatformTransactionManager platformTransactionManager, JdbcTemplate jdbcTemplate) {
+        super(platformTransactionManager);
+        this.jdbcTemplate = jdbcTemplate;
+    }
+    // Position, writer token, handlers and query shown below.
+}
+----
+
+As we're making use of Spring here, we inject a `PlatformTransactionManager` and a `JdbcTemplate` here in order to communicate with the database in a transactional way.
+
+Two remarks:
+
+1. As soon as your project uses the `spring-boot-starter-jdbc` dependency,
+   Spring Boot will https://github.com/spring-projects/spring-boot/blob/main/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/jdbc/DataSourceTransactionManagerAutoConfiguration.java[automatically provide]
+   you with a https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/support/JdbcTransactionManager.html[JDBC-aware PlatformTransactionManager].
+2. To ensure that the database communication participates in the managed transaction,
+   the database access mechanism must be also provided by Spring. Thus, we suggest using the `JdbcTemplate`.
+
+== Configuration
+
+The `@SpringTransactional` annotation provides various configuration options:
+
+[cols="1,1,1", options="header"]
+|===
+| Parameter Name | Description | Default Value
+| `bulkSize` | Maximum facts per transaction | 1000
+| `timeoutInSeconds` | timeout in seconds | 30
+|===
+
+== Updating the Projection
+
+The two possible abstract base classes, `AbstractSpringTxManagedProjection` or `AbstractSpringTxSubscribedProjection`,
+both require the following methods to be implemented:
+
+[cols="2,3", options="header"]
+|===
+| Method Signature | Description
+| `public FactStreamPosition factStreamPosition()` | Read the saved position or return `null` if none exists.
+| `public void factStreamPosition(@NonNull FactStreamPosition factStreamPosition)` | Write the current position in the same transaction as the projection changes.
+| `public WriterToken acquireWriteToken(@NonNull Duration maxWait)` | coordinates write access to the projection, see xref:ROOT:development/factus/projections/projection-types/managed.adoc[managed-projection] for details
+|===
+
+These methods use `org.factcast.core.FactStreamPosition`.
+The example table stores only the fact UUID, so the setter extracts `factId()` and the getter reconstructs the position with `withoutSerial(...)`.
+
+=== Writing the Fact Position
+
+Provided the table `fact_stream_positions` exists, here is an example of how to write the fact position:
+
+[source,java]
+----
+@Override
+public void factStreamPosition(@NonNull FactStreamPosition factStreamPosition) {
+    jdbcTemplate.update(
+            "INSERT INTO fact_stream_positions (projection_name, fact_stream_position) " +
+            "VALUES (?, ?) " +
+            "ON CONFLICT (projection_name) DO UPDATE SET fact_stream_position = ?",
+            getScopedName().asString(),
+            factStreamPosition.factId(),
+            factStreamPosition.factId());
+}
+----
+
+For convenience, an UPSERT statement (Postgres syntax) is used, which INSERTs the UUID the first time
+and subsequently only UPDATEs the value.
+
+By default, `getScopedName()` combines the projection name with its `revisionId`.
+This lets each revision track its own position in the fact stream.
+If you change the revision, plan a xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuild] with separate storage for the new view.
+The example's `users` table is shared across revisions, so a new position key alone would replay inserts into existing rows.
+
+=== Reading the Fact Position
+
+To read the last fact stream position, we simply select the previously written value:
+
+[source,java]
+----
+@Override
+public FactStreamPosition factStreamPosition() {
+    try {
+        return FactStreamPosition.withoutSerial(
+            jdbcTemplate.queryForObject(
+                "SELECT fact_stream_position FROM fact_stream_positions WHERE projection_name = ?",
+                UUID.class,
+                getScopedName().asString()));
+    } catch (IncorrectResultSizeDataAccessException e) {
+        // no position yet, just return null
+        return null;
+    }
+}
+----
+
+In case no previous fact position exists, `null` is returned.
+
+[#writer-token]
+
+=== Coordinate writers
+
+The test implementation of `acquireWriteToken(Duration maxWait)` returns `() -> {}`.
+It acquires no lock and closing the token does nothing. This works only because the test runs one update at a time.
+
+If two writers read the same position, both can try to apply the same events.
+Use a lock shared by all writers of the view. Acquire it before reading the position, respect `maxWait`, and release it when Factus closes the token.
+Keep the lock for the entire update, which may span several database transactions.
+See xref:ROOT:development/factus/projections/add-a-datastore.adoc[datastore integration] for the writer token contract.
+
+=== Applying Facts
+
+When processing the _UserCreated_ event, we add a new row to the `users` tables, filled with event data:
+
+[source,java]
+----
+@Handler
+void apply(UserCreated e) {
+    jdbcTemplate.update(
+            "INSERT INTO users (name, id) VALUES (?,?);",
+            e.userName(),
+            e.aggregateId());
+}
+----
+
+When handling the _UserDeleted_ event we do the opposite and remove the appropriate row:
+
+[source,java]
+----
+@Handler
+void apply(UserDeleted e) {
+    jdbcTemplate.update("DELETE FROM users where id = ?", e.aggregateId());
+}
+----
+
+We have finished the implementation of the event-processing part of our projection. What is missing is a way to
+make the projection's data accessible for users.
+
+== Querying the Projection
+
+Users of our projections (meaning "other code") contact the projection via it's public API.
+Currently, there is no public method offering "user names". So let's change that:
+
+[source,java]
+----
+public List<String> getUserNames() {
+    return jdbcTemplate.query("SELECT name FROM users", (rs, rowNum) -> rs.getString(1));
+}
+----
+
+=== Using the Projection
+
+Calling code that wants to talk to the projection, now just needs to call the `getUserNames` method:
+
+[source,java]
+----
+// create a local instance or get a Spring Bean from the ApplicationContext, depending on your code organization
+UserNames userNameProjection = new UserNames(platformTransactionManager, jdbcTemplate);
+
+// depending on many factors you *may* want to update the projection before querying it
+factus.update(userNameProjection);
+
+List<String> userNames = userNameProjection.getUserNames();
+----
+
+First, we create an instance of the projection and provide it with all required dependencies. As an alternative, you may want to let Spring manage the lifecycle of the projection
+and let the dependency injection mechanism provide you an instance.
+
+Next, we call `update(...)` on the projection to fetch the latest events from the fact stream. Note that when you use a pre-existing (maybe Spring managed singleton) instance of the projection, this step is optional and depends on your use-case. As last step, we ask
+the projection to provide us with user names by calling `getUserNames()`.
+
+== Full Example
+
+include::ROOT:partial$example-ref.adoc[]
+:test-source: https://github.com/factcast/factcast/blob/{example-ref}/factcast-itests/factcast-itests-factus/src/test/java/org/factcast/itests/factus
+
+* {test-source}/proj/SpringJdbcTransactionalProjectionExample.java[The UserNames projection using `@SpringTransactional`]
+* {test-source}/client/SpringJdbcTransactionalProjectionExampleITest.java[Create the tables, update the projection and query the names]
+* {test-source}/client/SpringTransactionalITest.java[Integration tests for managed and subscribed projections]

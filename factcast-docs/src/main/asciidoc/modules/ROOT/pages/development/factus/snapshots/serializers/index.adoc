@@ -1,0 +1,71 @@
+= Serializers
+
+A `SnapshotSerializer` converts a projection to bytes before Factus writes a snapshot and reconstructs it when Factus reads the snapshot.
+The choice of serializer is independent of the xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backend] and leaves the event payloads in FactCast unchanged.
+
+[cols="1,2,2",options="header"]
+|===
+|Serializer |Setup |Compression
+|xref:ROOT:development/factus/snapshots/serializers/jackson-json.adoc[Jackson JSON]
+|Built into Factus
+|None
+|xref:ROOT:development/factus/snapshots/serializers/jackson-binary.adoc[Jackson binary]
+|`factcast-factus-serializer-binary`
+|LZ4 by default
+|xref:ROOT:development/factus/snapshots/serializers/apache-fory.adoc[Apache Fory]
+|`factcast-factus-serializer-fory`
+|LZ4 or Snappy if available
+|xref:ROOT:development/factus/snapshots/serializers/apache-fury.adoc[Apache Fury] (deprecated)
+|`factcast-factus-serializer-fury`
+|LZ4 or Snappy if available
+|===
+
+The xref:ROOT:development/factus/snapshots/serializers/snapshot-benchmark.adoc[snapshot benchmark] compares serialization time, deserialization time and encoded size across snapshot sizes and compression settings.
+
+Existing applications using Fury can follow the xref:ROOT:development/factus/snapshots/serializers/apache-fury.adoc#_migrate_to_fory[migration steps for Apache Fory].
+
+== Select a serializer
+
+Use the same serializer and compression settings on all instances sharing snapshots.
+Add one optional serializer module to the application to change the Spring Boot default, or supply your own `SnapshotSerializer` bean.
+To override the default for one projection, use `@SerializeUsing`.
+For example, the following projection uses Jackson JSON even when the application defaults to a binary format.
+
+[source,java]
+----
+import org.factcast.factus.projection.SnapshotProjection;
+import org.factcast.factus.serializer.JacksonSnapshotSerializer;
+import org.factcast.factus.serializer.ProjectionMetaData;
+import org.factcast.factus.snapshot.SerializeUsing;
+
+@ProjectionMetaData(revisionId = "1")
+@SerializeUsing(JacksonSnapshotSerializer.class)
+public class PetIndex implements SnapshotProjection {
+    // Projection state and event handlers
+}
+----
+
+Factus looks up the specified type in the Spring application context.
+If no bean is available, it calls the serializer's no-argument constructor.
+Factus reuses the selected instance for that projection type.
+
+== Implement a custom serializer
+
+Implement `org.factcast.factus.serializer.SnapshotSerializer` and give the format a unique, stable ID.
+
+[source,java]
+----
+public interface SnapshotSerializer {
+    byte[] serialize(SnapshotProjection projection);
+    <A extends SnapshotProjection> A deserialize(Class<A> type, byte[] bytes);
+    SnapshotSerializerId id();
+}
+----
+
+Verify that a serialized projection restores the same state and produces the same result after applying the next event.
+
+== Change the format
+
+Factus stores the serializer ID alongside the bytes but uses the serializer currently selected for the projection to read them.
+When changing the format or compression, assign a new xref:ROOT:development/factus/snapshots/index.adoc#serials[projection revision] if the new reader cannot restore existing snapshots.
+This lets old and new application versions use separate entries in a shared store during deployment.

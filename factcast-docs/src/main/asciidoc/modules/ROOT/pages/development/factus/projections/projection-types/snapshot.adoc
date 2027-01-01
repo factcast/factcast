@@ -1,0 +1,48 @@
+= Snapshot Projection
+:icons: font
+
+image::ph_sp.png[, align="center"]
+
+A `SnapshotProjection` handles events and can be restored from a snapshot.
+Configure a xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backend] before fetching it.
+The following projection maintains a map of user IDs to names.
+
+[source,java]
+----
+@ProjectionMetaData(revisionId = "1")
+public class UserNames implements SnapshotProjection {
+
+  private final Map<UUID, String> existingNames = new HashMap<>();
+
+  @Handler
+  void apply(UserCreated created) {
+    existingNames.put(created.aggregateId(), created.userName());
+  }
+
+  @Handler
+  void apply(UserDeleted deleted) {
+    existingNames.remove(deleted.aggregateId());
+  }
+}
+----
+
+Call `fetch` to restore the most recent snapshot and apply subsequent `UserCreated` and `UserDeleted` events.
+With the default initial position, Factus replays all matching facts if the store has no usable snapshot.
+
+[source,java]
+----
+UserNames currentUserNames = factus.fetch(UserNames.class);
+----
+
+Each call returns a separate instance for the caller.
+
+To track one user at a time, use an xref:ROOT:development/factus/projections/projection-types/aggregate.adoc[aggregate].
+Factus selects the events for that user's ID and keeps a separate snapshot for each user.
+
+== Lifecycle hooks
+
+* `onBeforeSnapshot()` runs immediately before Factus serializes the projection.
+* `onAfterRestore()` runs after deserialization and before Factus applies subsequent facts. Use it to restore transient state.
+
+Snapshot projections also inherit `onCatchup()`, `onComplete()` and `onError(Throwable)` from `Projection`.
+See xref:ROOT:development/factus/projections/callbacks.adoc[callbacks] for the subscription lifecycle.

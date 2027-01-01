@@ -1,0 +1,7 @@
+= Command-line tools
+:icons: font
+
+The Schema Registry CLI validates and builds a schema registry.
+The legacy FactCast CLI publishes and reads facts.
+
+child-pages::[]

@@ -1,0 +1,133 @@
+= Use DynamoDB as a Projection Database
+:icons: font
+
+include::ROOT:partial$example-ref.adoc[]
+:repo: https://github.com/factcast/factcast/blob/{example-ref}
+:example: {repo}/factcast-examples/factcast-example-client-projection-db
+:source: {example}/src/main/java/org/factcast/example/client/dynamo
+:adapter: {repo}/factcast-factus-dynamo/src/main/java/org/factcast/factus/dynamo
+
+The {example}/README.md[DynamoDB example client] builds a user directory from `UserCreated` and `UserChanged` facts.
+FactCast keeps the facts in PostgreSQL. The client stores the directory and its position in the fact stream in DynamoDB.
+On the next run, Factus can resume from that position.
+
+== 1. Add the DynamoDB adapter
+
+Start with a xref:ROOT:development/factus/setup.adoc[Factus client] that can connect to a FactCast server.
+Add the following dependency from the {example}/pom.xml[example POM].
+The FactCast BOM supplies its version.
+
+[source,xml]
+----
+include::example$dynamo/pom.xml[tag=dynamo-dependency,indent=0]
+----
+
+The adapter brings in the AWS SDK for Java and the DynamoDB Enhanced Client.
+The example also uses Awaitility to wait for table creation during local startup.
+
+== 2. Configure the client and tables
+
+The {example}/src/main/resources/application.properties[application properties] point the FactCast gRPC client
+at `localhost:9090`. The two Spring beans in {source}/hello/Config.java[Config.java] connect to DynamoDB Local on port `8000`.
+
+[source,java]
+----
+include::example$dynamo/Config.java[tag=dynamo-clients,indent=0]
+----
+
+The example's `createTable` method creates two tables if they are missing.
+Both have a string partition key and no sort key.
+
+[cols="1,1,3",options="header"]
+|===
+|Table |Partition key |Purpose
+
+|`users` |`firstName`
+|The application's read model, mapped by {source}/hello/UserSchema.java[UserSchema].
+The example generates a UUID for each first name so it can use that value as a stable user ID.
+
+|`stateTable` |`key`
+|Factus stores the last processed fact ID and serial using {adapter}/DynamoProjectionState.java[DynamoProjectionState].
+The adapter also uses this table to coordinate writers.
+|===
+
+For Amazon DynamoDB, remove the local endpoint override and configure the AWS SDK with the target Region
+and your application's credentials. If you provision tables separately, keep the same key schemas and
+omit the table creation and polling code.
+
+== 3. Connect the projection to both tables
+
+{source}/hello/DynamoProjection.java[DynamoProjection] extends
+{adapter}/AbstractDynamoManagedProjection.java[AbstractDynamoManagedProjection].
+Pass the SDK client and the state table name to the superclass.
+Use the inherited `enhancedClient` to map the application's table.
+
+[source,java]
+----
+include::example$dynamo/DynamoProjection.java[tag=dynamo-constructor,indent=0]
+----
+
+The two `@Handler` methods in {source}/hello/DynamoProjection.java[DynamoProjection] write the user records.
+{source}/hello/events/UserCreatedV1.java[UserCreatedV1] inserts a user.
+{source}/hello/events/UserChangedV1.java[UserChangedV1] uses the same partition key to update the last name and display name.
+
+The {adapter}/AbstractDynamoProjection.java[base implementation] derives the state key from the projection name
+and `@ProjectionMetaData(revisionId = "1")`. The default name is the fully qualified Java class name.
+Changing the revision or renaming the class gives the projection a new position key.
+The example still writes to the fixed `users` table, so plan how to rebuild that table when changing revisions.
+
+[NOTE]
+====
+The writer lock coordinates updates. The user write and the position write are separate DynamoDB operations.
+If the process stops between them, Factus can deliver the same fact again.
+The handlers set values by key so replaying a fact is safe.
+See xref:ROOT:development/factus/projections/atomicity/index.adoc[Projection Atomicity].
+====
+
+== 4. Update the projection
+
+{source}/hello/HelloWorldRunner.java[HelloWorldRunner] publishes three facts, constructs the projection and
+asks Factus to catch up. A xref:ROOT:development/factus/projections/projection-types/managed.adoc[managed projection]
+updates when the application calls `factus.update`. Call it again when you need newer data.
+
+[source,java]
+----
+include::example$dynamo/HelloWorldRunner.java[tag=dynamo-update,indent=0]
+----
+
+== 5. Try it locally
+
+. Start a disposable FactCast server on port `9090` with authentication disabled for local use.
+  The example writes sample facts on every run.
+. Start DynamoDB Local in a separate terminal.
++
+[source,shell]
+----
+docker run --rm -p 127.0.0.1:8000:8000 amazon/dynamodb-local:2.2.1
+----
+
+. Set these environment variables in the client process and in any shell used to inspect the tables.
+  https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.UsageNotes.html[DynamoDB Local]
+  accepts dummy credentials and uses the access key and Region to select the local database by default.
++
+[source,shell]
+----
+export AWS_REGION=us-east-1
+export AWS_ACCESS_KEY_ID=local
+export AWS_SECRET_ACCESS_KEY=local
+----
+
+. Run {source}/ExampleDynamoClient.java[ExampleDynamoClient] from your IDE.
+  Look for two `UserCreated processed` messages, one `UserChanged processed` message and the logged fact stream position.
+. Inspect the results with the AWS CLI.
++
+[source,shell]
+----
+aws dynamodb scan --endpoint-url http://localhost:8000 --table-name users --consistent-read
+aws dynamodb scan --endpoint-url http://localhost:8000 --table-name stateTable --consistent-read
+----
+
+Starting with empty stores, the first run creates two users. The first user's last name changes from
+`Lichter` to `Lauch`, and the second user's last name is `August`.
+Run the client again against the same stores. With no other publishers, the saved serial advances
+from `3` to `6` and the directory contains four users. Only the three new facts are processed on the second run.

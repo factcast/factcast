@@ -6,7 +6,11 @@
   const dropdown = element('div', 'search-result-dropdown-menu')
   input.after(dropdown)
 
-  // These table-based reference pages have no useful introductory paragraph in released docs.
+  // Keep the property shortcuts and their version links together across the layout change.
+  const referencePaths = new Map([
+    ['UI properties', 'UI/properties.html'],
+    ['Server properties', 'Setup/properties.html'],
+  ])
   const references = new Map([
     ['UI/properties.html', {
       description: 'Configure Vaadin production mode and report storage for the FactCast UI.',
@@ -31,6 +35,20 @@
     return anchor
   }
 
+  // The selected release's navigation can group pages independently of their source directories.
+  const breadcrumbs = new Map()
+  for (const anchor of document.querySelectorAll('.nav-menu a.nav-link')) {
+    if (breadcrumbs.has(anchor.href)) continue
+    const parents = []
+    let item = anchor.closest('.nav-item')
+    while ((item = item.parentElement.closest('.nav-item'))) {
+      const label = item.querySelector(':scope > .nav-link, :scope > .nav-text')
+      if (label) parents.unshift(label.textContent.trim())
+    }
+    breadcrumbs.set(anchor.href, parents.length ? parents.join(' / ') + ' / ' : '')
+  }
+
+  // Other releases and blog articles may have no entry in the current sidebar.
   function breadcrumb(path, title) {
     const segments = path.split('/')
     const filename = segments.pop()
@@ -67,11 +85,12 @@
       const isBlog = doc.url.startsWith('/blog/')
       const pages = isBlog ? blog : docs
       const prefix = isBlog ? '/blog/' : '/docs/' + doc.version + '/'
-      const path = doc.url.slice(prefix.length)
+      const relative = doc.url.slice(prefix.length)
+      const path = isBlog ? relative : referencePaths.get(doc.title) ?? relative
       // The first hit determines page rank. Only merge sections within the same release.
       if (!pages.has(path)) pages.set(path, new Map())
       const releases = pages.get(path)
-      if (!releases.has(doc.version)) releases.set(doc.version, { doc, sections: [], metadata: {} })
+      if (!releases.has(doc.version)) releases.set(doc.version, { doc, relative, sections: [], metadata: {} })
       const match = releases.get(doc.version)
       if (sectionId) {
         const section = doc.titles.find(title => String(title.id) === sectionId)
@@ -147,10 +166,11 @@
 
   function renderPage(path, releases, versions, current, showVersions) {
     const matching = versions.filter(v => releases.has(v))
-    const { doc, sections, metadata } = releases.get(current) || releases.get(matching[0])
+    const { doc, relative, sections, metadata } = releases.get(current) || releases.get(matching[0])
     const terms = field => Object.keys(metadata).filter(term => metadata[term][field])
     const title = element('div', 'search-result-document-title')
-    const pageLink = link(doc, breadcrumb(path, doc.title))
+    const pageLink = link(doc)
+    pageLink.textContent = breadcrumbs.get(pageLink.href) ?? breadcrumb(relative, doc.title)
     const titleTerms = terms('title')
     highlight(pageLink, doc.title, titleTerms)
     title.append(pageLink)

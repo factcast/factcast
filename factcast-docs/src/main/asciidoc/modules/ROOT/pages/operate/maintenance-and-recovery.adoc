@@ -1,0 +1,62 @@
+= Maintenance and recovery
+:icons: font
+
+[#restore]
+
+== Rehearse a restore
+
+PostgreSQL holds the shared fact log. Your applications may also store projections, snapshots and stream positions outside that database.
+A backup plan needs to account for both.
+
+. Record a known fact ID and the expected state of a representative projection at your recovery point.
+Keep the registry versions, server configuration and access settings needed to read the history.
+. Restore the database into an isolated environment using your PostgreSQL backup or point-in-time recovery procedure.
+Keep production clients, outbound integrations and shared projection stores disconnected.
+. Start a compatible server against the restored database. Verify that a client can fetch the known fact and replay its stream.
+. Check that each restored projection and its saved position describe the same point in the restored log.
+If a projection is ahead of the log or its position is uncertain, xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuild it] in separate storage and compare the result before switching readers.
+. Record how much history you recovered and how long recovery took, including replay.
+Review any external effects after the restore point before resuming processing. Restoring facts cannot undo those effects.
+
+[#large-stores]
+
+== Check migrations on large stores
+
+The following Liquibase changesets run automatically only if the estimated row count of `fact` is below ten million.
+Otherwise Liquibase marks them as run without applying the SQL.
+Check the recorded execution type in the target database and verify the actual data or settings before scheduling manual work.
+
+[source,sql]
+----
+SELECT id, exectype
+FROM databasechangelog
+WHERE id IN ('issue2479_migration', 'issue4847_enable_fastupdate',
+             'issue3609_migrate_blacklist_to_exclusion_reason');
+----
+
+* `issue2479_migration` populates the date mapping described below.
+* `issue4847_enable_fastupdate` configures the xref:ROOT:operate/postgresql-tuning.adoc#gin[GIN index and automatic analyze thresholds].
+* `issue3609_migrate_blacklist_to_exclusion_reason` migrates existing exclusions. Follow the xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_13_0[0.13.0 instructions] before enabling the new mechanism.
+
+=== Populate the date filter for older facts
+
+include::ROOT:partial$example-ref.adoc[]
+
+In FactCast v0.7.1, a new UI feature was introduced to allow filtering of events based on their publishing date. For
+this purpose, the `date2serial` mapping table was introduced in the schema.
+
+If the backfill was skipped, review the https://github.com/factcast/factcast/blob/{example-ref}/factcast-store/src/main/resources/db/changelog/factcast/issue2479/date2serial_for_existing_events.sql[date2serial migration script] for your release.
+Schedule the backfill for a suitable maintenance window and verify that the UI can find older facts by date.
+
+== Clear registry caches
+
+After an emergency correction, the following notification asks listening FactCast instances to clear the in-memory schema registry and transformation chain caches.
+It leaves the persistent transformation cache and fact ID mappings intact.
+
+[source,sql]
+----
+NOTIFY factcast_cache_clear;
+----
+
+See `org.factcast.store.internal.CacheClearListener` for more details on the implementation and the use cases for this
+operation.

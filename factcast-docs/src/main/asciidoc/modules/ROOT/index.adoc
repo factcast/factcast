@@ -1,0 +1,77 @@
+:page-role: docs-home
+
+[.home-intro]
+--
+[discrete]
+
+= FactCast is a 'good enough' Event-store based on PostgreSQL.
+
+and also
+
+_Factus is an API to write Event-Sourced applications on the JVM using FactCast_
+--
+
+[.start-links]
+xref:ROOT:getting-started/index.adoc[Getting Started]
+xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[Build an app with Factus]
+
+[.home-explore]
+
+== Explore FactCast
+
+Find out how FactCast stores and delivers events and whether it fits your application.
+
+* xref:ROOT:motivation/index.adoc[Overview]
+* xref:ROOT:motivation/architectural-considerations.adoc[Architectural considerations]
+* xref:ROOT:concepts/fact-stream-design.adoc[How fact streams work]
+* xref:ROOT:concepts/guarantees-and-limitations.adoc[Guarantees and limitations]
+* xref:ROOT:concepts/choose-an-api.adoc[Choose an API]
+
+[.home-eventstore]
+
+== FactCast as an Eventstore
+
+Use the xref:ROOT:development/factcast-client/index.adoc[FactCast client] to publish JSON facts, replay history and follow new events.
+
+* xref:ROOT:development/connect-a-grpc-client/index.adoc[Connect a gRPC client]
+* xref:ROOT:concepts/anatomy-of-a-fact.adoc[Anatomy of a fact]
+* Publish facts with xref:ROOT:development/factcast-client/java/publish-facts.adoc[Java] or xref:ROOT:development/factcast-client/javascript/publish-facts.adoc[JavaScript]
+* Subscribe to facts with xref:ROOT:development/factcast-client/java/subscribe-to-facts.adoc[Java] or xref:ROOT:development/factcast-client/javascript/subscribe-to-facts.adoc[JavaScript]
+* xref:ROOT:concepts/fact-specifications.adoc[Filter a fact stream]
+* xref:ROOT:development/factcast-client/java/optimistic-locking.adoc[Use optimistic locking]
+
+[.home-factus]
+
+== Application Development with Factus
+
+Model events as Java objects and use projections to turn them into queryable state.
+
+* xref:ROOT:development/factus/index.adoc[Build with Factus on the JVM]
+* xref:ROOT:development/factus/petclinic-example.adoc[Explore Spring PetClinic]
+* xref:ROOT:development/factus/projections/index.adoc[Choose a projection]
+* xref:ROOT:development/schema-evolution/index.adoc[Evolve an event schema]
+* xref:ROOT:development/failure-handling-and-recovery.adoc[Failure handling and recovery]
+* xref:ROOT:development/patterns-and-recipes.adoc[Patterns and recipes]
+
+[.home-operate]
+
+== Operate FactCast
+
+Deploy and maintain a FactCast installation. Look up xref:ROOT:reference/index.adoc[configuration and metrics] as you go.
+
+* xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[Deploy a production server]
+* xref:ROOT:operate/server-security.adoc[Configure server security]
+* xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[Monitor and troubleshoot]
+* xref:ROOT:operate/server-ui/index.adoc[Explore facts in the server UI]
+* xref:ROOT:operate/maintenance-and-recovery.adoc[Maintenance and recovery]
+* xref:ROOT:operate/upgrade-and-migrate/index.adoc[Upgrade and migrate]
+
+[.home-badges]
+
+== Project status
+
+image:https://github.com/factcast/factcast/actions/workflows/maven.yaml/badge.svg?branch=main[Actions Status,link="https://github.com/factcast/factcast/actions"]
+image:https://www.codefactor.io/repository/github/factcast/factcast/badge[CodeFactor,link="https://www.codefactor.io/repository/github/factcast/factcast"]
+image:https://img.shields.io/maven-central/v/org.factcast/factcast/0.13.svg[Maven Central,link="http://search.maven.org/#search%7Cgav%7C1%7Cg%3A%22org.factcast"]
+image:https://img.shields.io/docker/v/factcast/factcast?label=dockerhub[DockerHub,link="https://hub.docker.com/repository/docker/factcast/factcast/tags"]
+image:https://img.shields.io/github/license/factcast/factcast[License,link="https://www.apache.org/licenses/LICENSE-2.0"]

@@ -1,0 +1,84 @@
+= TLS for gRPC
+
+include::ROOT:partial$optional-for-exploration.adoc[]
+
+Keep the xref:ROOT:getting-started/basic-authentication.adoc[Basic authentication] settings in both applications.
+TLS encrypts the connection and lets the client verify the server's identity before sending credentials.
+
+Both FactCast archetypes use https://spring.io/projects/spring-grpc/[Spring gRPC].
+Spring Boot provides the TLS settings for the https://docs.spring.io/spring-boot/reference/io/grpc.html#io.grpc.server.ssl[gRPC server] and the https://docs.spring.io/spring-boot/reference/io/grpc.html#io.grpc.client.ssl.one-way[client channel].
+
+To enable TLS between applications generated from `factcast-archetype-server` and `factcast-archetype-client`, change `src/main/resources/application.properties` in each project.
+The Java code, Maven dependencies and xref:ROOT:reference/ports-and-addresses.adoc[gRPC port] remain unchanged.
+
+== Prepare the certificates
+
+Stop the server with Ctrl+C. Keep the environment variables from the previous steps in both terminals.
+The commands below use the default address `127.0.0.1:9090`. If you selected another port, keep it on both sides.
+For a local test, run https://docs.openssl.org/3.5/man1/openssl-req/[OpenSSL 3] in the server shell to create a self-signed certificate valid for seven days.
+The IP subject alternative name (SAN) must match the client's target address.
+
+[source,shell]
+----
+export FACTCAST_TLS_DIR="$(mktemp -d)"
+openssl req -x509 -newkey rsa:2048 -noenc -days 7 \
+  -subj "/CN=localhost" -addext "subjectAltName=IP:127.0.0.1" \
+  -keyout "$FACTCAST_TLS_DIR/server.key" \
+  -out "$FACTCAST_TLS_DIR/server.crt"
+echo "$FACTCAST_TLS_DIR/server.crt"
+----
+
+Keep the private key on the server.
+In the client shell, copy only the public certificate into a separate directory.
+Replace `/path/to/server.crt` with the path printed above.
+
+[source,shell]
+----
+export FACTCAST_TLS_DIR="$(mktemp -d)"
+cp /path/to/server.crt "$FACTCAST_TLS_DIR/server.crt"
+----
+
+== Configure the server
+
+In `test-server`, keep the existing listener address and port.
+Add a https://docs.spring.io/spring-boot/reference/features/ssl.html[Spring Boot SSL bundle] containing the PEM certificate and its private key, then assign it to the gRPC listener.
+
+[source,properties]
+----
+spring.ssl.bundle.pem.factcast.keystore.certificate=file:${FACTCAST_TLS_DIR}/server.crt
+spring.ssl.bundle.pem.factcast.keystore.private-key=file:${FACTCAST_TLS_DIR}/server.key
+spring.grpc.server.ssl.bundle=factcast
+spring.grpc.server.ssl.enabled=true
+----
+
+== Configure the client
+
+In `test-application`, keep the existing `spring.grpc.client.channel.factstore.target`.
+Add the server certificate to a trust bundle and enable TLS on the `factstore` channel.
+
+[source,properties]
+----
+spring.ssl.bundle.pem.factcast.truststore.certificate=file:${FACTCAST_TLS_DIR}/server.crt
+spring.grpc.client.channel.factstore.ssl.bundle=factcast
+spring.grpc.client.channel.factstore.ssl.enabled=true
+----
+
+== Verify the connection
+
+Run `mvn spring-boot:run` in `test-server`.
+Wait for `Started FactCastServerApplication`, then run `mvn spring-boot:run` in `test-application`.
+
+The generated client calls `factus.currentTime()` and prints `FactCast server time:` followed by the result.
+If certificate validation fails, check that the client trusts the certificate and that the target IP address or DNS name matches a SAN in the certificate.
+
+== Deploy beyond localhost
+
+Use a certificate issued for the server's DNS name and configure the server to present its certificate chain.
+On the client, replace the self-signed certificate in the trust bundle with the issuing CA certificate and update the target to use that DNS name.
+
+With one-way TLS, the certificate authenticates the server and Basic authentication identifies the client.
+Review the xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[production deployment checklist] before accepting remote connections.
+
+== Next steps
+
+xref:ROOT:getting-started/create-a-schema-registry.adoc[Create a schema registry] for a test event, grant the client write access to the `test` namespace and verify that the server rejects an invalid payload.

@@ -1,0 +1,84 @@
+= Set up a server
+
+The `factcast-archetype-server` archetype generates a Spring Boot application with the FactCast gRPC server, the PostgreSQL store and the JDBC driver.
+The application connects to an existing database and creates the tables on first startup.
+
+[NOTE]
+====
+Getting Started covers a single FactCast server running locally.
+Other deployment configurations, including multiple servers sharing a database and read-only instances, are beyond the scope of this guide.
+See xref:ROOT:operate/installation-and-deployment/deployment-options.adoc[Deployment options] for details.
+====
+
+== Prepare PostgreSQL
+
+The generated server uses `jdbc:postgresql://localhost:5432/factcast`.
+For a new local installation, run the following commands as a PostgreSQL administrator.
+Choose a password for the `factcast_app` database role when prompted.
+
+[source,shell]
+----
+createuser --pwprompt factcast_app
+createdb --owner=factcast_app factcast
+psql --dbname=factcast --command='CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'
+----
+
+If you already have a dedicated database, check the xref:ROOT:operate/installation-and-deployment/prerequisites.adoc[database prerequisites] and set `SPRING_DATASOURCE_URL` if its JDBC URL differs.
+
+[#install]
+
+== Install the archetypes
+
+include::ROOT:partial$example-ref.adoc[]
+
+From the root of a https://github.com/factcast/factcast/tree/{example-ref}[FactCast checkout at `{example-ref}`], install both archetypes and their dependencies.
+The second command registers both archetypes in the local Maven catalog, one at a time.
+Run these commands once for both projects.
+
+[source,shell]
+----
+mvn -pl :factcast-archetype-client,:factcast-archetype-server,\
+:factcast-bom,:factcast-internal-dep,:factcast-internal-dep-boot,\
+:factcast-spring-boot-autoconfigure,:factcast-factus,\
+:factcast-client-grpc,:factcast-server-grpc,:factcast-store \
+  -am -DskipTests -DskipITs install
+mvn -T1 -pl :factcast-archetype-client,:factcast-archetype-server \
+  archetype:update-local-catalog
+----
+
+== Generate the server
+
+Open two terminals in the same empty directory outside the FactCast checkout.
+Use the first for the server and the second for the client.
+In the server terminal, generate the `test-server` project.
+
+[source,shell]
+----
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate \
+  -DarchetypeCatalog=local -DarchetypeGroupId=org.factcast \
+  -DarchetypeArtifactId=factcast-archetype-server \
+  -DgroupId=org.example -DartifactId=test-server \
+  -Dversion=1.0-SNAPSHOT -Dpackage=org.example.server
+cd test-server
+----
+
+== Start the server
+
+Supply the database credentials in the server terminal.
+Enter the password for `factcast_app` when prompted.
+
+[source,bash]
+----
+export SPRING_DATASOURCE_USERNAME=factcast_app
+read -rsp 'Database password: ' SPRING_DATASOURCE_PASSWORD && echo
+export SPRING_DATASOURCE_PASSWORD
+mvn spring-boot:run
+----
+
+Wait for `Started FactCastServerApplication` and leave the server running.
+The generated configuration disables authentication and binds gRPC to `127.0.0.1:9090`.
+Keep the listener on loopback throughout this guide.
+
+If port 9090 is in use, change `spring.grpc.server.port` in `src/main/resources/application.properties` and use the same port in the client.
+
+Next, xref:ROOT:getting-started/set-up-a-client.adoc[set up a client] in the second terminal.

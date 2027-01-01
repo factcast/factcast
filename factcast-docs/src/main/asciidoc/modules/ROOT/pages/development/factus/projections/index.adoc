@@ -1,0 +1,155 @@
+= Projections
+:icons: font
+
+A projection builds queryable state by handling events.
+In the xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory], one projection lists all active addresses and another tracks a single user's account.
+
+== Choose a projection
+
+[cols="3,2",options="header"]
+|===
+|I need to… |Start with
+
+|Validate a business decision for one entity
+|An xref:ROOT:development/factus/projections/projection-types/aggregate.adoc[aggregate], a snapshot projection scoped to one aggregate ID
+
+|Reconstruct state on demand
+|A xref:ROOT:development/factus/projections/projection-types/snapshot.adoc[snapshot projection]
+
+|Keep a view and decide when to refresh it
+|A xref:ROOT:development/factus/projections/projection-types/managed.adoc[managed projection]
+
+|Update a read model continuously in the background
+|A xref:ROOT:development/factus/projections/projection-types/subscribed.adoc[subscribed projection]
+
+|Keep a small view in one application process
+|A xref:ROOT:development/factus/projections/projection-types/local-managed.adoc[local managed] or xref:ROOT:development/factus/projections/projection-types/local-subscribed.adoc[local subscribed] projection
+
+|Share projection state across application instances
+|A managed or subscribed projection backed by a xref:ROOT:development/factus/projections/examples/index.adoc[shared datastore]
+|===
+
+Compare the xref:ROOT:development/factus/projections/projection-types/index.adoc[projection types] in the xref:ROOT:development/factus/projections/choose-a-projection.adoc[selection guide].
+See how xref:ROOT:development/factus/petclinic-example.adoc#projections[PetClinic combines three projection types] to show a pet, its visit history and the clinic's schedule.
+If a query must reflect a change immediately, review xref:ROOT:development/factus/projections/read-after-write-consistency.adoc[read-after-write consistency].
+
+image::ph_p.png[, align="center"]
+
+See how xref:ROOT:development/factus/snapshots/index.adoc[snapshots] reduce replay work or
+how xref:ROOT:development/factus/projections/atomicity/index.adoc[atomic updates] keep external state and stream position in sync.
+The xref:ROOT:development/factus/projections/examples/index.adoc[examples] cover Spring, Redis, DynamoDB and MongoDB.
+
+== Persistence / Datastores
+
+Projections are meant to handle events and create queryable models from them. While these models can live anywhere (from
+in-memory to your fancy homegrown database solution), there are a bunch of modules in the FactCast project that make
+integration with foreign data stores easier.
+
+At the point of writing, there is (partly transactional) support for:
+
+local projections
+
+- in-memory
+- on disk
+
+external projections
+
+- RDBMS like
+++++
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25em;">
+<img src="../../../_images/logos/postgres-logo.svg" width="100px" height="100px"/>
+<img src="../../../_images/logos/maria-logo.png" width="120px" height="100px"/>
+<img src="../../../_images/logos/mysql-logo.svg" width="100px" height="100px"/>
+<img src="../../../_images/logos/rds-logo.svg" width="120px" height="100px"/>
+<span style="display: inline-flex; align-items: center; gap: 0.5em;">
+or any other via:
+<img src="../../../_images/logos/jdbc-logo.png" width="100px" height="100px"/>
+</span>
+</div>
+++++
+
+- Redis / Valkey
+++++
+<div style="text-align: center;">
+<img src="../../../_images/logos/redis-logo.png" width="100px" height="100px"/>
+<img src="../../../_images/logos/valkey-logo.png" width="100px" height="100px"/>
+</div>
+++++
+
+- xref:ROOT:development/factus/projections/examples/dynamodb.adoc[AWS DynamoDB]
+++++
+<div style="text-align: center;">
+<img src="../../../_images/logos/dynamo-logo.svg" width="100px" height="100px"/>
+</div>
+++++
+
+- xref:ROOT:development/factus/projections/examples/mongodb.adoc[MongoDB] / AWS DocumentDB
+++++
+<div style="text-align: center;">
+<img src="../../../_images/logos/mongodb-logo.svg" width="100px" height="100px" style="padding-right: 15px;"/>
+<img src="../../../_images/logos/documentdb-logo.svg" width="100px" height="100px"/>
+</div>
+++++
+with more to come.
+
+[#projections-in-general]
+
+== Projections in General
+
+What projections have in common is that they handle events (or facts). In order to express that, a projection can have
+any number of methods annotated with `@Handler` or `@HandlerFor`. These methods must be package-level/protected
+accessible and can be either on the Projection itself or on a nested (**non-static**) inner class.
+A simple example might be:
+
+[source,java]
+----
+/**
+ *  maintains a map of UserId->UserName
+ **/
+public class UserNames implements SnapshotProjection {
+
+    private final Map<UUID, String> existingNames = new HashMap<>();
+
+    @Handler
+    void apply(UserCreated created) {
+        existingNames.put(created.aggregateId(), created.userName());
+    }
+
+    @Handler
+    void apply(UserDeleted deleted) {
+        existingNames.remove(deleted.aggregateId());
+    }
+// ...
+----
+
+`UserCreated` supplies the user's ID and name. `UserDeleted` only needs the ID to remove the entry.
+
+Factus needs a no-argument constructor to instantiate a snapshot projection.
+Your application constructs managed and subscribed projections and can pass dependencies to their constructors.
+
+As we established before, you could also decide to use a nested class to separate the methods from other instance
+methods, like:
+
+[source,java]
+----
+public class UserNames implements SnapshotProjection {
+
+    private final Map<UUID, String> existingNames = new HashMap<>();
+
+    class EventProcessing {
+
+        @Handler
+        void apply(UserCreated created) {
+            existingNames.put(created.aggregateId(), created.userName());
+        }
+
+        @Handler
+        void apply(UserDeleted deleted) {
+            existingNames.remove(deleted.aggregateId());
+        }
+
+    }
+// ...
+----
+
+For more ways to supply data to handlers, see xref:ROOT:development/factus/handler-parameters.adoc[handler parameters].

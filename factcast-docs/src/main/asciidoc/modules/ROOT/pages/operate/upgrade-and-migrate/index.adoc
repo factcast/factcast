@@ -1,0 +1,229 @@
+= Upgrade and migrate
+:icons: font
+:page-role: migration-guide
+
+Choose the documentation version you plan to deploy. Read the notes for every release you cross, starting with the oldest applicable change.
+Rehearse the upgrade and xref:ROOT:operate/maintenance-and-recovery.adoc#restore[restore procedure] on an isolated copy before changing a shared database.
+
+[WARNING]
+====
+Crossing from 0.12.x to 0.13.x requires a xref:ROOT:operate/upgrade-and-migrate/index.adoc#transition[specific deployment sequence].
+Ordinary 0.12.x and 0.13.x servers must never run concurrently against the same database.
+For a rolling upgrade, finish deploying 0.13.0 on every server before starting any later version.
+Skip 0.13.1.
+====
+
+[cols="1,3",options="header"]
+|===
+|Release |Review before deployment
+|xref:ROOT:operate/upgrade-and-migrate/upgrades-through-0-11.adoc[Through 0.11]
+|Older server, client, PostgreSQL, projection and snapshot changes
+|xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_12_0[0.12.0]
+|gRPC property names
+|xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_12_5[0.12.5]
+|Factus projection revision IDs and the OpenRewrite recipe
+|xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_13_0[0.13.0]
+|Server rollout order, legacy blacklists and fact exclusion
+|xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_13_2[0.13.2]
+|Catch-up strategy, cron and health settings, MongoDB and JDBC snapshot caches
+|===
+
+After deployment, xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc#verify[verify client access and replay] and compare xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[metrics] with your baseline.
+
+== Upgrading to 0.13.2
+
+=== Catchup Strategy `CHUNKED` Has Been Removed
+
+The catchup strategy `CHUNKED`, deprecated since 0.11.1, is no longer available.
+If you have set `factcast.store.catchup-strategy` to `CHUNKED`, change it to `CHUNKED_WITH_HOLD` before upgrading, otherwise the FactCast Server will fail to start.
+If you use `CURSOR` (the default) or `CHUNKED_WITH_HOLD`, there is nothing to do.
+
+=== Properties That Now Take Effect
+
+The following properties were ignored when set as documented.
+If you have set any of them, check that the configured value is still what you want before upgrading:
+
+* `factcast.store.index-check-cron`
+* `factcast.store.tail-management-cron`
+* `factcast.store.schema-store-refresh-cron`
+* `factcast.grpc.client.health-check-enabled`
+
+The camelCase notation of the cron properties (for example, `factcast.store.indexCheckCron`) continues to work.
+
+[WARNING]
+====
+.The old key no longer disables the gRPC client health check
+If you set `factcast.grpc.client.health=false`, replace it with `factcast.grpc.client.health-check-enabled=false` before upgrading to 0.13.2.
+Otherwise, **0.13.2 ignores the old key and re-enables the check by default.**
+During a transient gRPC connection failure, the health indicator can then report `OUT_OF_SERVICE`.
+If your readiness probe includes this indicator, the application instance can temporarily stop receiving traffic.
+====
+
+The undocumented property `factcast.grpc.client.health` is no longer read.
+If you used it to disable the client health check, set `factcast.grpc.client.health-check-enabled` to `false` instead.
+
+=== Database of the MongoDB SnapshotCache
+
+_This only applies if you are using `factcast-snapshotcache-mongodb` in your project._
+
+The snapshot cache now reads the database name from `spring.mongodb.database`, which replaced `spring.data.mongodb.database` in Spring Boot 4.
+The old property is still used as a fallback, and the default remains `factcast`.
+
+If you have already set `spring.mongodb.database`, snapshots will be stored in that database from now on.
+Existing snapshots are not moved, so they will be rebuilt once.
+The old ones stay in the previous database, in the GridFS bucket `factus_snapshots`, and can be removed manually when you no longer need them.
+
+=== Table Name in the JDBC SnapshotCache Scripts
+
+_This only applies if you are using `factcast-snapshotcache-jdbc` in your project._
+
+The documented SQL scripts created the table `factcast_snapshot_last_accessed`, although the default of `factcast.snapshot.jdbc.snapshot-access-table-name` is `factcast_snapshot_access`.
+The scripts now use the default name.
+
+If you created the table with the old name and set the property accordingly, you do not need to change anything.
+To switch to the default name, stop all instances that use the table, rename it and remove the property:
+
+[source,sql]
+----
+-- Example provided in PSQL syntax, please adapt accordingly.
+ALTER TABLE factcast_snapshot_last_accessed RENAME TO factcast_snapshot_access;
+----
+
+== Upgrading to 0.13.1
+
+Please skip this version and use 0.13.2 instead.
+
+== Upgrading to 0.13.0
+
+[#transition]
+
+=== Mandatory migration path from 0.12.x to 0.13.0
+
+In 0.12.x we allowed lock-free publication, which was forbidden before.
+We observed poor performance under high load caused by the mitigation (locking on the read path, reading only to horizon).
+
+Therefore this change is reverted and we go back to full serialization of publications from 0.13.0 on.
+
+Choose one of these two deployment sequences.
+
+. *With downtime*, stop all 0.12.x servers before starting the upgraded servers.
+. *For a rolling upgrade*, first deploy `0.12.7-migration-to-0.13` on all servers. Then roll out 0.13.0 across the entire cluster.
+The migration build can be slow under heavy load. Use it only for this transition.
+
+[WARNING]
+====
+Do not roll directly from any 0.12.x version, including `0.12.7-migration-to-0.13`, to a version later than 0.13.0.
+Versions after 0.13.0 drop the obsolete `factstream_horizon` table on startup.
+Servers running 0.12.5 or a later 0.12.x version still depend on that table and will fail as soon as it is gone.
+
+Once the table has been dropped, rolling back to 0.12.5 or a later 0.12.x version requires recreating it manually.
+====
+
+=== New exclusion mechanism replaces former "Blacklist"
+
+Maintaining a separate table of factIds to be filtered out of every result turned out to be inefficient.
+Therefore, a new `exclusion_reason` column is introduced in the `fact` table, causing all facts with a non-NULL value to be ignored at query time.
+To migrate from the previous solution, follow the steps described below:
+
+If you use the postgres based blacklist table:
+
+. The feature is guarded behind the new property `factcast.store.internalExclusionEnabled`, which defaults to `false`.
+Ensure FactCast is deployed once with this default to trigger the changeset, which migrates all entries from the blacklist into the new column.
+It also establishes a procedure syncing changes from the deprecated `blacklist` table to the `fact` table to keep both in sync until the blacklist table is finally removed in the future.
+. When the estimated `fact` row count is at least 10,000,000, Liquibase skips the automatic backfill.
+Check the xref:ROOT:operate/maintenance-and-recovery.adoc#large-stores[large-store migration checks] and run the skipped backfill manually.
++
+[source,sql]
+----
+-- adjust the batch size depending on your needs
+CALL migrate_blacklist_to_exclusion_reason(10000);
+----
+. To switch to the new behavior, deploy FactCast again with `factcast.store.internalExclusionEnabled` set to `true`.
+. Changes to the old blacklist table are synced to the new column automatically.
+. To not block potential rollbacks, it's recommended to keep the deprecated table around and use it when adding new exclusions for some time.
+
+If you use the filesystem blacklist:
+
+. As described above, start FactCast once without the new property `factcast.store.internalExclusionEnabled` being enabled, so that the new column can be created.
+. Use the xref:ROOT:concepts/fact-exclusion.adoc#_excluding_one_or_multiple_facts[update statement for excluding facts] to migrate all existing entries to the new mechanism.
+. Verify the migrated entries before enabling `factcast.store.internal-exclusion-enabled=true` on all servers.
+
+== Upgrading to 0.12.5
+
+=== `@ProjectionMetaData(revision = …)` Is Deprecated in Favor of `revisionId`
+
+`@ProjectionMetaData` used to identify a projection's revision with a `long`.
+It now offers a `String` attribute
+`revisionId` instead, so that revisions no longer have to be numeric; a commit hash, a date, or a semantic version work just as well.
+The goal is to reduce the chance of conflicting revisions when working on projections on multiple branches.
+
+[source,java]
+----
+// before
+@ProjectionMetaData(revision = 1)
+public class MyProjection extends AbstractManagedProjection { ... }
+
+// after
+@ProjectionMetaData(revisionId = "issue1234")
+public class MyProjection extends AbstractManagedProjection { ... }
+----
+
+`revision` and `revisionId` are mutually exclusive.
+Setting both results in an `IllegalArgumentException` when the projection is first resolved.
+
+[WARNING]
+====
+.Keep the value identical
+The revision is part of the key under which projection state and snapshots are persisted. `revisionId = "1"` produces exactly the same scoped name as `revision = 1` did, so migration is stable.
+If you change the name during migration, for instance from `"1"` to `"1.0"`, the key changes and the projection will be rebuilt from scratch on the next run.
+====
+
+==== Migrating with OpenRewrite
+
+FactCast ships a recipe that rewrites the attribute for you.
+Unlike the `postprocess` recipe below, run it **after**
+bumping your FactCast dependency.
+The guide for 0.11.0 below explains how to add the plugin.
+
+[source,xml]
+----
+<configuration>
+  <activeRecipes>
+    <recipe>org.factcast.factus.migration.RevisionToRevisionIdRecipe</recipe>
+  </activeRecipes>
+</configuration>
+----
+
+===== Migrate What the Recipe Left Alone
+
+The recipe only rewrites integer literals, because only for those it can guarantee an unchanged scoped name.
+It deliberately leaves these cases to you:
+
+- a constant reference or a computed expression (`revision = MY_REVISION`, `revision = 1 + 1`), because an annotation attribute has to be a constant expression and there is no mechanical way to turn it into a string
+- an annotation that sets both `revision` and `revisionId`, which violates the contract
+
+Migrate those by hand and make the string equal to what `String.valueOf(oldValue)` would have produced.
+
+Finally, remove the OpenRewrite plugin configuration (or just the `activeRecipes` entry) from your `pom.xml` and run
+`mvn clean verify`.
+
+== Upgrading to 0.12.0
+
+Version 0.12.0 updated `spring-grpc` dependencies to `1.1.0` which makes them being part of the Spring Boot BOM.
+
+The following properties (documented for factcast) should be renamed accordingly:
+
+[cols="1,1,1",options="header"]
+|===
+|Old Property |New Property |Notes
+|`spring.grpc.client.channels.factstore.address` |`spring.grpc.client.channel.factstore.target` |
+|`spring.grpc.client.channels.factstore.negotiation-type` |`spring.grpc.client.channel.factstore.ssl.enabled` |The property was replaced by a new one for SSL.
+|`spring.grpc.client.channels.factstore.enable-keep-alive` | |The property was removed.
+|`spring.grpc.client.channels.factstore.keep-alive-time` |`spring.grpc.client.channel.factstore.keepalive.time` |
+|`spring.grpc.client.channels.factstore.keep-alive-without-calls` |`spring.grpc.client.channel.factstore.keepalive.without-calls` |
+|`spring.grpc.server.keep-alive.permit-without-calls` |`spring.grpc.server.keepalive.permit.without-calls` |
+|`spring.grpc.server.keep-alive.permit-time` |`spring.grpc.server.keepalive.permit.time` |
+|===
+
+Check the https://github.com/spring-projects/spring-grpc/wiki/Spring-gRPC-1.1-Migration-Guide[spring-grpc migration guide]
+for more details.

@@ -1,0 +1,47 @@
+= Set up a client
+
+The `factcast-archetype-client` archetype generates a Spring Boot application that connects to the xref:ROOT:getting-started/set-up-a-server.adoc[generated server] or the xref:ROOT:getting-started/local-test-server.adoc[Docker test server] over gRPC.
+If you started with Docker, xref:ROOT:getting-started/set-up-a-server.adoc#install[install the archetypes] before generating the client. You can skip the server generation step.
+
+== Generate the client
+
+In a second terminal, start in the directory containing `test-server` or, for Docker, an empty directory outside the FactCast checkout.
+Maven creates the `test-application` directory.
+
+[source,shell]
+----
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate \
+  -DarchetypeCatalog=local -DarchetypeGroupId=org.factcast \
+  -DarchetypeArtifactId=factcast-archetype-client \
+  -DgroupId=org.example -DartifactId=test-application \
+  -Dversion=1.0-SNAPSHOT -Dpackage=org.example.client
+cd test-application
+----
+
+The generated `src/main/resources/application.properties` points the `factstore` channel at the local gRPC listener.
+If you changed the server port, update the target here.
+
+[source,properties]
+----
+spring.grpc.client.channel.factstore.target=static://127.0.0.1:9090
+----
+
+== Verify the connection
+
+[source,shell]
+----
+mvn spring-boot:run
+----
+
+Look for `Handshake successful.` followed by a line like this.
+
+[source,text]
+----
+FactCast server time: 2027-01-01T01:06:03.421Z
+----
+
+In `src/main/java/org/example/client/FactusClientApplication.java`, Spring injects `Factus` into the `checkConnection` bean.
+Its `ApplicationRunner` calls `factus.currentTime()`, prints the result and exits.
+The server continues running.
+
+If you generated both applications, continue with xref:ROOT:getting-started/basic-authentication.adoc[Basic authentication].

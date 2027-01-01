@@ -15,6 +15,58 @@
     overflow-wrap: anywhere;
 }
 
+/* Give long configuration keys a full line while preserving the source tables. */
+@media screen {
+    .property-reference .doc table.tableblock,
+    .property-reference .doc table.tableblock > tbody {
+        display: block;
+    }
+
+    .property-reference .doc table.tableblock > thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .property-reference .doc table.tableblock > tbody > tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-top: 1px solid #d5dce2;
+        padding: .7rem;
+        gap: .35rem .8rem;
+    }
+
+    .property-reference .doc table.tableblock td {
+        border: 0;
+        padding: 0;
+    }
+
+    .property-reference .doc table.tableblock td:nth-child(-n+2),
+    .property-reference .doc table.tableblock td:nth-child(3):last-child {
+        grid-column: 1 / -1;
+    }
+
+    .property-reference .doc table.tableblock td:first-child p {
+        font-family: monospace;
+        font-weight: bold;
+        color: #174d8c;
+        user-select: all;
+    }
+
+    .property-reference .doc table.tableblock td:nth-child(3) p::before,
+    .property-reference .doc table.tableblock td:nth-child(4) p::before {
+        content: "Default  ";
+        color: #515960;
+        font-weight: bold;
+    }
+
+    .property-reference .doc table.tableblock td:nth-child(4) p::before {
+        content: "Example  ";
+    }
+}
+
 .datastore-logos img {
     vertical-align: middle;
 }
@@ -422,4 +474,177 @@ body.landing .doc h1.page {
 
 .blog-footer {
     text-align: right;
+}
+
+/* The home page is a short directory. Let its sections share the space normally used by the TOC. */
+.docs-home .toc {
+    display: none;
+}
+
+.docs-home .doc {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1.25rem 2rem;
+    align-content: start;
+}
+
+.docs-home .doc > .home-intro,
+.docs-home .doc > .start-links {
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: center;
+}
+
+.docs-home .home-intro {
+    padding-top: 1.5rem;
+    text-wrap: balance;
+}
+
+.docs-home .home-intro h1 {
+    margin: 0;
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    line-height: 1.3;
+    font-weight: 600;
+}
+
+.docs-home .home-intro .paragraph {
+    margin-top: .35rem;
+}
+
+.docs-home .home-intro em {
+    font-size: 1.05rem;
+}
+
+.docs-home .start-links p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem;
+}
+
+.docs-home .start-links a {
+    padding: .45rem .9rem;
+    border: 1px solid #174d8c;
+    border-radius: .25rem;
+    color: #174d8c;
+    font-weight: 600;
+}
+
+.docs-home .start-links a:first-child {
+    color: white;
+    background: #174d8c;
+}
+
+.docs-home .doc > .sect1 {
+    margin-top: 0;
+    border-top: 2px solid #d5e0ed;
+}
+
+.docs-home .doc h2:not(.discrete) {
+    display: flex;
+    gap: 7px;
+    border: none;
+    margin: .85rem 0 0;
+    padding: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.docs-home .home-explore {
+    --section-icon: url("../img/lucide/telescope.svg");
+}
+
+.docs-home .home-eventstore {
+    --section-icon: url("../img/lucide/database-zap.svg");
+}
+
+.docs-home .home-factus {
+    --section-icon: url("../img/lucide/square-code.svg");
+}
+
+.docs-home .home-operate {
+    --section-icon: url("../img/lucide/activity.svg");
+}
+
+.docs-home .home-badges {
+    grid-column: 1 / -1;
+    padding-block: .75rem;
+    border-bottom: 2px solid #d5e0ed;
+}
+
+.docs-home .doc .home-badges > h2 {
+    display: none;
+}
+
+.docs-home .home-badges p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+.docs-home .home-badges .image {
+    display: flex;
+}
+
+.docs-home .doc .home-badges .image > img {
+    margin-top: 0;
+}
+
+.docs-home .sect1 > h2::before {
+    content: "";
+    flex: 0 0 28px;
+    height: max(1lh, 28px);
+    background: var(--section-icon) left center / 100% auto no-repeat;
+}
+
+.docs-home .doc .paragraph:first-child,
+.docs-home .doc .ulist,
+.docs-home .doc .ulist li + li {
+    margin-top: .35rem;
+}
+
+.docs-home .doc ul {
+    padding-left: 1.1rem;
+}
+
+@media screen and (max-width: 480px) {
+    .docs-home .start-links a {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media screen and (min-width: 1024px) {
+    .docs-home .doc {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: 64rem !important;
+    }
+}
+
+/* Keep the section links and search visible down to the mobile menu breakpoint. */
+@media screen and (min-width: 1024px) {
+    .navbar {
+        font-size: clamp(.78rem, 1.24vw, .88889rem);
+    }
+
+    .navbar-brand .navbar-item:first-child {
+        font-size: clamp(1rem, 1.6vw, 1.22222rem);
+        flex-shrink: 1;
+        padding-right: .5rem;
+    }
+
+    .navbar-menu {
+        flex-shrink: 0;
+    }
+
+    .navbar-end > .navbar-item {
+        padding-inline: clamp(.3rem, 2.5vw - 1.2rem, 1rem);
+    }
+
+    .navbar .search #search-input {
+        width: clamp(120px, 18vw - 64px, 200px);
+        font-size: inherit;
+    }
 }

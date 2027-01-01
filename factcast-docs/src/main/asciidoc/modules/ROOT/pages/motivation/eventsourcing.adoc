@@ -1,0 +1,52 @@
+= Event Sourcing
+
+*Event sourcing* is an architectural pattern in which an application stores the complete, ordered history of changes as events.
+This history is the source of truth.
+The application derives current state by applying the events in order.
+
+image::event-sourcing-replay.svg[Replaying events 1–3 reconstructs an earlier state. Replaying all six events reconstructs the current state.,width=590,align=center]
+
+== From current state to event history
+
+In a current-state model, the database holds the latest values of each record.
+Updates replace previous values, and deletions remove records.
+Reconstructing earlier states requires a separate history.
+
+In an event-sourced model, each event records a change that has already occurred.
+The application appends new events to an event stream.
+Corrections are recorded as additional events, preserving the original sequence of changes.
+
+== Writing and reading state
+
+A *command* requests a change.
+The application evaluates the command against the current state and its business rules.
+If it accepts the change, it appends the resulting events to the event store.
+
+A *projection* builds a view of the data by applying events in sequence.
+The application can store that view and update it incrementally as new events arrive.
+Queries can then read the view directly.
+
+*Replay* applies previously stored events again.
+Replaying the complete stream reconstructs the current state.
+Stopping at a specific position reconstructs the state at that point in the history.
+
+FactCast stores events as xref:ROOT:concepts/anatomy-of-a-fact.adoc[facts].
+Factus provides xref:ROOT:development/factus/projections/index.adoc[projections] to build and maintain views of those facts.
+
+== Independent systems and microservices
+
+Event subscriptions and replay reduce dependencies between https://scs-architecture.org/[self-contained systems] and microservices.
+
+. *Local reads.* Each service can answer queries from its own projections without a synchronous call to the producer.
+. *Independent availability.* A consumer can stop processing and resume from its last recorded position while the producer continues to publish events.
+. *Independent data models.* Each service can choose its own storage technology and organize its data around its queries.
+. *Independent deployment.* A new service can initialize its state from existing events without requiring the producer to export data or republish past changes.
+. *Independent recovery.* A service can correct its projection logic and rebuild its views without modifying the event history or rebuilding other services' views.
+
+Services share a contract for the meaning and xref:ROOT:development/schema-evolution/index.adoc[format of events].
+With asynchronous processing, a projection reflects the events it has processed so far.
+Its xref:ROOT:concepts/guarantees-and-limitations.adoc#visibility[view of the data] may lag behind the event store.
+
+== Further reading
+
+Martin Fowler, https://martinfowler.com/eaaDev/EventSourcing.html[Event Sourcing].
