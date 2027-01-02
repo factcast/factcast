@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="360" viewBox="0 0 562 360" role="img" aria-labelledby="title desc">
+  <title id="title">Registering an owner and a pet with a blank name</title>
+  <desc id="desc">One publication fails validation and stores neither registration. With separate publications, the owner registration commits before FactCast rejects the pet registration.</desc>
+  <defs>
+    <g id="participants">
+      <path d="M50 86V274M206 86V274" stroke="#91a8bf" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <rect x="0" y="48" width="100" height="38" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+      <text x="50" y="72" font-size="15" font-weight="700" fill="#6844a2">PetClinic</text>
+      <rect x="156" y="48" width="100" height="38" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+      <text x="206" y="72" font-size="15" font-weight="700" fill="#195ca3">FactCast</text>
+    </g>
+    <g id="publish">
+      <path d="M52 0H196" stroke="#6844a2" stroke-width="1.8"/>
+      <path d="M204 0l-9-5v10z" fill="#6844a2"/>
+    </g>
+    <g id="rejection">
+      <text x="128" y="234" fill="#a44412" font-weight="700">Rejected</text>
+      <text x="128" y="251" fill="#a44412">Blank pet name</text>
+      <path d="M204 259H60" stroke="#a44412" stroke-width="1.8"/>
+      <path d="M52 259l9-5v10z" fill="#a44412"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="560" height="358" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <path d="M281 16V344" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <g transform="translate(16 0)">
+      <text x="128" y="31" font-size="16" font-weight="700">One publication</text>
+      <use href="#participants"/>
+      <text x="128" y="113" fill="#6844a2" font-weight="700">Publish owner</text>
+      <text x="128" y="131" fill="#6844a2" font-weight="700">and pet together</text>
+      <use href="#publish" y="140"/>
+      <use href="#rejection"/>
+      <rect x="0" y="279" width="256" height="65" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+      <text x="128" y="304" fill="#526c89">Fact log</text>
+      <text x="128" y="327" font-size="15" font-weight="700">Neither registration stored</text>
+    </g>
+    <g transform="translate(290 0)">
+      <text x="128" y="31" font-size="16" font-weight="700">Two publications</text>
+      <use href="#participants"/>
+      <text x="128" y="113" fill="#6844a2" font-weight="700">Publish owner</text>
+      <use href="#publish" y="122"/>
+      <text x="128" y="149" fill="#00786f" font-weight="700">Owner registered</text>
+      <path d="M204 158H60" stroke="#00786f" stroke-width="1.8"/>
+      <path d="M52 158l9-5v10z" fill="#00786f"/>
+      <text x="128" y="190" fill="#6844a2" font-weight="700">Publish pet</text>
+      <use href="#publish" y="199"/>
+      <use href="#rejection"/>
+      <rect x="0" y="279" width="256" height="65" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+      <text x="128" y="304" fill="#526c89">Fact log</text>
+      <text x="128" y="327" font-size="15" font-weight="700" fill="#00786f">OwnerRegistered only</text>
+    </g>
+  </g>
+</svg>

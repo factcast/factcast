@@ -18,6 +18,12 @@ If a projection is ahead of the log or its position is uncertain, xref:ROOT:deve
 . Record how much history you recovered and how long recovery took, including replay.
 Review any external effects after the restore point before resuming processing. Restoring facts cannot undo those effects.
 
+In this example, the restored log ends at fact D. All six facts match the projection.
+If the projection state and saved position both reflect fact B, replay C and D.
+If the state already includes E or F, moving the saved position back to D would leave those changes in the projection.
+
+image::restore-positions.svg["The restored log ends at D. A projection saved at B can replay C and D. Verify the state of a projection at D. Rebuild a projection at F in separate storage.",width=700,align=center,role=structural-diagram,link=self]
+
 [#large-stores]
 
 == Check migrations on large stores

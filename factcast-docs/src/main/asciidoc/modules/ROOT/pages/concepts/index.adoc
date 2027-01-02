@@ -59,6 +59,12 @@ All these subscription types rely on a streaming transport which uses (at the ti
 Alongside matching facts, the server sends signals that describe the progress and status of a subscription.
 The Java client exposes these signals through `FactObserver` callbacks, except for the subscription keepalive.
 
+This follow subscription starts after fact 2 with fast-forward enabled.
+Only facts 3 and 5 match during catch-up. The server sends the position of fact 7, the initial horizon, without delivering its payload.
+Fact 8 matches and arrives in follow mode.
+
+image::subscription-signals.svg["FactCast reports a start serial of 2 and a horizon of 7, delivers facts 3 and 5, fast-forwards to the position of fact 7 and signals catch-up. Fact 8 follows.",width=700,align=center,role=structural-diagram,link=self]
+
 *Fact stream information* — `onFactStreamInfo(info)`::
 The Java subscription builder requests `FactStreamInfo` by default.
 The server sends it once before replay begins.

@@ -115,7 +115,11 @@ Only the successful attempt runs its `tx.onSuccess` callback.
 
 == Atomic publication without a lock
 
-What happens if you register an owner and a pet in one call to `factus.publish`?
+When you register an owner and a pet in one call to `factus.publish`, FactCast stores both registrations or neither.
+With separate calls, the owner registration can commit before the pet registration fails.
+
+image::petclinic-atomic-publication.svg["A blank pet name causes FactCast to reject both registrations in a single publication. With two separate publications, the owner registration remains in the fact log.",width=700,align=center,role=structural-diagram,link=self]
+
 This test from {tests}/service/PetClinicUseCasesIntegrationTest.java[PetClinicUseCasesIntegrationTest] pairs a valid owner registration with a pet whose name is blank.
 It constructs the pet event directly so the invalid name reaches the store's schema validator.
 
@@ -126,7 +130,6 @@ include::example$petclinic/PetClinicUseCasesIntegrationTest.java[tag=atomic-publ
 
 Both events carry the new owner's UUID.
 The test reads the fact stream and finds neither registration because FactCast rejected the entire list.
-Two separate calls to `publish` would have left the owner registered.
 
 The {walkthrough}#atomic-publication-when-registering-a-vet[vet registration example] adds xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking] because another request could delete a selected specialty before publication.
 The lock lets Factus retry the decision if the relevant facts change.
