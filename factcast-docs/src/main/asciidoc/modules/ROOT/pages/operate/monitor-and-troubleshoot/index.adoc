@@ -1,14 +1,14 @@
 = Monitor and troubleshoot
 
 Collect xref:ROOT:reference/server-metrics.adoc[server metrics] and xref:ROOT:reference/factus-metrics.adoc[Factus metrics] over the same time window.
-Record normal publish latency, committed facts per second, catch-up duration and live processing latency for your workload.
-Compare an incident with a similar traffic period and separate clients replaying history from those following live events.
+Record normal publish latency, committed facts per second, catch-up duration and event processing latency in follow mode for your workload.
+Compare an incident with a similar traffic period and separate clients replaying history from those in follow mode.
 
 [#measurement-points]
 
 == Where to measure latency
 
-image::publication-delivery-metrics.svg["Check queue, transaction and lock times for publication. The server counts facts sent. Factus measures live latency at receipt, before the projection handler runs.",width=700,align=center,role=structural-diagram]
+image::publication-delivery-metrics.svg["Check queue, transaction and lock times for publication. The server counts facts sent. In follow mode, Factus measures latency when it receives a fact, before the projection handler runs.",width=700,align=center,role=structural-diagram]
 
 . xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[Publication timers] distinguish queue delays from transaction time. Transaction time already includes lock acquisition.
 . xref:ROOT:reference/server-metrics.adoc#_server_calls[Server delivery] counts facts sent to subscribers. A rising count confirms outbound traffic, but does not confirm that a projection applied the facts.
@@ -57,8 +57,8 @@ Check whether the workload uses the publication queue before interpreting queue 
 
 . Check the namespace, type, aggregate ID and xref:ROOT:concepts/fact-specifications.adoc#specification[other filters] against the fact header.
 Check the projection's xref:ROOT:development/factus/projections/initial-position.adoc[saved position] and whether the fact was xref:ROOT:concepts/fact-exclusion.adoc[excluded].
-. Distinguish initial catch-up from live delivery using xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry.adoc[subscription lifecycle events].
-`subscribe-follow` measures subscription creation. Check the server's `factsSent` counter for outbound traffic and Factus `event_processing_latency` for live delivery after catch-up.
+. Distinguish initial catch-up from follow mode using xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry.adoc[subscription lifecycle events].
+`subscribe-follow` measures subscription creation. Check the server's `factsSent` counter for outbound traffic and Factus `event_processing_latency` for latency in follow mode.
 . If many followers stall together, check `missedRoundtrip` and `notifyRoundTripLatency` for problems in the xref:ROOT:reference/server-metrics.adoc#store[PostgreSQL notification path].
 For xref:ROOT:operate/installation-and-deployment/deployment-options.adoc#replica[read-only FactCast instances on a replica], check replication lag and the xref:ROOT:reference/server-properties.adoc#notifications[safety poll threshold].
 Follow subscriptions work without Redis Pub/Sub.

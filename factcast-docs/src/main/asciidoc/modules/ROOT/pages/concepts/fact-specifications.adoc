@@ -30,10 +30,13 @@ In many cases, this filtering is already sufficient to reduce the number of miss
 
 === Specification
 
-In order to efficiently select matching facts from the Database, a consumer should provide precise information about which facts match, and which do not.
+Each `FactSpec` combines its filter conditions with **AND**.
+When a subscription contains several specifications, FactCast combines them with **OR**.
 
-In order to do that, a list of FactSpec-Objects is transferred on subscription.
-Any fact that matches **ANY ONE** of the specifications, will be sent to the consumer.
+For example, a PetClinic subscription can request both registrations and bookings for owner B.
+Both specifications include the owner's UUID. Each selects a different fact type.
+
+image::fact-specification-fields.svg["The first specification selects PetRegistered facts for one owner and requests version 1. Adding a second specification for VisitBooked returns matching facts of either type in publication order.",width=700,align=center,role=structural-diagram,link=self]
 
 In the Java client, start with `FactSpec.ns(...)`. The other methods are optional.
 The xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart] uses `FactSpec.ns("users").type("UserCreated").version(3)`.
@@ -50,8 +53,6 @@ The xref:ROOT:stage-orphaned-content/java-quickstart.adoc[Java quickstart] uses 
 |`metaExists`, `metaDoesNotExist` |String key |Require the presence or absence of a metadata key.
 |`filterScript` |`FilterScript` |Apply a scripted predicate after filtering.
 |===
-
-Of course, **all** the requirements defined in a FactSpec have to be met for a fact to be matched.
 
 == Post-Query Filtering / Scripted Predicates
 

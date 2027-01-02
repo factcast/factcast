@@ -7,8 +7,11 @@ Prior to the migration to version 0.13.0 this mechanism was called `blacklisting
 In rare occasions it can happen that one or more facts were emitted that are broken in a way that makes it necessary to
 remove them from the fact stream altogether. Events including or referencing malware might be an example.
 
-**Exclusion** provides a way to prevent single Facts from being delivered to
-any consumers, without the need to actually delete them from the history.
+**Exclusion** prevents future delivery of a fact while retaining it in the log.
+In this example, the first consumer processed fact 3 before its exclusion.
+A later replay skips directly from fact 2 to fact 4.
+
+image::fact-exclusion-replay.svg["All five facts remain in the log. A consumer that already applied fact 3 keeps its effects. A new replay after exclusion receives facts 1, 2, 4 and 5.",width=700,align=center,role=structural-diagram,link=self]
 
 [WARNING]
 Please remember that removing or altering facts that already got emitted from the fact stream, no matter if through

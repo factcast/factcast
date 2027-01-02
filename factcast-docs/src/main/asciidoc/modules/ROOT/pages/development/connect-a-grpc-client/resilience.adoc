@@ -3,27 +3,21 @@
 
 == Resilience Approach
 
-In order to make it easier for clients to deal with errors, we try to mitigate connection or network errors,
-or RetryableExceptions in general by just retrying.
-There are two types of gRPC communication within the FactCast gRPC API:
+The gRPC client retries eligible failures on both synchronous calls and streaming subscriptions.
+For a subscription, it also tracks the last fact that the observer processed successfully.
 
-- synchronous, request / response
-- asynchronous, request / streaming response
+In this example, the connection fails after the observer processes the first five of ten matching facts.
+The client records the UUID of fact 5 in memory when the observer returns successfully.
+On retry, it requests the same stream starting after that UUID. The next matching fact is fact 6.
 
-While the first can be mitigated easily by retrying the call, things get more complicated in an asynchronous, streaming
-scenario.
-Imagine a subscription to particular facts (let's say 10) from scratch, where after 5 successfully received facts
-the network connection fails. Now simply retrying would mean to receive those 5 facts again, which is not only wasteful,
-but also hard to handle, as you'd need to skip those rather than process them a second time.
-Here the FactCast gRPC client keeps track of the facts successfully processed and resubscribes to the ones missing.
-In this example, it'll try to subscribe to the same fact stream but starting after the fifth fact.
+image::grpc-subscription-retry.svg["The observer processes facts 1 to 5. The gRPC client records the ID of fact 5 in memory. After a disconnect, it resumes after that ID and delivers facts 6 to 10.",width=700,align=center,role=structural-diagram,link=self]
 
-Resilience is supposed to "just work" and let you deal with just the non-transient errors.
-This is why it is enabled by default with sane defaults.
+The gRPC client enables retries by default.
 See xref:ROOT:reference/grpc-client-properties.adoc#factcast-client-specific[client retry settings] for the interval, attempt limit and time window.
 
-If you want to disable it completely for any reason, you always can set:
+To disable retries, set the following client property.
 
+[source,properties]
 ----
 factcast.grpc.client.resilience.enabled=false
 ----

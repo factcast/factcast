@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="321" viewBox="0 0 562 321" role="img" aria-labelledby="title desc">
+  <title id="title">Commit projection state and position together</title>
+  <desc id="desc">Within one transaction the projection updates its model for fact 1 and saves the position of fact 1. Both changes become visible together at commit.</desc>
+  <rect x="1" y="1" width="560" height="319" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="27" y="71" width="508" height="169" rx="9" fill="#e6f0fc" stroke="#80aadd" stroke-width="1"/>
+    <path d="M109 51V246" stroke="#91a8bf" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+    <rect x="24" y="15" width="170" height="37" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+    <text x="109" y="38.5" fill="#6844a2" font-weight="700" font-size="15">Projection</text>
+    <path d="M453 51V246" stroke="#91a8bf" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+    <rect x="368" y="15" width="170" height="37" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="453" y="38.5" fill="#195ca3" font-weight="700" font-size="15">External store</text>
+    <rect x="209" y="59" width="144" height="31" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="281" y="79.5" fill="#172f4d" font-weight="700">One transaction</text>
+    <path d="M111 121H445" stroke="#172f4d" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M451 121l-8 -4.5v9z" fill="#172f4d"/>
+    <text x="281" y="113" fill="#172f4d" font-weight="700">Update the model for fact 1</text>
+    <path d="M111 164H445" stroke="#172f4d" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M451 164l-8 -4.5v9z" fill="#172f4d"/>
+    <text x="281" y="156" fill="#172f4d" font-weight="700">Save the position of fact 1</text>
+    <path d="M111 207H445" stroke="#00786f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M451 207l-8 -4.5v9z" fill="#00786f"/>
+    <text x="281" y="199" fill="#00786f" font-weight="700">Commit both changes</text>
+    <path d="M281 241V256" stroke="#526c89" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M281 262l-4.5 -8h9z" fill="#526c89"/>
+    <rect x="92" y="267" width="378" height="38" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="281" y="291" fill="#00786f" font-weight="700" font-size="15">Model and position both reflect fact 1</text>
+  </g>
+</svg>

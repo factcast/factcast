@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="250" viewBox="0 0 562 250" role="img" aria-labelledby="title desc">
+  <title id="title">Server telemetry for two subscription lifecycles</title>
+  <desc id="desc">After Connect and Catchup, a finite subscription emits Complete. A continuous subscription emits Follow and enters follow mode. Both emit Close when the stream closes.</desc>
+  <rect x="1" y="1" width="560" height="248" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <text x="16" y="31" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">Finite subscription</text>
+    <text x="16" y="152" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">Continuous subscription</text>
+    <path d="M16 124H546" stroke="#d6e0ed" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="16" y="48" width="108" height="37" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+    <text x="70" y="71.5" fill="#6844a2" font-weight="700" font-size="15">Connect</text>
+    <path d="M128 66H141" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M147 66l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="151" y="48" width="108" height="37" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="205" y="71.5" fill="#195ca3" font-weight="700" font-size="15">Catchup</text>
+    <path d="M263 66H276" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M282 66l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="286" y="48" width="116" height="37" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="344" y="71.5" fill="#00786f" font-weight="700" font-size="15">Complete</text>
+    <path d="M406 66H420" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M426 66l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="430" y="48" width="108" height="37" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="484" y="71.5" fill="#172f4d" font-weight="700" font-size="15">Close</text>
+    <text x="137" y="109" fill="#526c89">Historical replay</text>
+    <text x="410" y="109" fill="#526c89">Ends after catch-up</text>
+    <rect x="16" y="169" width="108" height="37" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+    <text x="70" y="192.5" fill="#6844a2" font-weight="700" font-size="15">Connect</text>
+    <path d="M128 187H141" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M147 187l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="151" y="169" width="108" height="37" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="205" y="192.5" fill="#195ca3" font-weight="700" font-size="15">Catchup</text>
+    <path d="M263 187H276" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M282 187l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="286" y="169" width="116" height="37" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="344" y="192.5" fill="#00786f" font-weight="700" font-size="15">Follow</text>
+    <path d="M406 187H420" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M426 187l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="430" y="169" width="108" height="37" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="484" y="192.5" fill="#172f4d" font-weight="700" font-size="15">Close</text>
+    <text x="137" y="230" fill="#526c89">Historical replay</text>
+    <text x="410" y="230" fill="#526c89">Follow mode until close</text>
+  </g>
+</svg>

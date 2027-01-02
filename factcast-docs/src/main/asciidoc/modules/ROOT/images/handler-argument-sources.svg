@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="330" viewBox="0 0 562 330" role="img" aria-labelledby="title desc">
+  <title id="title">How Factus supplies handler arguments</title>
+  <desc id="desc">For a PetRegisteredV1 handler, Factus deserializes the payload into the event, supplies the fact ID as a UUID and combines that ID with the serial number for the stream position.</desc>
+  <rect x="1" y="1" width="560" height="328" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="14" y="15" width="534" height="51" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+    <text x="281" y="36" fill="#6844a2" font-weight="700" font-size="15">@Handler</text>
+    <text x="281" y="55" fill="#6844a2">void apply(PetRegisteredV1 event, UUID factId, FactStreamPosition position)</text>
+    <text x="21" y="94" fill="#195ca3" font-weight="700" font-size="15" text-anchor="start">Source in the fact</text>
+    <text x="307" y="94" fill="#00786f" font-weight="700" font-size="15" text-anchor="start">Handler argument</text>
+    <rect x="15" y="105" width="216" height="62" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="27" y="129" fill="#195ca3" font-weight="700" font-size="15" text-anchor="start">JSON payload</text>
+    <text x="27" y="150" fill="#172f4d" text-anchor="start">ownerId, petId, petTypeId, …</text>
+    <path d="M236 136H285" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M291 136l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="296" y="105" width="250" height="62" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="308" y="129" fill="#00786f" font-weight="700" font-size="15" text-anchor="start">PetRegisteredV1 event</text>
+    <text x="308" y="150" fill="#172f4d" text-anchor="start">Deserialized event</text>
+    <rect x="15" y="179" width="216" height="62" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="27" y="203" fill="#195ca3" font-weight="700" font-size="15" text-anchor="start">Fact ID</text>
+    <text x="27" y="224" fill="#172f4d" text-anchor="start">id</text>
+    <path d="M236 210H285" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M291 210l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="296" y="179" width="250" height="62" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="308" y="203" fill="#00786f" font-weight="700" font-size="15" text-anchor="start">UUID factId</text>
+    <text x="308" y="224" fill="#172f4d" text-anchor="start">Identifies the registration fact</text>
+    <rect x="15" y="253" width="216" height="62" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="27" y="277" fill="#195ca3" font-weight="700" font-size="15" text-anchor="start">Fact ID and serial</text>
+    <text x="27" y="298" fill="#172f4d" text-anchor="start">id, meta._ser</text>
+    <path d="M236 284H285" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M291 284l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="296" y="253" width="250" height="62" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="308" y="277" fill="#00786f" font-weight="700" font-size="15" text-anchor="start">FactStreamPosition position</text>
+    <text x="308" y="298" fill="#172f4d" text-anchor="start">Fact ID and position in the log</text>
+  </g>
+</svg>

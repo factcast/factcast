@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="310" viewBox="0 0 562 310" role="img" aria-labelledby="title desc">
+  <title id="title">Position writes for the same three facts</title>
+  <desc id="desc">Three single-fact transactions each write a position. One batch of three applies all three facts and writes only the final position, after fact 3.</desc>
+  <rect x="1" y="1" width="560" height="308" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <text x="142.5" y="30" fill="#6844a2" font-weight="700" font-size="16">bulkSize = 1</text>
+    <text x="142.5" y="52" fill="#526c89">Three transactions</text>
+    <text x="29" y="80" fill="#172f4d" font-weight="700" text-anchor="start">Model update</text>
+    <text x="256" y="80" fill="#172f4d" font-weight="700" text-anchor="end">Position write</text>
+    <rect x="14" y="92" width="257" height="54" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2"/>
+    <rect x="26" y="102" width="88" height="34" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="70" y="124" fill="#172f4d" font-weight="700">Fact 1</text>
+    <path d="M120 119H144" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 119l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="155" y="102" width="104" height="34" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="207" y="124" fill="#00786f" font-weight="700">After fact 1</text>
+    <rect x="14" y="152" width="257" height="54" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2"/>
+    <rect x="26" y="162" width="88" height="34" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="70" y="184" fill="#172f4d" font-weight="700">Fact 2</text>
+    <path d="M120 179H144" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 179l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="155" y="162" width="104" height="34" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="207" y="184" fill="#00786f" font-weight="700">After fact 2</text>
+    <rect x="14" y="212" width="257" height="54" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2"/>
+    <rect x="26" y="222" width="88" height="34" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="70" y="244" fill="#172f4d" font-weight="700">Fact 3</text>
+    <path d="M120 239H144" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 239l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="155" y="222" width="104" height="34" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="207" y="244" fill="#00786f" font-weight="700">After fact 3</text>
+    <text x="142.5" y="292" fill="#00786f" font-weight="700" font-size="15">3 position writes</text>
+    <text x="419.5" y="30" fill="#6844a2" font-weight="700" font-size="16">bulkSize = 3</text>
+    <text x="419.5" y="52" fill="#526c89">One transaction</text>
+    <text x="306" y="80" fill="#172f4d" font-weight="700" text-anchor="start">Model update</text>
+    <text x="533" y="80" fill="#172f4d" font-weight="700" text-anchor="end">Position write</text>
+    <rect x="291" y="92" width="257" height="174" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2"/>
+    <rect x="303" y="102" width="88" height="34" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="347" y="124" fill="#172f4d" font-weight="700">Fact 1</text>
+    <path d="M347 139V153" stroke="#526c89" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M347 159l-4.5 -8h9z" fill="#526c89"/>
+    <rect x="303" y="162" width="88" height="34" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="347" y="184" fill="#172f4d" font-weight="700">Fact 2</text>
+    <path d="M347 199V213" stroke="#526c89" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M347 219l-4.5 -8h9z" fill="#526c89"/>
+    <rect x="303" y="222" width="88" height="34" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="347" y="244" fill="#172f4d" font-weight="700">Fact 3</text>
+    <path d="M397 239H421" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M427 239l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="432" y="222" width="104" height="34" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="484" y="244" fill="#00786f" font-weight="700">After fact 3</text>
+    <text x="419.5" y="292" fill="#00786f" font-weight="700" font-size="15">1 position write</text>
+    <path d="M281 14V296" stroke="#d6e0ed" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

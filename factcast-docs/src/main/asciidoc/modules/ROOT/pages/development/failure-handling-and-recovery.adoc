@@ -125,7 +125,7 @@ If the second transaction did not commit, the last saved position is 5. On resta
 |If the state is ahead, replay can apply a change twice. If the position is ahead, replay can skip a change. Reconcile both or rebuild from a known good starting point.
 
 |Only process-local state, lost on restart
-|A fresh projection uses its xref:ROOT:development/factus/projections/initial-position.adoc[initial position]. The default replays matching history. `fromNow()` skips earlier facts, including changes made during downtime.
+|A fresh projection uses its xref:ROOT:development/factus/projections/initial-position.adoc[initial position]. The default replays matching history. `fromNowOn()` skips earlier facts, including changes made during downtime.
 |===
 
 For the local email directory, create a fresh `UserEmailsFactusProjection`, call `factus.update` and check that Pinky's address is absent and the Brain's is still present.
@@ -138,7 +138,7 @@ A new publication that fails schema validation raises `FactValidationException`.
 A historical fact can be valid in its original version and still fail when a reader requests another version.
 
 {server-tests}/ExceptionHandlingV4.java[ExceptionHandlingV4] stores a version 1 `UserCreated` fact and requests version 2.
-The broken transformation produces a `TransformationException` during a managed update and reaches `onError` on subscriptions, both during catch-up and while following live events.
+The broken transformation produces a `TransformationException` during a managed update and reaches `onError` on subscriptions, both during catch-up and in follow mode.
 
 . Read the original with `fc.fetchById(id)`. Reproduce the reader's request with `fc.fetchByIdAndVersion(id, 2)`.
 . If conversion fails, check the xref:ROOT:development/schema-evolution/index.adoc[transformation path] and deploy the corrected registry files. If conversion succeeds, test deserialization and the handler with that result.
@@ -159,12 +159,12 @@ A client can still have a gRPC connection to the server while the server has los
 In that test, `factus.update` throws a `RetryableException` with gRPC status `UNKNOWN`. Other failures can surface differently.
 
 After restoring database connectivity, check the xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#subscriptions[notification path] and <<publish,reconcile uncertain publications>>.
-Retry failed managed updates from consistent state. For a live subscription, let the xref:ROOT:development/connect-a-grpc-client/resilience.adoc[resilient client] reconnect.
+Retry failed managed updates from consistent state. For a continuous subscription, let the xref:ROOT:development/connect-a-grpc-client/resilience.adoc[resilient client] reconnect.
 If it has given up, start a replacement from the saved position. Verify that a new matching fact reaches the view.
 
 === What a reconnect remembers
 
-In {client-tests}/SubscriptionReconnectionITest.java[SubscriptionReconnectionITest], `fromNowProjectionResumesOnReconnect` starts with existing history and receives a position.
+In {client-tests}/SubscriptionReconnectionITest.java[SubscriptionReconnectionITest], `fromNowOnProjectionResumesOnReconnect` starts with existing history and receives a position.
 The test cuts the subscription's connection, stores a fact and restores the connection.
 The projection processes the missed fact and a new one without choosing a fresh starting point.
 

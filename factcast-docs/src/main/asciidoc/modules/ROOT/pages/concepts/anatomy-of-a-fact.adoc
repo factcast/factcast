@@ -9,7 +9,12 @@ We decided to use the term fact over Domain-Event because we want to highlight t
 
 Obviously, a fact is history and cannot be changed, after it happened. This is one of the cornerstones of EventSourcing and provides us with facts being **immutable**, which plays an important role when it comes to caching.
 
-Facts consist of two JSON documents: Header and Payload.
+A fact consists of two JSON documents, the header and the payload.
+In this xref:ROOT:development/factus/introduction.adoc#eventobjects[PetClinic registration], the header lists three aggregate IDs.
+The payload identifies which ID belongs to the owner, the pet and the pet type.
+The diagram abbreviates UUIDs and shows selected fields.
+
+image::pet-registration-fact.svg["The header identifies the fact, schema and three aggregates. The payload assigns each aggregate ID a role and records the name Max and birth date 2020-02-29.",width=700,align=center,role=structural-diagram,link=self]
 
 [#the-header]
 

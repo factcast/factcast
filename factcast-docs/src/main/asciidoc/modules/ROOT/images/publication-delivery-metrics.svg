@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="562" height="348" viewBox="0 0 562 348" role="img" aria-labelledby="title desc">
-  <title id="title">Where to measure publication and live delivery</title>
-  <desc id="desc">Check queue, transaction and lock times for publication. The server counts facts sent. Factus measures live latency at receipt, before the projection handler runs.</desc>
+  <title id="title">Measuring publication and latency in follow mode</title>
+  <desc id="desc">Check queue, transaction and lock times for publication. The server counts facts sent. In follow mode, Factus measures latency when it receives a fact, before the projection handler runs.</desc>
   <rect x="1" y="1" width="560" height="346" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
   <g font-family="Arial, Helvetica, sans-serif">
     <g transform="translate(70 50) scale(1)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>

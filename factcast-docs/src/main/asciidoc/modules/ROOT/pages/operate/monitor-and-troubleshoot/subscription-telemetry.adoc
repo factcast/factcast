@@ -1,19 +1,21 @@
 = Subscription telemetry
 :icons: font
 
-Use these events to distinguish a subscription still catching up from one already following live facts.
+Use these events to determine whether a subscription is still catching up or has entered follow mode.
 See xref:ROOT:operate/monitor-and-troubleshoot/index.adoc#subscriptions[troubleshooting a stale projection] for related metrics.
 
 The telemetry events are emitted using a dedicated internal https://github.com/google/guava/wiki/EventBusExplained[Guava EventBus].
 
 == Subscription Lifecycle Events
 
-Currently, the factcast-store module emits an event on each phase of the subscription lifecycle (see
-`org.factcast.store.internal.telemetry.PgStoreTelemetry`):
+The diagram shows the events that `PgStoreTelemetry` emits for two subscriptions that finish catching up.
+A finite subscription completes after catch-up. A continuous subscription enters follow mode and receives new matching facts as they arrive.
+
+image::subscription-telemetry-lifecycle.svg["After Connect and Catchup, a finite subscription emits Complete. A continuous subscription emits Follow and enters follow mode. Both emit Close when the stream closes.",width=700,align=center,role=structural-diagram,link=self]
 
 - `PgStoreTelemetry.Connect` signals the start of a subscription.
 - `PgStoreTelemetry.Catchup` signals that the subscription has caught up.
-- `PgStoreTelemetry.Follow` signals that a continuous subscription has started following live facts.
+- `PgStoreTelemetry.Follow` signals that a continuous subscription has entered follow mode.
 - `PgStoreTelemetry.Complete` signals that a finite subscription has finished.
 - `PgStoreTelemetry.Close` signals that the subscription stream has closed.
 
@@ -52,4 +54,4 @@ public class SubscriptionLogger {
 ----
 
 For a complete example, follow the xref:ROOT:operate/monitor-and-troubleshoot/subscription-telemetry-in-actuator.adoc[Actuator walkthrough].
-It shows how to register a listener and display the time each active subscription has spent following live facts.
+It shows how to register a listener and display the time each active subscription has spent in follow mode.

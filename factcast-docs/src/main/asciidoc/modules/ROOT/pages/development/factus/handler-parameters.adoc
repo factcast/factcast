@@ -1,21 +1,30 @@
 = Handler Parameters
 :icons: font
 
-Inside projections, Factus uses xref:ROOT:development/factus/projections/index.adoc#projections-in-general[methods annotated with `@Handler` or `@HandlerFor`]
-to process events. These methods allow various parameters, also in combination, which can serve as "input" during event handling.
+Each xref:ROOT:development/factus/projections/index.adoc#projections-in-general[handler method] must declare at least one parameter.
+You can add as many optional <<_common_handler_parameters,common handler parameters>> as you need.
+Factus supplies each argument by type and annotation, so parameter order is flexible.
+
+* `@Handler` requires exactly one parameter whose type implements `EventObject`. Factus finds it in any position. In `void apply(PetRegisteredV1 event, UUID factId)`, only `event` is required.
+* `@HandlerFor` specifies which facts to handle in the annotation. Use `void apply(Fact fact, UUID factId)` to receive the full fact and its ID, or `void apply(UUID factId)` if you only need the ID.
+
+In the diagram below, the `UUID` parameter identifies the xref:ROOT:concepts/anatomy-of-a-fact.adoc[registration fact].
+Use `event.petId()` to identify the pet and `event.ownerId()` to identify its owner.
+
+image::handler-argument-sources.svg["For a PetRegisteredV1 handler, Factus deserializes the payload into the event, supplies the fact ID as a UUID and combines that ID with the serial number for the stream position.",width=700,align=center,role=structural-diagram,link=self]
 
 == Common Handler Parameters
 
 [cols="1,1,1,1", options="header"]
 |===
-|Parameter Type & Annotation |Description |Valid on @Handler |Valid on @HandlerFor
-|`Fact` |Provides access to all xref:ROOT:concepts/anatomy-of-a-fact.adoc[fact] details including header (JSON) and payload (JSON) |yes |yes
-|`FactHeader` |The xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[fact header]. Provides access to event namespace, type, version, meta entries and others |yes |yes
-|`UUID` |The xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[fact ID of the fact header] |yes |yes
-|`FactStreamPosition` |The FactStreamPosition that identifies the position of the given fact in the global fact stream |yes |yes
-|`@Nullable @Meta("foo") String` |If present, the value of the fact-header's meta object attribute "foo", otherwise null |yes |yes
-|`@Meta("foo") Optional<String> ` |If present, the value of the fact-header's meta object attribute "foo" wrapped in an Optional, otherwise Optional.empty |yes |yes
-|`? extends EventObject` |An instance of a concrete class xref:ROOT:development/factus/introduction.adoc#eventobjects[implementing `EventObject`]. |yes |no
+|Parameter type and annotation |Description |`@Handler` |`@HandlerFor`
+|Concrete `EventObject` type |The payload deserialized into the declared xref:ROOT:development/factus/introduction.adoc#eventobjects[event type]. |Required exactly once |Optional
+|`Fact` |The complete xref:ROOT:concepts/anatomy-of-a-fact.adoc[fact], including its header and JSON payload. |Optional |Optional
+|`FactHeader` |The xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[fact header], including namespace, type, version and metadata. |Optional |Optional
+|`UUID` |The fact ID from the header. |Optional |Optional
+|`FactStreamPosition` |The fact's position in the global fact stream. |Optional |Optional
+|`@Nullable @Meta("foo") String` |The value of the metadata key `foo`, or `null` if absent. |Optional |Optional
+|`@Meta("foo") Optional<String>` |The value of the metadata key `foo` wrapped in an `Optional`, or `Optional.empty()` if absent. |Optional |Optional
 |===
 
 == Extras on Redis Atomic Projections
@@ -73,7 +82,8 @@ The next section introduces a more direct alternative.
 
 === @HandlerFor
 
-The `@HandlerFor` annotation allows only direct access to the fact data like header or payload without any deserialization.
+With `@HandlerFor`, you can read the header or raw JSON payload directly.
+If you declare an event object parameter, Factus deserializes the payload into that type. Choose a type compatible with every fact the annotation matches.
 
 [source,java]
 ----
@@ -87,7 +97,7 @@ void applySomethingAdded(Fact fact) {
 
 // also here, multiple parameters can be used
 @HandlerFor(ns = "test", type = "SomethingRemoved", version = 2)
-void applySomethingRemoved(FactHeader factHeader, UUID factId, Fact fact) {
+void applySomethingRemoved(Fact fact, FactHeader factHeader, UUID factId) {
     ...
 }
 ----

@@ -2,7 +2,7 @@
 :icons: font
 
 Start with one writable FactCast server and a PostgreSQL primary.
-For xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[production deployments], choose where services publish facts, replay history and follow live updates.
+For xref:ROOT:operate/installation-and-deployment/deploy-a-production-server.adoc[production deployments], choose where services publish facts and where FactCast reads them during catch-up and in follow mode.
 
 Multiple services can share a FactCast endpoint. Stacked cards represent one or more FactCast instances serving the same role.
 Each diagram shows one writable PostgreSQL primary.
@@ -47,7 +47,7 @@ The endpoints separate read-only services from publishers. Catch-up and follow q
 
 image::deployment-read-only-replica.svg["Three services use the writable endpoint. Two read-only services follow facts through FactCast instances that poll the replica. Redis Pub/Sub is optional.",width=700,align=center,role=deployment-diagram]
 
-Point the read-only FactCast instances at a PostgreSQL read replica to move both historical and live reads off the primary.
+Point the read-only FactCast instances at a PostgreSQL read replica to offload reads during both catch-up and follow mode.
 Services that publish facts continue to use the read-write endpoint.
 
 *Follow subscriptions work without Redis Pub/Sub.*
@@ -132,7 +132,7 @@ factcast:
 
 image::deployment-catch-up-offload.svg["Three services use a read-write FactCast endpoint. Phase 1 reads from the replica. Writes, phase 2 and follow use the primary.",width=700,align=center,role=deployment-diagram]
 
-Use this configuration when services replay large histories and need low latency for live events.
+Use this configuration when services replay large histories and need low latency in follow mode.
 Services publish and subscribe through the same read-write FactCast endpoint.
 Each FactCast instance connects to both databases.
 

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="264" viewBox="0 0 562 264" role="img" aria-labelledby="title desc">
+  <title id="title">Which matching facts a projection processes</title>
+  <desc id="desc">A to D exist at startup. fromScratch() replays all four, from(B) replays C and D, and fromNowOn() skips all four. A saved position at C takes precedence and resumes with D. All four subscriptions process E and F as they arrive.</desc>
+  <rect x="1" y="1" width="560" height="262" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <text x="298" y="29" fill="#195ca3" font-weight="700" font-size="15">Already published</text>
+    <text x="479" y="29" fill="#00786f" font-weight="700" font-size="15">New facts</text>
+    <path d="M414 16V214" stroke="#879eb9" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+    <text x="16" y="66" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">fromScratch()</text>
+    <path d="M181 61H539" stroke="#8fa6c0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M545 61l-8 -4.5v9z" fill="#8fa6c0"/>
+    <rect x="194" y="46" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="211" y="66" fill="#195ca3" font-weight="700">A</text>
+    <rect x="252" y="46" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="269" y="66" fill="#195ca3" font-weight="700">B</text>
+    <rect x="310" y="46" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="327" y="66" fill="#195ca3" font-weight="700">C</text>
+    <rect x="368" y="46" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="385" y="66" fill="#195ca3" font-weight="700">D</text>
+    <rect x="426" y="46" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="443" y="66" fill="#00786f" font-weight="700">E</text>
+    <rect x="484" y="46" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="501" y="66" fill="#00786f" font-weight="700">F</text>
+    <text x="16" y="111" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">from(B)</text>
+    <path d="M181 106H539" stroke="#8fa6c0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M545 106l-8 -4.5v9z" fill="#8fa6c0"/>
+    <rect x="194" y="91" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="211" y="111" fill="#526c89">A</text>
+    <rect x="252" y="91" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="269" y="111" fill="#526c89">B</text>
+    <rect x="310" y="91" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="327" y="111" fill="#195ca3" font-weight="700">C</text>
+    <rect x="368" y="91" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="385" y="111" fill="#195ca3" font-weight="700">D</text>
+    <rect x="426" y="91" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="443" y="111" fill="#00786f" font-weight="700">E</text>
+    <rect x="484" y="91" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="501" y="111" fill="#00786f" font-weight="700">F</text>
+    <text x="16" y="156" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">fromNowOn()</text>
+    <path d="M181 151H539" stroke="#8fa6c0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M545 151l-8 -4.5v9z" fill="#8fa6c0"/>
+    <rect x="194" y="136" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="211" y="156" fill="#526c89">A</text>
+    <rect x="252" y="136" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="269" y="156" fill="#526c89">B</text>
+    <rect x="310" y="136" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="327" y="156" fill="#526c89">C</text>
+    <rect x="368" y="136" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="385" y="156" fill="#526c89">D</text>
+    <rect x="426" y="136" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="443" y="156" fill="#00786f" font-weight="700">E</text>
+    <rect x="484" y="136" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="501" y="156" fill="#00786f" font-weight="700">F</text>
+    <path d="M16 173H546" stroke="#d6e0ed" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="16" y="201" fill="#6844a2" font-weight="700" font-size="15" text-anchor="start">Saved position C</text>
+    <path d="M181 196H539" stroke="#8fa6c0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M545 196l-8 -4.5v9z" fill="#8fa6c0"/>
+    <rect x="194" y="181" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="211" y="201" fill="#526c89">A</text>
+    <rect x="252" y="181" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="269" y="201" fill="#526c89">B</text>
+    <rect x="310" y="181" width="34" height="30" rx="6" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="327" y="201" fill="#526c89">C</text>
+    <rect x="368" y="181" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="385" y="201" fill="#195ca3" font-weight="700">D</text>
+    <rect x="426" y="181" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="443" y="201" fill="#00786f" font-weight="700">E</text>
+    <rect x="484" y="181" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="501" y="201" fill="#00786f" font-weight="700">F</text>
+    <rect x="17" y="232" width="16" height="16" rx="4" fill="#f0f4f9" stroke="#c8d6e5" stroke-width="1.2"/>
+    <text x="40" y="245" fill="#172f4d" text-anchor="start">Skipped</text>
+    <rect x="186" y="232" width="16" height="16" rx="4" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.2"/>
+    <text x="209" y="245" fill="#172f4d" text-anchor="start">Replay</text>
+    <rect x="355" y="232" width="16" height="16" rx="4" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.2"/>
+    <text x="378" y="245" fill="#172f4d" text-anchor="start">Process on arrival</text>
+  </g>
+</svg>

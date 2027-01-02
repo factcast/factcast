@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="398" viewBox="0 0 600 398" role="img" aria-labelledby="title desc">
+  <title id="title">One PetRegistered fact, two JSON documents</title>
+  <desc id="desc">The header identifies the fact, schema and three aggregates. The payload assigns each aggregate ID a role and records the name Max and birth date 2020-02-29.</desc>
+  <rect x="1" y="1" width="598" height="396" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="14" y="14" width="330" height="190" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="28" y="38" fill="#195ca3" font-weight="700" font-size="16" text-anchor="start">Fact header</text>
+    <rect x="24" y="49" width="310" height="145" rx="6" fill="#fff" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="35" y="70" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">id       61af…</text>
+    <text x="35" y="93" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">ns       petclinic</text>
+    <text x="35" y="116" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">type     PetRegistered</text>
+    <text x="35" y="139" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">version  1</text>
+    <text x="35" y="162" fill="#00786f" font-weight="700" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">aggIds   [bfcd…, 9478…, 8e16…]</text>
+    <text x="35" y="185" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">meta     _ser, _ts</text>
+    <path d="M344 65H377" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="344" cy="65" r="3" fill="#526c89"/>
+    <text x="385" y="70" fill="#195ca3" font-weight="700" text-anchor="start">Unique fact ID</text>
+    <path d="M340 88h10v46h-10M350 111h27" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="385" y="108" fill="#195ca3" font-weight="700" font-size="15" text-anchor="start">Schema selection</text>
+    <text x="385" y="126" fill="#526c89" text-anchor="start">Namespace, type and version</text>
+    <path d="M344 157H377" stroke="#00786f" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="344" cy="157" r="3" fill="#00786f"/>
+    <text x="385" y="162" fill="#00786f" font-weight="700" text-anchor="start">Three aggregate IDs</text>
+    <path d="M344 180H377" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="344" cy="180" r="3" fill="#526c89"/>
+    <text x="385" y="185" fill="#195ca3" font-weight="700" text-anchor="start">Serial and timestamp</text>
+    <rect x="14" y="216" width="330" height="168" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="28" y="240" fill="#00786f" font-weight="700" font-size="16" text-anchor="start">JSON payload</text>
+    <rect x="24" y="251" width="310" height="123" rx="6" fill="#fff" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="35" y="271" fill="#00786f" font-weight="700" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">ownerId    bfcd…</text>
+    <text x="35" y="293" fill="#00786f" font-weight="700" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">petId      9478…</text>
+    <text x="35" y="315" fill="#00786f" font-weight="700" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">petTypeId  8e16…</text>
+    <text x="35" y="337" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">name       Max</text>
+    <text x="35" y="359" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">birthDate  2020-02-29</text>
+    <path d="M340 266h10v44h-10M350 288h27" stroke="#00786f" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="385" y="284" fill="#00786f" font-weight="700" font-size="15" text-anchor="start">Roles of the IDs</text>
+    <text x="385" y="302" fill="#526c89" text-anchor="start">Owner, pet and pet type</text>
+    <path d="M340 332h10v22h-10M350 343h27" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="385" y="339" fill="#00786f" font-weight="700" font-size="15" text-anchor="start">Pet details</text>
+    <text x="385" y="357" fill="#526c89" text-anchor="start">Name and date of birth</text>
+  </g>
+</svg>

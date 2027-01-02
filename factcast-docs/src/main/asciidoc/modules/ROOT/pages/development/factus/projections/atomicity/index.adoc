@@ -14,27 +14,10 @@ as _snapshot projections_ (including Aggregates) work with local state & externa
 
 == Introduction
 
-When processing events, an externalized projection has two tasks:
+An atomic projection updates its model and saves its fact stream position in the same transaction.
+If the transaction rolls back, both the model and the position retain their previous values.
 
-1. persist the changes resulting from the fact
-2. store the current fact stream position
-
-When using an external datastore (e.g. Redis, JDBC, MongoDB), Factus needs to ensure that these two tasks happen atomically: either **both**
-tasks are executed or **none**. This prevents corrupted data in case e.g. the Datastore goes down in the wrong moment.
-
-Factus offers atomic writes through _atomic projections_.
-
-[mermaid]
-----
-sequenceDiagram
-  participant Projection
-  participant External Data Store
-  Projection->>External Data Store: 1) update projection
-  Note right of External Data Store: Inside Transaction
-  Projection->>External Data Store: 2) store fact stream position
-----
-
-_In an atomic Projection, the projection update and the update of the fact stream position need to run atomically_
+image::projection-atomic-commit.svg["Within one transaction the projection updates its model for fact 1 and saves the position of fact 1. Both changes become visible together at commit.",width=700,align=center,role=structural-diagram,link=self]
 
 Factus currently supports atomicity for the following external data stores:
 
@@ -72,52 +55,14 @@ The xref:ROOT:reference/grpc-client-properties.adoc#factcast-client-specific[inb
 
 === Skipping Fact Stream Position Updates
 
-Skipping unnecessary updates of the fact stream position reduces the writes to the external datastore,
-thus improving event-processing throughput.
+Each transaction writes the position of its last successfully applied fact.
+Suppose three matching facts arrive in the same gRPC message.
 
-The concept is best explained with an example: Suppose we have three events which are processed by a transactional projection and the bulk size set to "1".
-Then, we see the following writes going to the external datastore:
+* With `bulkSize = 1`, Factus commits each fact separately and writes three positions.
+* With `bulkSize = 3`, Factus applies all three facts in one transaction and writes the position of fact 3 once.
 
-[mermaid]
-----
-sequenceDiagram
-  participant Projection
-  participant External Data Store
-  Projection->>External Data Store: event 1: update projection data
-  Projection->>External Data Store: event 1: store fact stream position
-  Projection->>External Data Store: event 2: update projection data
-  Projection->>External Data Store: event 2: store fact stream position
-  Projection->>External Data Store: event 3: update projection data
-  Projection->>External Data Store: event 3: store fact stream position
-----
+image::projection-batch-writes.svg["Three single-fact transactions each write a position. One batch of three applies all three facts and writes only the final position, after fact 3.",width=700,align=center,role=structural-diagram,link=self]
 
-_Processing three events with bulk size "1" - each fact stream position is written_ +
-As initially explained, here, each update of the projection is accompanied by an update of the fact stream position.
-
-In order to minimize the writes to the necessary, we now increase the bulk size to "3":
-
-[mermaid]
-----
-sequenceDiagram
-  participant Projection
-  participant External Data Store
-  Projection->>External Data Store: event 1: update projection data
-  Projection->>External Data Store: event 2: update projection data
-  Projection->>External Data Store: event 3: update projection data
-  Projection->>External Data Store: event 3: store fact stream position
-----
-
-_Processing three events with bulk size "3" - only the last fact stream position written_
-
-This configuration change eliminates two unnecessary intermediate fact stream position updates.
-The bulk is still executed atomically, so in terms of fact stream position updates, we are just interested
-in the last, most recent position.
-
-Skipping unnecessary intermediate updates to the fact stream position, noticeably reduces
-the required writes to the external datastore. Measure throughput with representative events before tuning the batch size.
-
-[NOTE]
-====
-'Large enough' of course depends on multiple factors like network, storage, etc.
-Your mileage may vary.
-====
+Both configurations apply the same three facts in order.
+Batching saves two position writes in this example.
+Measure throughput with representative events before tuning the batch size.

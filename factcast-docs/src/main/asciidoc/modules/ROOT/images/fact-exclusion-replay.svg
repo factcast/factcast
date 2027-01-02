@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="263" viewBox="0 0 562 263" role="img" aria-labelledby="title desc">
+  <title id="title">Excluding a fact changes future delivery</title>
+  <desc id="desc">All five facts remain in the log. A consumer that already applied fact 3 keeps its effects. A new replay after exclusion receives facts 1, 2, 4 and 5.</desc>
+  <rect x="1" y="1" width="560" height="261" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <text x="17" y="30" fill="#195ca3" font-weight="700" font-size="15" text-anchor="start">Stored history</text>
+    <text x="17" y="91" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">Earlier replay</text>
+    <text x="17" y="111" fill="#526c89" text-anchor="start">Before exclusion</text>
+    <text x="17" y="196" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">Later replay</text>
+    <text x="17" y="216" fill="#526c89" text-anchor="start">After exclusion</text>
+    <rect x="188" y="17" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="205" y="37" fill="#195ca3" font-weight="700">1</text>
+    <rect x="258" y="17" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="275" y="37" fill="#195ca3" font-weight="700">2</text>
+    <rect x="328" y="17" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="345" y="37" fill="#195ca3" font-weight="700">3</text>
+    <rect x="398" y="17" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="415" y="37" fill="#195ca3" font-weight="700">4</text>
+    <rect x="468" y="17" width="34" height="30" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="485" y="37" fill="#195ca3" font-weight="700">5</text>
+    <path d="M174 95H532" stroke="#8fa6c0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M538 95l-8 -4.5v9z" fill="#8fa6c0"/>
+    <rect x="188" y="80" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="205" y="100" fill="#00786f" font-weight="700">1</text>
+    <rect x="258" y="80" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="275" y="100" fill="#00786f" font-weight="700">2</text>
+    <rect x="328" y="80" width="34" height="30" rx="6" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.3"/>
+    <text x="345" y="100" fill="#a44412" font-weight="700">3</text>
+    <rect x="398" y="80" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="415" y="100" fill="#00786f" font-weight="700">4</text>
+    <rect x="468" y="80" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="485" y="100" fill="#00786f" font-weight="700">5</text>
+    <path d="M174 201H532" stroke="#8fa6c0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M538 201l-8 -4.5v9z" fill="#8fa6c0"/>
+    <rect x="188" y="186" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="205" y="206" fill="#00786f" font-weight="700">1</text>
+    <rect x="258" y="186" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="275" y="206" fill="#00786f" font-weight="700">2</text>
+    <rect x="398" y="186" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="415" y="206" fill="#00786f" font-weight="700">4</text>
+    <rect x="468" y="186" width="34" height="30" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="485" y="206" fill="#00786f" font-weight="700">5</text>
+    <path d="M16 63H546" stroke="#d6e0ed" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M345 115V130M345 164V186" stroke="#a44412" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+    <rect x="253" y="130" width="184" height="34" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.4"/>
+    <text x="345" y="152" fill="#a44412" font-weight="700" font-size="15">Exclude fact 3</text>
+    <circle cx="345" cy="201" r="13" fill="#f9fbfe" stroke="#dcaa88" stroke-dasharray="3 3" stroke-width="1.5"/>
+    <path d="M340 196l10 10M350 196l-10 10" stroke="#a44412" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="281" y="246" fill="#172f4d" font-weight="700">Fact 3 remains stored. Earlier effects remain in place.</text>
+  </g>
+</svg>

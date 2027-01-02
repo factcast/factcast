@@ -6,13 +6,18 @@ Override `Projection.initialPosition()` to choose a different starting point, fo
 
 == Choosing a Starting Point
 
-The factories are available on `org.factcast.factus.projection.InitialPosition`:
+In this example, facts A through D already exist when a subscribed projection starts.
+All six facts match its subscription. The first three rows show a new projection. The last row shows a projection resuming after fact C.
+
+image::initial-position-timeline.svg["A to D exist at startup. fromScratch() replays all four, from(B) replays C and D, and fromNowOn() skips all four. A saved position at C takes precedence and resumes with D. All four subscriptions process E and F as they arrive.",width=700,align=center,role=structural-diagram,link=self]
+
+The factories are available on `org.factcast.factus.projection.InitialPosition`.
 
 [cols="1,2", options="header"]
 |===
 |Factory |Behavior when no saved fact UUID exists
 |`InitialPosition.fromScratch()` |Processes all matching facts from the beginning. This is the default.
-|`InitialPosition.fromNow()` |Skips history up to the server's approximate current stream horizon and consumes matching facts after it.
+|`InitialPosition.fromNowOn()` |Skips history up to the server's approximate current stream horizon and consumes matching facts after it.
 |`InitialPosition.from(factIdExclusive)` |Consumes matching facts after the supplied UUID. The referenced fact itself is excluded. If the UUID does not exist in the event store, consumption starts from scratch.
 |===
 
@@ -33,7 +38,7 @@ import org.factcast.factus.projection.InitialPosition;
 // Inside your projection class:
 @Override
 public @NonNull InitialPosition initialPosition() {
-    return InitialPosition.fromNow();
+    return InitialPosition.fromNowOn();
 }
 ----
 
@@ -52,7 +57,7 @@ For a managed projection, update as usual:
 factus.update(projection);
 ----
 
-With `fromNow()`, the starting point is chosen when consumption begins, rather than when the projection object is constructed.
+With `fromNowOn()`, FactCast determines the starting point when consumption begins.
 Historical events before that point are intentionally skipped.
 Use `fromScratch()` when the model requires its complete event history, or `from(factIdExclusive)` when it should start after a known fact.
 
@@ -60,7 +65,7 @@ Use `fromScratch()` when the model requires its complete event history, or `from
 
 `ManagedProjection` and `SubscribedProjection` implement `FactStreamPositionAware`.
 They retain their progress, so the initial position is used only while no saved position exists.
-For example, a managed projection initialized with `fromNow()` can consume events published between successive updates by resuming from its saved position.
+For example, a managed projection initialized with `fromNowOn()` can consume events published between successive updates by resuming from its saved position.
 
 Whether this also works across deployments depends on how the position is stored:
 

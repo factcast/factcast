@@ -3,7 +3,12 @@
 
 include::ROOT:partial$example-ref.adoc[]
 
-The https://github.com/factcast/factcast/blob/{example-ref}/factcast-factus/src/main/java/org/factcast/factus/projection/Projection.java[Projection interface] provides the following callbacks.
+The https://github.com/factcast/factcast/blob/{example-ref}/factcast-factus/src/main/java/org/factcast/factus/projection/Projection.java[Projection interface] provides callbacks for configuring a subscription and responding to its signals.
+
+The diagram shows a successful `factus.update(projection)` call for a managed projection with one matching fact and no saved position.
+On subsequent updates, Factus resumes after the saved fact ID and skips `initialPosition()` when that ID is available.
+
+image::managed-projection-callbacks.svg["With no saved position, Factus calls postprocess and initialPosition before requesting catch-up. It invokes the handler for the matching fact, then calls onCatchup and onComplete as the signals arrive.",width=700,align=center,role=structural-diagram,link=self]
 
 [cols="1,1", options="header"]
 |===

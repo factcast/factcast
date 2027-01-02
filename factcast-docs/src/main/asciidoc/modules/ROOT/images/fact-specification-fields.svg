@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="320" viewBox="0 0 600 320" role="img" aria-labelledby="title desc">
+  <title id="title">One specification per alternative</title>
+  <desc id="desc">The first specification selects PetRegistered facts for one owner and requests version 1. Adding a second specification for VisitBooked returns matching facts of either type in publication order.</desc>
+  <rect x="1" y="1" width="598" height="318" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="14" y="14" width="338" height="164" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+    <text x="27" y="39" fill="#6844a2" font-weight="700" font-size="16" text-anchor="start">One fact specification</text>
+    <rect x="24" y="50" width="318" height="118" rx="6" fill="#fff" stroke="#c8d6e5" stroke-width="1"/>
+    <text x="36" y="74" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">FactSpec.ns("petclinic")</text>
+    <text x="36" y="101" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">    .type("PetRegistered")</text>
+    <text x="36" y="128" fill="#6844a2" font-weight="700" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">    .version(1)</text>
+    <text x="36" y="155" fill="#172f4d" text-anchor="start" xml:space="preserve" font-family="Consolas, Liberation Mono, monospace">    .aggId(ownerId)</text>
+    <path d="M352 69H376" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="352" cy="69" r="3" fill="#526c89"/>
+    <text x="383" y="74" fill="#172f4d" text-anchor="start">Namespace</text>
+    <path d="M352 96H376" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="352" cy="96" r="3" fill="#526c89"/>
+    <text x="383" y="101" fill="#172f4d" text-anchor="start">Event type</text>
+    <path d="M352 123H376" stroke="#6844a2" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="352" cy="123" r="3" fill="#6844a2"/>
+    <text x="383" y="128" fill="#6844a2" font-weight="700" text-anchor="start">Requested payload version</text>
+    <path d="M352 150H376" stroke="#526c89" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="352" cy="150" r="3" fill="#526c89"/>
+    <text x="383" y="155" fill="#172f4d" text-anchor="start">ID required in aggIds</text>
+    <text x="17" y="207" fill="#172f4d" font-weight="700" font-size="15" text-anchor="start">Combining specifications</text>
+    <rect x="14" y="222" width="215" height="35" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="121.5" y="244.5" fill="#195ca3" font-weight="700">PetRegistered for owner B</text>
+    <rect x="14" y="269" width="215" height="35" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <text x="121.5" y="291.5" fill="#195ca3" font-weight="700">VisitBooked for owner B</text>
+    <path d="M232 239.5H261Q269 239.5 269 247.5V278.5Q269 286.5 261 286.5H232" stroke="#526c89" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M269 263H289" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M295 263l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="300" y="245" width="53" height="36" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.4"/>
+    <text x="326.5" y="268" fill="#6844a2" font-weight="700">OR</text>
+    <path d="M358 263H378" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M384 263l-8 -4.5v9z" fill="#526c89"/>
+    <rect x="389" y="232" width="197" height="62" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <text x="487.5" y="257" fill="#00786f" font-weight="700" font-size="15">Matching facts</text>
+    <text x="487.5" y="279" fill="#00786f">In publication order</text>
+  </g>
+</svg>
