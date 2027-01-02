@@ -34,6 +34,7 @@ The list follows a background subscription and may take a moment to catch up.
 . {clinic}/README.md#inspect-the-facts[Inspect the facts] in the xref:ROOT:operate/server-ui/index.adoc[FactCast Server UI] running inside the event store.
 Open *FactCast Server UI* in the PetClinic footer. PetClinic explicitly enables xref:ROOT:reference/ui-properties.adoc[demo mode] to prefill the read-only `viewer` account.
 Click *Log in* and query `VisitRescheduled` in the `petclinic` namespace.
+The xref:ROOT:operate/server-ui/plugins.adoc#petclinic[pet name plugin] shows *Pip* above the `petId` field in the payload.
 Compare the old and new dates in the payload with Pip's date history.
 
 Restart just the web application and check the date again. The event store still has the facts, so the application can rebuild its views.

@@ -1,30 +1,53 @@
 = Plugins
 :icons: font
 
-FactCast Server UI is extensible using Plugins. Those plugins can be handy for enriching the plain fact information you
-see.
+include::ROOT:partial$petclinic.adoc[]
+:plugin: {examples}/factcast-example-petclinic-event-store/src/main/java/org/factcast/example/petclinic/eventstore/PetNamePlugin.java
 
-== Scenario
+Server UI plugins annotate fact fields without changing the stored JSON.
+In xref:ROOT:development/factus/petclinic-example.adoc[PetClinic], a `VisitBooked` event identifies the pet by UUID.
+The pet name plugin displays the pet's name alongside `petId` when you inspect a booking.
 
-Consider you have the following Events:
+[#petclinic]
 
-- UserRegistered
-- UserLogin
+== Build a plugin that annotates pet IDs
 
-where UserRegistered has a UserId and a UserName, and UserLogin is emitted after a succesful login, having just the
-UserId.
+Create a class that extends `JsonViewPlugin` and register it as a Spring bean in the application that hosts the Server UI.
+The UI discovers the plugin automatically and calls `doHandle` for each fact once `isReady()` returns `true`.
 
-Now, when you look at UserLogin Events through the UI, the UserId is all you see, because thats all the json there is to
-your fact payload. However it might be nice to know the UserName for a UserId when you look at it. Also it would be
-cool, to 'annotate' the Json with that information. This can be done by building custom Plugins.
+First decide where the extra information comes from.
+If you want to display a timestamp as a date, you can calculate it from the fact header alone.
+For a pet's name, you need to look up information from other events.
+PetClinic's {plugin}[PetNamePlugin] uses a xref:ROOT:development/factus/projections/projection-types/local-subscribed.adoc[local subscribed projection] for that lookup.
 
-A plugin provides you an API to inspect and annotate the Json that will be displayed to the User.
-As part of a plugin, you could for instance build a projection that consumes all the UserRegistered Events to provide a
-queryable Map<UserId, UserName>, and use this data to annotate the `UserName` to every `UserId`.
+[source,java]
+----
+include::example$petclinic/PetNamePlugin.java[tag=pet-name-plugin]
+----
 
-== Getting Started
+Three details are worth keeping in mind when you build your own plugin.
 
-Take a look at `HeaderMetaTimestampToDatePlugin` as an example of the simplest Plugin possible. It just turns
-the `meta._ts` attribute of the fact header into a human readable DateTime.
+. *Prepare the lookup.* `PetNames` follows `PetRegistered` and `PetDetailsChanged` independently of the user's query.
+Even if the user requests only bookings, the plugin can look up each name in memory.
+. *Decide when the plugin is ready.* Here, `onCatchup()` signals that the projection has processed the existing events.
+A plugin that only formats a value from the current fact can return `true` from `isReady()` immediately.
+. *Read and annotate the same field.* A booking's `aggIds` array contains IDs for the owner, pet and visit.
+The JSON path `$.petId` identifies the pet unambiguously.
+Passing that path to `metadata.annotatePayload` places the name above the matching line and leaves the stored JSON unchanged.
 
-image::header-meta-timestamp-to-date-plugin.png[header-meta-timestamp-to-date-plugin.png]
+== Try it in PetClinic
+
+image::petclinic-visit-booked.png[VisitBooked fact for a dental exam with Pip displayed above the petId field,link=self]
+
+The gray label *Pip* above `petId` on line 14 comes from the plugin.
+The date above `_ts` on line 6 comes from the built-in `HeaderMetaTimestampToDatePlugin`.
+
+. {clinic}/README.md#run-locally[Start the sample clinic] and open *FactCast Server UI* from the footer.
+. Click *Log in* with the prefilled viewer account.
+. Select `petclinic` under *Namespace* and `VisitBooked` under *Types*.
+. Click *Starting Serial*, choose *From scratch* and click *Query*.
+. Find the booking with the description `Dental exam`. The sample clinic generates new UUIDs at startup, so yours will differ from the screenshot.
+
+Try renaming Pip in PetClinic and running the same query again.
+After the subscription catches up, the original booking shows the new name.
+The annotation reflects the latest known name, even for a deleted pet.
