@@ -52,13 +52,7 @@ Stop the web application with Ctrl+C, then stop the event store. Restarting just
 
 ## How the four modules fit together
 
-```mermaid
-flowchart LR
-    app["Application · Thymeleaf and Factus"] <-->|gRPC on port 9090| store["Event store · FactCast and Server UI"]
-    app -->|publishes and handles| events["Events · Java records"]
-    store -->|seeds sample data with| events
-    store -->|validates payloads against| registry["Schema registry · JSON Schemas"]
-```
+[![The application and event store communicate over gRPC on port 9090. Both use the Java event records. The event store validates payloads against the schema registry.](petclinic-modules.svg)](petclinic-modules.svg)
 
 The [application](src/main/java/org/factcast/example/petclinic) and the [event store](../factcast-example-petclinic-event-store) are the two running processes. They share the [event records](../factcast-example-petclinic-events/src/main/java/org/factcast/example/petclinic/events). The [schema registry build](../factcast-example-petclinic-schema-registry/pom.xml) generates the registry from versioned schemas and examples. The store loads it from its classpath.
 

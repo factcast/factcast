@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="474" height="406" viewBox="0 0 474 406" role="img" aria-labelledby="title desc">
+  <title id="title">Checking for new facts without Fast-Forward</title>
+  <desc id="desc">The server finds no new facts after position 10 in the global index. The client asks again after position 10, so the server searches the global index again.</desc>
+  <rect x="1" y="1" width="472" height="404" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <path d="M92 52V390M382 52V390" stroke="#91a8bf" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <g font-size="16" font-weight="700" stroke-width="1.4">
+      <rect x="14" y="15" width="156" height="37" rx="8" fill="#f1edfc" stroke="#b29bdd"/>
+      <text x="92" y="39" fill="#6844a2">FactCast Client</text>
+      <rect x="304" y="15" width="156" height="37" rx="8" fill="#e6f0fc" stroke="#80aadd"/>
+      <text x="382" y="39" fill="#195ca3">FactCast Server</text>
+    </g>
+
+    <text x="237" y="79">Any new facts after position <tspan font-weight="700">10</tspan>?</text>
+    <path d="M94 88H372" stroke="#6844a2" stroke-width="2"/>
+    <path d="M380 88l-9-5v10z" fill="#6844a2"/>
+    <g transform="translate(382 100)" fill="#195ca3">
+      <rect x="-78" width="156" height="48" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+      <text y="19">Search the</text>
+      <text y="37" font-weight="700">global index</text>
+    </g>
+    <text x="237" y="188">No new facts</text>
+    <path d="M380 197H102" stroke="#195ca3" stroke-width="2"/>
+    <path d="M94 197l9-5v10z" fill="#195ca3"/>
+
+    <path d="M16 228H458" stroke="#a2b3c6" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <rect x="167" y="213" width="140" height="30" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="237" y="233" fill="#526c89" font-size="14">After some time</text>
+
+    <text x="237" y="270">Any new facts after position <tspan font-weight="700">10</tspan>?</text>
+    <path d="M94 279H372" stroke="#6844a2" stroke-width="2"/>
+    <path d="M380 279l-9-5v10z" fill="#6844a2"/>
+    <g transform="translate(382 291)" fill="#195ca3">
+      <rect x="-78" width="156" height="48" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+      <text y="19">Search the</text>
+      <text y="37" font-weight="700">global index</text>
+    </g>
+    <text x="237" y="362" font-size="21" fill="#195ca3">…</text>
+    <path d="M380 372H102" stroke="#195ca3" stroke-width="2"/>
+    <path d="M94 372l9-5v10z" fill="#195ca3"/>
+  </g>
+</svg>

@@ -20,7 +20,6 @@ asciidoc:
 antora:
   extensions:
     - require: './sync-nav.js'
-    - require: '@sntke/antora-mermaid-extension'
     - require: './antora/extensions/blog.js'
       page_size: 10
     - require: '@antora/lunr-extension'

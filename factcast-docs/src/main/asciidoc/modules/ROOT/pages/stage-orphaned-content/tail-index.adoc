@@ -63,17 +63,7 @@ The Fast-Forward feature further improves the effectiveness of tail indexes by p
 
 Based on the fact log diagram above, here is an example of how a regular check for new events without Fast-Forward would work:
 
-[mermaid]
-----
-sequenceDiagram
-    FactCast Client->>FactCast Server: Are there new facts after position 10?
-    Note right of FactCast Server: look for new facts <br/> via the Global Index
-    FactCast Server->>FactCast Client: No, nothing new
-    Note over FactCast Client,FactCast Server: After some time...
-    FactCast Client->>FactCast Server: Are there new facts after position 10?
-    Note right of FactCast Server: look for new facts <br/> via the Global Index
-    FactCast Server->>FactCast Client: ...
-----
+image::tail-index-without-fast-forward.svg["The server finds no new facts after position 10. The next check starts at 10 again and repeats the global index search.",width=562,align=center,role=structural-diagram,link=self]
 
 The client asks the server for new events after its current fact stream position, "10" using a non-follow subscription. Since
 this position is not within the bounds of the tail of the fact log anymore, the FactCast database has to scan the global index
@@ -83,17 +73,7 @@ the same expensive query via the global index might be repeated, given that ther
 
 With Fast-Forward however, the situation is different:
 
-[mermaid]
-----
-sequenceDiagram
-    FactCast Client->>FactCast Server: Are there new facts after position 10?
-    Note right of FactCast Server: look for new facts via <br/> the Global Index
-    FactCast Server->>FactCast Client: No, nothing new. Your new fact stream position is 500000
-    Note over FactCast Client,FactCast Server: After some time...
-    FactCast Client->>FactCast Server: Are there new facts after position 500000?
-    Note right of FactCast Server: look for new facts <br/> likely to be found in a tail index
-    FactCast Server->>FactCast Client: ...
-----
+image::tail-index-with-fast-forward.svg["The global index search finds no new facts after 10. The server advances the client to position 500000, so the next check is likely to use a tail index.",width=562,align=center,role=structural-diagram,link=self]
 
 Here, the client still asks the server for new events after its current position "10". Again,
 the FactCast database has to use the global index. However, besides informing that no new events were found,
