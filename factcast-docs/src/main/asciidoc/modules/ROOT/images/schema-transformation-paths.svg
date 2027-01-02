@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350" role="img" aria-labelledby="title desc">
+  <title id="title">Selecting a transformation path from v1 to v4 or v5</title>
+  <desc id="desc">The reader accepts v4 and v5. With only consecutive upcasts, v4 takes three steps and v5 takes four. Adding a direct transformation from v3 to v5 makes both paths three steps long. FactCast chooses v5 because 2 + 3 + 5 exceeds 2 + 3 + 4.</desc>
+  <defs>
+    <marker id="chosen" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L9 5 0 10Z" fill="#00786f"/>
+    </marker>
+    <marker id="other" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L9 5 0 10Z" fill="#758ca6"/>
+    </marker>
+    <g id="prefix">
+      <rect x="22" y="-19" width="68" height="38" rx="8" fill="#e6f0fc" stroke="#80aadd"/>
+      <text x="56" y="6" fill="#195ca3">v1</text>
+      <rect x="144" y="-19" width="68" height="38" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <text x="178" y="6" fill="#00786f">v2</text>
+      <rect x="266" y="-19" width="68" height="38" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <text x="300" y="6" fill="#00786f">v3</text>
+      <path d="M94 0H139" stroke="#00786f" stroke-width="2.5" marker-end="url(#chosen)"/>
+      <path d="M216 0H261" stroke="#00786f" stroke-width="2.5" marker-end="url(#chosen)"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="598" height="348" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <text x="22" y="30" text-anchor="start" font-size="17" font-weight="700">Reader accepts v4 or v5</text>
+    <path d="M386 25H417" stroke="#00786f" stroke-width="2.5" marker-end="url(#chosen)"/>
+    <text x="426" y="30" text-anchor="start" fill="#00786f" font-weight="700">Selected path</text>
+    <path d="M20 46H580M20 163H580" stroke="#d6e0ed" stroke-width="1.3"/>
+
+    <text x="22" y="72" text-anchor="start" font-weight="700">Consecutive transformations</text>
+    <g transform="translate(0 104)" font-size="17" font-weight="700" stroke-width="1.5">
+      <use href="#prefix"/>
+      <path d="M338 0H383" stroke="#00786f" stroke-width="2.5" marker-end="url(#chosen)"/>
+      <rect x="388" y="-19" width="68" height="38" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <text x="422" y="6" fill="#00786f">v4</text>
+      <path d="M460 0H505" stroke="#758ca6" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#other)"/>
+      <rect x="510" y="-19" width="68" height="38" rx="8" fill="#fff" stroke="#c8d6e5"/>
+      <text x="544" y="6" fill="#526c89">v5</text>
+    </g>
+    <text x="422" y="146" font-weight="700" fill="#00786f">3 steps</text>
+    <text x="544" y="146" fill="#526c89">4 steps</text>
+
+    <text x="22" y="190" text-anchor="start" font-weight="700">With a direct v3 → v5 transformation</text>
+    <g transform="translate(0 253)" font-size="17" font-weight="700" stroke-width="1.5">
+      <use href="#prefix"/>
+      <path d="M338 0H383" stroke="#758ca6" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#other)"/>
+      <rect x="388" y="-19" width="68" height="38" rx="8" fill="#fff" stroke="#c8d6e5"/>
+      <text x="422" y="6" fill="#526c89">v4</text>
+      <path d="M460 0H505" stroke="#758ca6" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#other)"/>
+      <rect x="510" y="-19" width="68" height="38" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <text x="544" y="6" fill="#00786f">v5</text>
+      <path d="M300 -22V-31Q300 -42 311 -42H533Q544 -42 544 -31V-23" fill="none" stroke="#00786f" stroke-width="2.5" marker-end="url(#chosen)"/>
+    </g>
+    <text x="422" y="295" fill="#526c89">3 steps</text>
+    <text x="544" y="295" font-weight="700" fill="#00786f">3 steps</text>
+    <text x="22" y="324" text-anchor="start" fill="#526c89">Sum of versions reached</text>
+    <text x="422" y="324" fill="#526c89">2 + 3 + 4 = 9</text>
+    <text x="544" y="324" fill="#00786f" font-weight="700">2 + 3 + 5 = 10</text>
+  </g>
+</svg>

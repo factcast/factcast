@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="356" viewBox="0 0 600 356" role="img" aria-labelledby="title desc">
+  <title id="title">Executing a PublishBatch</title>
+  <desc id="desc">Calls to add collect events and facts in one batch. The caller can execute it explicitly or let close call execute. If marked aborted, execution throws BatchAbortedException without publishing. Otherwise Factus submits one ordered list of facts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5 0 10Z" fill="#526c89"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="598" height="354" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <g stroke-width="1.5">
+      <rect x="18" y="16" width="564" height="58" rx="8" fill="#f1edfc" stroke="#b29bdd"/>
+      <rect x="272" y="28" width="135" height="34" rx="6" fill="#fff" stroke="#d2c4ed"/>
+      <rect x="421" y="28" width="140" height="34" rx="6" fill="#fff" stroke="#d2c4ed"/>
+    </g>
+    <text x="38" y="40" font-weight="700" font-size="17" text-anchor="start" fill="#6844a2">factus.batch()</text>
+    <text x="38" y="60" text-anchor="start">Collect items in order</text>
+    <g font-weight="700" fill="#6844a2">
+      <text x="339.5" y="50">add(event)</text>
+      <text x="491" y="50">add(fact)</text>
+    </g>
+
+    <g stroke="#526c89" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M148 76V102"/>
+      <path d="M452 76V102"/>
+      <path d="M148 165V179Q148 185 154 185H270V201"/>
+      <path d="M452 165V179Q452 185 446 185H330V201"/>
+      <path d="M162 226H148V278"/>
+      <path d="M438 226H452V278"/>
+    </g>
+    <g stroke="#80aadd" fill="#e6f0fc" stroke-width="1.5">
+      <rect x="18" y="105" width="260" height="58" rx="8"/>
+      <rect x="322" y="105" width="260" height="58" rx="8"/>
+    </g>
+    <g font-weight="700" font-size="17" fill="#195ca3">
+      <text x="148" y="129">execute()</text>
+      <text x="452" y="129">close()</text>
+    </g>
+    <text x="148" y="150">Run the batch explicitly</text>
+    <text x="300" y="139" fill="#526c89">or</text>
+    <text x="452" y="150">Calls execute() if still pending</text>
+
+    <rect x="162" y="204" width="276" height="44" rx="8" fill="#fff" stroke="#a2b3c6" stroke-width="1.5"/>
+    <text x="300" y="232" font-size="16" font-weight="700">Was markAborted(…) called?</text>
+    <text x="126" y="264" fill="#00786f" font-weight="700">No</text>
+    <text x="477" y="264" fill="#a44412" font-weight="700">Yes</text>
+    <rect x="18" y="281" width="260" height="58" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="148" y="305" font-size="16" font-weight="700" fill="#00786f">Call publish(facts)</text>
+    <text x="148" y="326">Submit all facts in one list</text>
+    <rect x="322" y="281" width="260" height="58" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.5"/>
+    <text x="452" y="305" font-size="16" font-weight="700" fill="#a44412">Publish nothing</text>
+    <text x="452" y="326">Throw BatchAbortedException</text>
+  </g>
+</svg>

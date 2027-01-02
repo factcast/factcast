@@ -16,27 +16,25 @@ Read-only instances do not install the automatic configurator.
 
 === GIN index updates
 
-While GIN Indexes make querying jsonb faster they are also expensive to update.
-Especially because a single change can cause the update of multiple index entries.
-In order to keep the overhead on write and update statements low, postgres per default enables the `fastupdate` setting which defers the update of the index and instead gathers changes to execute them all at once.
-This update happens when:
+Inserting one fact can produce several GIN index entries for its JSON header.
+With https://www.postgresql.org/docs/15/gin-implementation.html#GIN-FAST-UPDATE[`fastupdate`] enabled, PostgreSQL collects these entries in a pending list and merges them into the main index in batches.
+An index search checks both the main index and the pending list, so a large pending list can slow down reads.
 
-- the `gin_pending_list_limit` is reached (default 4MB)
-- the `gin_clean_pending_list` function is called
-- at the end of the autovacuum of the table
+PostgreSQL can clean up the list during vacuum or automatic analyze, or when you call `gin_clean_pending_list`.
+If an insert pushes the list above `gin_pending_list_limit` first, that insert can incur the cleanup cost.
 
-This can cause the query whose change eventually fills the `gin_pending_list_limit` to be a lot slower than usual.
-If this kind of behavior is observed it might make sense to consider to:
+image::gin-pending-list.svg["GIN entries move from the pending list into the main index. Background cleanup reduces the list before it reaches the limit. An insert that exceeds the limit can trigger cleanup and take longer.",width=700,align=center,role=structural-diagram,link=self]
 
-- reduce the `gin_pending_list_limit` -> more frequent, smaller flushes
-- increase the limit and do manual flushes outside of workload
-- turn off `fastupdate`
-- let autovacuum_analyze run more often or manually call the flush operation
+If you observe periodic spikes in insert latency, compare these options under the same workload.
 
-Slow queries can also result from scanning both the main index and its pending list.
+* Lower `gin_pending_list_limit` for smaller, more frequent cleanups.
+* Raise the limit and schedule manual cleanup outside peak hours.
+* Run automatic analyze more frequently.
+* Disable `fastupdate` to update the main index directly on each insert.
 
 include::ROOT:partial$example-ref.adoc[]
 
+PostgreSQL defaults to https://www.postgresql.org/docs/15/runtime-config-client.html#GUC-GIN-PENDING-LIST-LIMIT[4 MiB for `gin_pending_list_limit`].
 The https://github.com/factcast/factcast/blob/{example-ref}/factcast-store/src/main/resources/db/changelog/factcast/issue4847/enable_fast_update.sql[FactCast migration] enables `fastupdate` on `idx_fact_header` with a `65536` KiB (64 MiB) pending-list limit.
 It sets the following automatic analyze thresholds on the `fact` table.
 The migration may have been xref:ROOT:operate/maintenance-and-recovery.adoc#large-stores[skipped on a large store].

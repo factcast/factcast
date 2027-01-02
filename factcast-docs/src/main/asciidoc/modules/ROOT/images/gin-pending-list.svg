@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="372" viewBox="0 0 600 372" role="img" aria-labelledby="title desc">
+  <title id="title">GIN pending-list cleanup with fastupdate enabled</title>
+  <desc id="desc">Inserts add entries to the pending list. Cleanup merges those entries into the main GIN index. The first cleanup runs in the background. Later an insert exceeds the limit and can take longer because it triggers cleanup. The charts are schematic.</desc>
+  <rect x="1" y="1" width="598" height="370" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <g stroke-width="1.5">
+      <rect x="18" y="17" width="128" height="73" rx="8" fill="#fff" stroke="#c8d6e5"/>
+      <rect x="226" y="17" width="148" height="73" rx="8" fill="#e6f0fc" stroke="#80aadd"/>
+      <rect x="434" y="17" width="148" height="73" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+    </g>
+    <g fill="#fff" stroke="#526c89" stroke-width="1.6" stroke-linecap="round">
+      <rect x="62" y="33" width="33" height="24" rx="3"/>
+      <rect x="69" y="27" width="33" height="24" rx="3"/>
+      <path d="M75 34H96M75 39H96M75 44H87"/>
+    </g>
+    <g fill="#195ca3">
+      <rect x="271" y="28" width="58" height="7" rx="2"/>
+      <rect x="271" y="39" width="58" height="7" rx="2"/>
+      <rect x="271" y="50" width="58" height="7" rx="2"/>
+    </g>
+    <g stroke="#00786f" stroke-width="1.6" fill="#fff">
+      <path d="M508 34V51M484 51V42H532V51" fill="none"/>
+      <rect x="497" y="26" width="22" height="10" rx="2"/>
+      <rect x="475" y="49" width="18" height="10" rx="2"/>
+      <rect x="499" y="49" width="18" height="10" rx="2"/>
+      <rect x="523" y="49" width="18" height="10" rx="2"/>
+    </g>
+    <g font-size="16" font-weight="700">
+      <text x="82" y="78">Fact insert</text>
+      <text x="300" y="78" fill="#195ca3">Pending list</text>
+      <text x="508" y="78" fill="#00786f">Main GIN index</text>
+    </g>
+    <path d="M150 59H214M378 59H422" stroke="#526c89" stroke-width="2"/>
+    <path d="M222 59l-9-5v10zM430 59l-9-5v10z" fill="#526c89"/>
+    <g fill="#526c89" font-size="14">
+      <text x="186" y="48">Entries</text>
+      <text x="404" y="48">Cleanup</text>
+    </g>
+    <path d="M18 106H582" stroke="#d6e0ed" stroke-width="1.4"/>
+
+    <g font-weight="700">
+      <text x="254" y="134" fill="#00786f">Background cleanup</text>
+      <text x="462" y="134" fill="#a44412">Insert triggers cleanup</text>
+    </g>
+    <path d="M254 144V311" stroke="#62b9a9" stroke-width="1.6" stroke-dasharray="4 4"/>
+    <path d="M462 144V311" stroke="#dcaa88" stroke-width="1.6" stroke-dasharray="4 4"/>
+    <path d="M138 148V233H576M138 251V311H576" fill="none" stroke="#a2b3c6" stroke-width="1.4"/>
+    <g text-anchor="start" font-weight="700">
+      <text x="20" y="195">Pending list</text>
+      <text x="20" y="214">size</text>
+      <text x="20" y="276">Insert</text>
+      <text x="20" y="295">latency</text>
+    </g>
+    <path d="M138 162H576" stroke="#a44412" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="125" y="167" text-anchor="end" fill="#a44412" font-size="14">Limit</text>
+    <path d="M139 226L254 187V226L462 156V226L576 188V232H139Z" fill="#80aadd" fill-opacity=".16"/>
+    <path d="M139 226L254 187V226L462 156V226L576 188" fill="none" stroke="#195ca3" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="254" cy="187" r="5" fill="#00786f"/>
+    <circle cx="462" cy="156" r="5" fill="#a44412"/>
+    <path d="M139 298H452L462 255 472 298H576" fill="none" stroke="#526c89" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M452 298L462 255 472 298" fill="none" stroke="#a44412" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="462" cy="255" r="4" fill="#a44412"/>
+    <text x="440" y="270" text-anchor="end" fill="#a44412" font-size="14">Possible latency spike</text>
+    <path d="M138 330H568" stroke="#526c89" stroke-width="1.6"/>
+    <path d="M577 330l-9-5v10z" fill="#526c89"/>
+    <text x="357" y="354" fill="#526c89" font-size="14">Time (illustrative)</text>
+  </g>
+</svg>

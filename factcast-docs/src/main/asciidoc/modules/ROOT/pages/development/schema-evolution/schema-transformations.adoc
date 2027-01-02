@@ -20,27 +20,28 @@ The transformation scripts determine which fields the delivered payload contains
 FactCast assumes compatibility for a missing downcast step and passes the payload through that step unchanged.
 If an older consumer requires an exact set of fields, supply a script for each step that needs to change the payload.
 
-[NOTE]
-====
-
-- If there are many possible paths to transform from an origin version to a specific target version, the **shortest always wins**. If there are two equally long paths, the one that _uses the bigger shortcut sooner_ wins.
-- A consumer also can be able to handle different versions for a particular fact type. In this case – again – the **shortest path wins**. If there is a tie, _the higher target version wins_.
-
-====
-
 == Upcast
 
-Another use-case is that, over time, the publisher published 3 different versions of a particular fact type, and you (as a consumer) want to get rid of the compatibility code dealing with the older versions.
+An upcast converts an older fact to a newer version requested by the consumer.
+FactCast needs a transformation path to that version.
+If no path exists or a transformation fails, FactCast throws an exception.
 
-Same as downcast, just express your expectation by providing a version to your subscription, and FactCast will transform all facts into this version using the necessary transformations from the registry.
-While for downcast, missing transformations are considered compatible, upcasting will fail if there is no transformation code to the requested version.
+[#path-selection]
 
-In terms of transformation priorities the same rules as in down-casting apply.
+== How FactCast selects a transformation path
 
-[WARNING]
-====
-If a transformation is not possible due to missing required code snippets in the registry or due to other errors, FactCast will throw an exception.
-====
+If the consumer accepts the published version, FactCast delivers the fact as published.
+Otherwise, FactCast finds a shortest path to each reachable version the consumer accepts.
+It selects the path with the fewest transformation steps.
+For equally short candidates, it prefers the larger sum of the version numbers reached after each step.
+
+In this example, the fact was published as v1 and the reader accepts v4 or v5.
+Each arrow represents one transformation.
+
+image::schema-transformation-paths.svg["With consecutive upcasts, v4 takes three steps and v5 takes four. Adding a direct v3 to v5 transformation gives both paths three steps. FactCast selects v5 because its path has the higher sum.",width=700,align=center,role=structural-diagram,link=self]
+
+The direct transformation from v3 to v5 saves one step.
+Both candidates now take three steps, so FactCast delivers v5 because `2 + 3 + 5` exceeds `2 + 3 + 4`.
 
 == Caching
 

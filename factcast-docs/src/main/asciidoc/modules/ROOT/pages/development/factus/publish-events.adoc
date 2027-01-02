@@ -48,10 +48,18 @@ As you can see, you can either call a void method, or pass a function that trans
 
 == Batches
 
-Just like FactCast's `publish(List<Fact>)`, you can publish a list of events/facts atomically.
+Use `factus.publish(events)` to publish a complete list of events xref:ROOT:development/factus/petclinic-example.adoc#atomic-publication[atomically].
+When several methods contribute events or facts, create a `PublishBatch` with `factus.batch()` and pass it to each method.
+Each call to `add` queues an item. Factus converts the events to facts at execution time and submits one list in insertion order.
 
-However, in some more complex scenarios, it might be more appropriate to have an object to pass around (and maybe mark aborted) where different parts of the code can contribute events/facts to publish to.
-This is what **PublishBatch** is used for:
+image::publish-batch-lifecycle.svg["An explicit execute() or an implicit execution on close() checks whether the batch was marked aborted. Factus either submits the facts in order or throws BatchAbortedException without publishing.",width=700,align=center,role=structural-diagram,link=self]
+
+Call `execute()` explicitly or let `close()` execute the batch at the end of a try-with-resources block.
+After an execution attempt, `close()` does nothing and a second `execute()` throws `IllegalStateException`.
+
+IMPORTANT: An exception in the try block does not automatically abort the batch.
+If publication must be prevented, call `markAborted(...)` before execution or before leaving the block.
+Execution then throws `BatchAbortedException` without publishing any facts.
 
 [source,java]
 ----
@@ -68,9 +76,7 @@ public interface PublishBatch extends AutoCloseable {
 
     PublishBatch markAborted(Throwable cause);
 
-    void close(); // checks if either aborted or executed already, otherwise will execute
+    void close();
 }
 
 ----
-
-In order to use this, just call `Factus::batch` to create a new PublishBatch object.
