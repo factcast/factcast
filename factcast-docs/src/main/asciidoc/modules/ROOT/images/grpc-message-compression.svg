@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="260" viewBox="0 0 562 260" role="img" aria-labelledby="title desc">
+  <title id="title">Compression boundaries for catch-up and follow mode</title>
+  <desc id="desc">In this example, FactCast sends six historical facts as one compressed gRPC message. In follow mode, later facts arrive in three smaller messages. Each message is compressed independently.</desc>
+  <rect x="1" y="1" width="560" height="258" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <text x="16" y="29" font-weight="700" font-size="16" text-anchor="start">Catch-up</text>
+    <text x="546" y="29" fill="#195ca3" font-weight="700" text-anchor="end">One compressed message</text>
+    <rect x="16" y="42" width="530" height="54" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <rect x="155" y="53" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="171" y="74" fill="#195ca3" font-weight="700">1</text>
+    <rect x="199" y="53" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="215" y="74" fill="#195ca3" font-weight="700">2</text>
+    <rect x="243" y="53" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="259" y="74" fill="#195ca3" font-weight="700">3</text>
+    <rect x="287" y="53" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="303" y="74" fill="#195ca3" font-weight="700">4</text>
+    <rect x="331" y="53" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="347" y="74" fill="#195ca3" font-weight="700">5</text>
+    <rect x="375" y="53" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="391" y="74" fill="#195ca3" font-weight="700">6</text>
+    <text x="281" y="117">Batch available facts for better compression.</text>
+    <text x="16" y="152" font-weight="700" font-size="16" text-anchor="start">Follow mode</text>
+    <text x="546" y="152" fill="#00786f" font-weight="700" text-anchor="end">Three separately compressed messages</text>
+    <rect x="16" y="165" width="154" height="54" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <rect x="77" y="176" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="93" y="197" fill="#00786f" font-weight="700">7</text>
+    <rect x="204" y="165" width="154" height="54" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <rect x="243" y="176" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="259" y="197" fill="#00786f" font-weight="700">8</text>
+    <rect x="287" y="176" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="303" y="197" fill="#00786f" font-weight="700">9</text>
+    <rect x="392" y="165" width="154" height="54" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <rect x="453" y="176" width="32" height="32" rx="5" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="469" y="197" fill="#00786f" font-weight="700">10</text>
+    <text x="281" y="240">Send available facts promptly to limit latency.</text>
+    <path d="M174 192h20" stroke="#526c89" stroke-width="1.8" fill="none"/>
+    <path d="M200 192l-8-4.5v9z" fill="#526c89"/>
+    <path d="M362 192h20" stroke="#526c89" stroke-width="1.8" fill="none"/>
+    <path d="M388 192l-8-4.5v9z" fill="#526c89"/>
+    <path d="M16 132H546" stroke="#d6e0ed" stroke-width="1.2" fill="none"/>
+  </g>
+</svg>

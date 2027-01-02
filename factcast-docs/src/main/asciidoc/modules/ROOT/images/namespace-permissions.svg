@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="266" viewBox="0 0 562 266" role="img" aria-labelledby="title desc">
+  <title id="title">Namespace permissions by account and role</title>
+  <desc id="desc">The anything role gives brain full access. Pinky also has the limited role, which denies reads of secret and writes to audit-prefixed namespaces. Snowball can only read namespaces outside secret and audit*.</desc>
+  <rect x="1" y="1" width="560" height="264" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <g font-weight="700">
+      <text x="54" y="28">Account</text>
+      <text x="205" y="28">Assigned roles</text>
+      <text x="435" y="28">Namespace permissions</text>
+    </g>
+    <g fill="#fff" stroke="#d6e0ed" stroke-width="1.5">
+      <rect x="14" y="52" width="80" height="34" rx="8"/>
+      <rect x="14" y="127" width="80" height="34" rx="8"/>
+      <rect x="14" y="202" width="80" height="34" rx="8"/>
+    </g>
+    <g font-weight="700">
+      <text x="54" y="74">brain</text>
+      <text x="54" y="149">pinky</text>
+      <text x="54" y="224">snowball</text>
+    </g>
+    <path d="M96 69h18M96 144h18M96 219h18M288 69h23M288 144h23M288 219h23" stroke="#526c89" stroke-width="2"/>
+    <path d="M122 69l-9-5v10zM122 144l-9-5v10zM122 219l-9-5v10zM319 69l-9-5v10zM319 144l-9-5v10zM319 219l-9-5v10z" fill="#526c89"/>
+    <g fill="#e6f0fc" stroke="#a7c7e9" stroke-width="1.5">
+      <rect x="125" y="52" width="161" height="34" rx="8"/>
+      <rect x="125" y="116" width="161" height="56" rx="8"/>
+      <rect x="125" y="202" width="161" height="34" rx="8"/>
+    </g>
+    <g font-weight="700" fill="#195ca3">
+      <text x="205" y="74">anything</text>
+      <text x="205" y="139">anything</text>
+      <text x="205" y="159" fill="#a44412">+ limited</text>
+      <text x="205" y="224">readOnlyWithoutAudit</text>
+    </g>
+    <g fill="#fff" stroke="#d6e0ed" stroke-width="1.5">
+      <rect x="322" y="40" width="226" height="58" rx="8"/>
+      <rect x="322" y="115" width="226" height="58" rx="8"/>
+      <rect x="322" y="190" width="226" height="58" rx="8"/>
+    </g>
+    <g text-anchor="start" font-weight="700">
+      <text x="334" y="64">Read</text>
+      <text x="334" y="85">Write</text>
+      <text x="334" y="139">Read</text>
+      <text x="334" y="160">Write</text>
+      <text x="334" y="214">Read</text>
+      <text x="334" y="235">Write</text>
+    </g>
+    <g text-anchor="start" fill="#00786f">
+      <text x="382" y="64">All</text>
+      <text x="382" y="85">All</text>
+      <text x="382" y="139">All <tspan fill="#a44412">except secret</tspan></text>
+      <text x="382" y="160">All <tspan fill="#a44412">except audit*</tspan></text>
+      <text x="382" y="214">All <tspan fill="#a44412">except secret, audit*</tspan></text>
+      <text x="382" y="235" fill="#a44412">None</text>
+    </g>
+  </g>
+</svg>

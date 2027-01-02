@@ -16,6 +16,8 @@ In the xref:ROOT:development/schema-evolution/index.adoc#_reader_a_stays_on_vers
 For a version 3 fact, FactCast runs `3-2` to remove `displayName` and then `2-1` to remove `salutation`.
 The reader receives the same two fields as it would for a fact published in version 1.
 
+image::user-created-downcast.svg["FactCast removes displayName from UserCreated v3 to produce v2, then removes salutation to deliver only firstName and lastName to reader A. The stored v3 payload stays unchanged.",width=700,align=center,role=structural-diagram,link=self]
+
 The transformation scripts determine which fields the delivered payload contains.
 FactCast assumes compatibility for a missing downcast step and passes the payload through that step unchanged.
 If an older consumer requires an exact set of fields, supply a script for each step that needs to change the payload.
@@ -23,6 +25,11 @@ If an older consumer requires an exact set of fields, supply a script for each s
 == Upcast
 
 An upcast converts an older fact to a newer version requested by the consumer.
+In the xref:ROOT:development/schema-evolution/index.adoc#_directory_upgrades_first[registration example], the directory requests version 3 of `UserCreated`.
+When it replays a version 1 fact, FactCast runs `1-2` to set `salutation` to `"NA"`, then `2-3` to build `displayName` from `firstName` and `lastName`.
+
+image::user-created-upcast.svg["FactCast adds salutation with the value NA to produce v2, then adds displayName to deliver v3 to the directory. The stored UserCreated v1 payload stays unchanged.",width=700,align=center,role=structural-diagram,link=self]
+
 FactCast needs a transformation path to that version.
 If no path exists or a transformation fails, FactCast throws an exception.
 

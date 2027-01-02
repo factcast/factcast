@@ -1,6 +1,12 @@
 = Examples
 :icons: font
 
+FactCast stores the fact log in PostgreSQL.
+Here, several instances of a service share a projection database that holds their user directory.
+The saved stream position tells Factus where to resume. A writer lock allows only one instance at a time to update the directory.
+
+image::projection-database.svg["The service subscribes to facts from FactCast, which reads the PostgreSQL fact log. Service instances share a database for the user directory, stream position and writer lock.",width=700,align=center,role=structural-diagram,link=self]
+
 These examples use abstract base classes to integrate projections with Spring transactions, Redis, DynamoDB and MongoDB.
 If you use a different datastore, follow the guide to xref:ROOT:development/factus/projections/add-a-datastore.adoc[extending Factus database support].
 

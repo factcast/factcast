@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="610" height="303" viewBox="0 0 610 303" role="img" aria-labelledby="title desc">
+  <title id="title">Optimistic locking during a transfer from A to B</title>
+  <desc id="desc">FactCast captures a state token for A and B. Before the conditional write, another writer publishes one of three possible facts. A debit from A or a credit to B causes a conflict and a retry. A debit from C alone leaves the token valid and the transfer commits.</desc>
+  <rect x="1" y="1" width="608" height="301" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="177" y="38" width="240" height="249" fill="#fff1e6"/>
+    <path d="M177 38V287M417 38V287" stroke="#c37340" stroke-dasharray="4 4" stroke-width="1.4"/>
+    <text x="177" y="28" fill="#6844a2" font-weight="700">State token captured</text>
+    <text x="417" y="28" font-weight="700">Conditional write</text>
+    <path d="M16 50H542" stroke="#526c89" stroke-width="1.8"/>
+    <path d="M550 50l-9-5v10z" fill="#526c89"/>
+    <text x="572" y="55" fill="#526c89">Time</text>
+    <circle cx="177" cy="50" r="5" fill="#6844a2"/>
+    <circle cx="417" cy="50" r="5" fill="#172f4d"/>
+    <g font-weight="700">
+      <text x="87" y="82">Lock scope</text>
+      <text x="297" y="82" fill="#a44412">Another writer publishes</text>
+      <text x="515" y="82">Result</text>
+    </g>
+    <rect x="16" y="97" width="142" height="190" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.3"/>
+    <text x="87" y="135" fill="#6844a2" font-weight="700" font-size="15">Transfer A to B</text>
+    <text x="87" y="158">Token covers</text>
+    <g fill="#fff" stroke="#c8d6e5" stroke-width="1.3">
+      <rect x="30" y="173" width="114" height="34" rx="6"/>
+      <rect x="30" y="217" width="114" height="34" rx="6"/>
+    </g>
+    <text x="87" y="195" font-weight="700">A · Source</text>
+    <text x="87" y="239" font-weight="700">B · Target</text>
+    <path d="M162 125H202M162 192H202M162 259H202M392 125H426M392 192H426M392 259H426" stroke="#526c89" stroke-width="1.8"/>
+    <path d="M209 125l-8-4.5v9zM209 192l-8-4.5v9zM209 259l-8-4.5v9zM433 125l-8-4.5v9zM433 192l-8-4.5v9zM433 259l-8-4.5v9z" fill="#526c89"/>
+    <g fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3">
+      <rect x="212" y="97" width="176" height="56" rx="8"/>
+      <rect x="212" y="164" width="176" height="56" rx="8"/>
+    </g>
+    <rect x="212" y="231" width="176" height="56" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="300" y="130" fill="#195ca3" font-weight="700">Debit from A</text>
+    <text x="300" y="197" fill="#195ca3" font-weight="700">Credit to B</text>
+    <text x="300" y="264" font-weight="700">Debit from C only</text>
+    <g fill="#fff1e6" stroke="#dcaa88" stroke-width="1.3">
+      <rect x="436" y="97" width="158" height="56" rx="8"/>
+      <rect x="436" y="164" width="158" height="56" rx="8"/>
+    </g>
+    <rect x="436" y="231" width="158" height="56" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="515" y="119" fill="#a44412" font-weight="700">Conflict</text>
+    <text x="515" y="140">Retry the attempt</text>
+    <text x="515" y="186" fill="#a44412" font-weight="700">Conflict</text>
+    <text x="515" y="207">Retry the attempt</text>
+    <text x="515" y="253" fill="#00786f" font-weight="700">Token valid</text>
+    <text x="515" y="274">Commit transfer</text>
+  </g>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="610" height="261" viewBox="0 0 610 261" role="img" aria-labelledby="title desc">
+  <title id="title">Ephemeral subscriptions across a disconnect</title>
+  <desc id="desc">Both clients start after fact 5 and disconnect. Facts 6 and 7 are published while both clients are offline. On reconnect, the client with the ID of fact 5 receives both facts. The client without a saved ID skips both.</desc>
+  <rect x="1" y="1" width="608" height="259" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <rect x="207" y="40" width="196" height="204" fill="#fff1e6"/>
+    <path d="M207 40V244M403 40V244" stroke="#c37340" stroke-dasharray="4 4" stroke-width="1.4"/>
+    <g font-weight="700">
+      <text x="207" y="29" fill="#a44412">Disconnect</text>
+      <text x="403" y="29" fill="#00786f">Reconnect</text>
+      <text x="305" y="62" fill="#a44412">Both clients offline</text>
+      <text x="53" y="91">Fact log</text>
+    </g>
+    <path d="M95 86H542" stroke="#526c89" stroke-width="1.8"/>
+    <path d="M550 86l-9-5v10z" fill="#526c89"/>
+    <text x="572" y="91" fill="#526c89">Time</text>
+    <circle cx="207" cy="86" r="5" fill="#a44412"/>
+    <circle cx="403" cy="86" r="5" fill="#00786f"/>
+    <g fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3">
+      <rect x="120" y="71" width="36" height="30" rx="6"/>
+      <rect x="251" y="71" width="36" height="30" rx="6"/>
+      <rect x="323" y="71" width="36" height="30" rx="6"/>
+    </g>
+    <g fill="#195ca3" font-weight="700">
+      <text x="138" y="91">5</text>
+      <text x="269" y="91">6</text>
+      <text x="341" y="91">7</text>
+    </g>
+    <text x="305" y="124" fill="#a44412" font-weight="700">Facts 6 and 7 published</text>
+    <g fill="none" stroke="#879eb9" stroke-width="1.6" stroke-dasharray="5 4">
+      <path d="M193 149H414M193 216H414"/>
+    </g>
+    <path d="M418 149l-8-4.5v9zM418 216l-8-4.5v9z" fill="#526c89"/>
+    <g stroke-width="1.3">
+      <rect x="16" y="121" width="173" height="56" rx="8" fill="#f1edfc" stroke="#b29bdd"/>
+      <rect x="16" y="188" width="173" height="56" rx="8" fill="#fff" stroke="#c8d6e5"/>
+      <rect x="421" y="121" width="173" height="56" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <rect x="421" y="188" width="173" height="56" rx="8" fill="#fff1e6" stroke="#dcaa88"/>
+    </g>
+    <text x="103" y="143" fill="#6844a2" font-weight="700">Fast-forward</text>
+    <text x="103" y="164">ID of fact 5 saved</text>
+    <text x="508" y="143" fill="#00786f" font-weight="700">Resume after fact 5</text>
+    <text x="508" y="164">Receive facts 6 and 7</text>
+    <text x="103" y="210" font-weight="700">No fast-forward</text>
+    <text x="103" y="231">No ID saved</text>
+    <text x="508" y="210" fill="#a44412" font-weight="700">Start after fact 7</text>
+    <text x="508" y="231">Skip facts 6 and 7</text>
+  </g>
+</svg>

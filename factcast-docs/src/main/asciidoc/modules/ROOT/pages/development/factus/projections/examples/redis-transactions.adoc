@@ -53,12 +53,15 @@ or `rollback()` yourself.
 
 == Redis keys
 
-By default, `redisKey()` combines the projection's class name with the `revisionId` configured on `@ProjectionMetaData`.
-The example uses this key for the map of user names.
-Both managed and subscribed Redis projections also use two keys for coordination.
+By default, Factus joins the fully qualified class name and the projection revision ID with an underscore.
+For `org.example.UserNames` with `revisionId = "1"`, `redisKey()` returns `org.example.UserNames_1`.
+An explicit `name` in `@ProjectionMetaData` replaces the class name.
 
-* `redisKey() + "_state_tracking"` stores the last `FactStreamPosition`.
-* `redisKey() + "_lock"` identifies the shared writer lock.
+The projection uses `org.example.UserNames_1` for the user name map.
+Factus stores the last `FactStreamPosition` under `org.example.UserNames_1_state_tracking` and commits both updates in one transaction.
+It acquires the writer lock separately using `org.example.UserNames_1_lock`.
+
+image::redis-projection-keys.svg["The UserNames projection uses a separate Redis writer lock. Factus commits changes to the user name map and stream position together in one RTransaction.",width=700,align=center,role=structural-diagram,link=self]
 
 == Redisson API Datastructures vs. Java Collections
 

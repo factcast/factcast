@@ -31,5 +31,12 @@ On a retry, the client can catch up from the last fact it processed or from a fa
 An empty store has no fact ID to send.
 Without a recorded ID, the client starts again at the current position and can miss facts published during the interruption.
 
-The client keeps this position in memory for the lifetime of the subscription.
+In this example, two ephemeral subscriptions start after fact 5.
+Only the first client accepts fast-forward notifications.
+Both clients disconnect before receiving a matching fact.
+Facts 6 and 7 are published while both clients are disconnected. Both facts match each subscription.
+
+image::grpc-ephemeral-retry.svg["Facts 6 and 7 are published between disconnect and reconnect. The client with the ID of fact 5 resumes and receives both. The client without a saved ID starts after fact 7 and skips both.",width=700,align=center,role=structural-diagram,link=self]
+
+The client keeps the last recorded position in memory for the lifetime of the subscription.
 For recovery across restarts, see xref:ROOT:development/factus/projections/initial-position.adoc[how projections retain their position].

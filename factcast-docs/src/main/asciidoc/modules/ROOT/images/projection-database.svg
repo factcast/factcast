@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="246" viewBox="0 0 562 246" role="img" aria-labelledby="title desc">
+  <title id="title">The fact log and the service’s projection database</title>
+  <desc id="desc">The service subscribes to facts from FactCast, which reads the PostgreSQL fact log. Service instances share a database for the read model, the last processed position and the writer lock.</desc>
+  <rect x="1" y="1" width="560" height="244" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <g transform="translate(73 36)" stroke="#526c89" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(-36 0)">
+        <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+        <path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+      </g>
+      <g transform="translate(36 0)">
+        <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+        <path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+      </g>
+      <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+      <path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+    </g>
+    <text x="73" y="70" font-weight="700">Service instances</text>
+    <g fill="#526c89">
+      <text x="182" y="31">Subscribe</text>
+      <path d="M140 39H217M149 58H224" stroke="#526c89" stroke-width="2"/>
+      <path d="M225 39l-9-5v10zM140 58l9-5v10z"/>
+      <text x="182" y="76">Facts</text>
+    </g>
+    <g transform="translate(230 49)">
+      <rect x="0" y="-26" width="124" height="52" rx="8" fill="#e6f0fc" stroke="#a7c7e9" stroke-width="1.5"/>
+      <g stroke="#195ca3" stroke-width="1.8" fill="none">
+        <rect x="13" y="-12" width="23" height="10" rx="2"/>
+        <rect x="13" y="2" width="23" height="10" rx="2"/>
+        <path d="M17-7h4M17 7h4" stroke-linecap="round"/>
+      </g>
+      <text x="46" y="5" text-anchor="start" font-weight="700" font-size="16" fill="#195ca3">FactCast</text>
+    </g>
+    <path d="M356 49H406" stroke="#526c89" stroke-width="2"/>
+    <path d="M414 49l-9-5v10z" fill="#526c89"/>
+    <g transform="translate(480 49)">
+      <path d="M-63-22v41a63 10 0 0 0 126 0v-41Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+      <ellipse cx="0" cy="-22" rx="63" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+      <text y="2" font-weight="700" font-size="15">PostgreSQL</text>
+      <text y="19" fill="#526c89">Fact log</text>
+    </g>
+    <path d="M73 77V111" stroke="#00786f" stroke-width="2"/>
+    <path d="M73 119l-5-9h10z" fill="#00786f"/>
+    <text x="91" y="102" text-anchor="start" fill="#00786f">Updates the projection</text>
+    <path d="M18 132V216a263 12 0 0 0 526 0V132Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+    <ellipse cx="281" cy="132" rx="263" ry="11" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+    <text x="281" y="164" font-size="15" font-weight="700">Projection database</text>
+    <path d="M193 175V211M369 175V211" stroke="#d6e0ed" stroke-width="1.5"/>
+    <g font-weight="700" fill="#00786f">
+      <text x="106" y="188">Read model</text>
+      <text x="281" y="188">Stream position</text>
+      <text x="456" y="188">Writer lock</text>
+    </g>
+    <text x="106" y="207">User directory</text>
+    <text x="281" y="207">Last processed fact</text>
+    <text x="456" y="207">One writer at a time</text>
+  </g>
+</svg>

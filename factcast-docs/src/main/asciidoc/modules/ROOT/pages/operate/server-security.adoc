@@ -85,6 +85,9 @@ The contents of `factcast-access.json` might look like:
 }
 ----
 
+[#namespace-permissions]
+image::namespace-permissions.svg["The anything role gives brain full access. Pinky also has the limited role, which excludes reads of secret and writes to audit-prefixed namespaces. Snowball has read access only, excluding secret and audit-prefixed namespaces.",width=700,align=center,role=structural-diagram,link=self]
+
 Here, `brain` is authorized to use the full functionality of the FactStore.
 `pinky` can do the same, except that it can neither read the `secret` namespace nor write to namespaces that start with `audit`.
 `snowball` can read everything except the `secret` namespace and namespaces that start with `audit`, but cannot write anything.

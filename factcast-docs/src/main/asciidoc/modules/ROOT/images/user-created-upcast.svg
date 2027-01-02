@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="272" viewBox="0 0 720 272" role="img" aria-labelledby="title desc">
+  <title id="title">Upcasting UserCreated from v1 to v3</title>
+  <desc id="desc">PostgreSQL retains the v1 payload. FactCast adds salutation with the value "NA" to produce v2, then combines firstName and lastName into displayName for the directory service in v3.</desc>
+  <rect x="1" y="1" width="718" height="270" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#172f4d" text-anchor="middle">
+    <rect x="14" y="14" width="212" height="204" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.4"/>
+    <rect x="254" y="14" width="212" height="204" rx="8" fill="#eef3f8" stroke="#b3c5da" stroke-width="1.4"/>
+    <rect x="494" y="14" width="212" height="204" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.4"/>
+    <g font-weight="700">
+      <text x="120" y="40" fill="#195ca3">v1 · Stored unchanged</text>
+      <text x="360" y="40">v2 · Intermediate</text>
+      <text x="600" y="40" fill="#00786f">v3 · Directory</text>
+    </g>
+    <path d="M231 116H244M471 116H484" stroke="#526c89" stroke-width="2" stroke-linecap="round"/>
+    <path d="M250 116l-8-5v10zM490 116l-8-5v10z" fill="#526c89"/>
+    <g fill="#fff" stroke="#c8d6e5">
+      <rect x="22" y="52" width="196" height="158" rx="6"/>
+      <rect x="262" y="52" width="196" height="158" rx="6"/>
+      <rect x="502" y="52" width="196" height="158" rx="6"/>
+    </g>
+    <g fill="#fff0d6">
+      <rect x="507" y="141" width="186" height="41" rx="4"/>
+      <rect x="267" y="120" width="186" height="21" rx="4"/>
+    </g>
+    <g font-family="Consolas, Liberation Mono, monospace" font-size="13" text-anchor="start">
+      <text x="30" y="72">{</text>
+      <text x="40" y="93">"firstName": "Horst",</text>
+      <text x="40" y="114">"lastName": "Lichter"</text>
+      <text x="30" y="135">}</text>
+      <text x="270" y="72">{</text>
+      <text x="280" y="93">"firstName": "Horst",</text>
+      <text x="280" y="114">"lastName": "Lichter",</text>
+      <text x="280" y="135" fill="#894803">"salutation": "NA"</text>
+      <text x="270" y="156">}</text>
+      <text x="510" y="72">{</text>
+      <text x="520" y="93">"firstName": "Horst",</text>
+      <text x="520" y="114">"lastName": "Lichter",</text>
+      <text x="520" y="135">"salutation": "NA",</text>
+      <text x="520" y="156" fill="#894803">"displayName":</text>
+      <text x="536" y="177" fill="#894803">"Horst Lichter"</text>
+      <text x="510" y="198">}</text>
+    </g>
+    <g font-size="15" font-weight="700">
+      <text x="240" y="249" fill="#894803">1-2 adds salutation</text>
+      <text x="480" y="249" fill="#894803">2-3 adds displayName</text>
+    </g>
+  </g>
+</svg>

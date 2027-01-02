@@ -93,7 +93,11 @@ factcast.lock("myBankNamespace")
 
 ==== Explanation
 
-First, you tell factcast to record a state according to all events that have either _sourceAccountId_ or _targetAccountId_ in their list of aggIds and are on namespace _myBankNamespace_. While the namespace is not strictly necessary, it is encouraged to use it - but it depends on your decision on how to use namespaces and group facts within them.
+Before each attempt, FactCast records a state token covering facts in `myBankNamespace` that reference the source account (A), the target account (B) or both.
+Each row shows a separate scenario in which another writer publishes a fact between token creation and the conditional write.
+A change to either account triggers a retry. A change to account C alone leaves the token valid.
+
+image::optimistic-lock-scope.svg["Between token creation and the conditional write, another writer publishes a fact. A debit from A or a credit to B triggers a retry. A debit from C alone lets the transfer commit.",width=700,align=center,role=structural-diagram,link=self]
 
 The number of retries is set to _100_ here (default is 10, which for many systems is an acceptable default). In essence this means, that the attempt will be executed at max 100 times, before factcast gives up and throws an `OptimisticRetriesExceededException` which extends `ConcurrentModificationException`.
 

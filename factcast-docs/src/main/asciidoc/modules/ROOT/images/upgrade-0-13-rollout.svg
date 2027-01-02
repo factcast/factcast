@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="356" viewBox="0 0 562 356" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to upgrade three FactCast servers from 0.12.x to 0.13.2</title>
+  <desc id="desc">With downtime, stop all three 0.12.x servers first. For a rolling upgrade, move all three servers to the migration build, then all three to 0.13.0 before starting 0.13.2. The first 0.13.2 server drops the horizon table.</desc>
+  <rect x="1" y="1" width="560" height="354" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <text x="16" y="28" font-weight="700" font-size="16" text-anchor="start">With downtime</text>
+    <rect x="16" y="42" width="139" height="40" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="85" y="67" font-weight="700">0.12.x</text>
+    <rect x="190" y="42" width="182" height="40" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.3"/>
+    <text x="281" y="67" fill="#a44412" font-weight="700">All servers stopped</text>
+    <rect x="407" y="42" width="139" height="40" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="476" y="67" fill="#00786f" font-weight="700">0.13.2</text>
+    <path d="M159 62h21" stroke="#526c89" stroke-width="1.8" fill="none"/>
+    <path d="M186 62l-8-4.5v9z" fill="#526c89"/>
+    <path d="M376 62h21" stroke="#526c89" stroke-width="1.8" fill="none"/>
+    <path d="M403 62l-8-4.5v9z" fill="#526c89"/>
+    <path d="M16 98H546" stroke="#d6e0ed" stroke-width="1.2" fill="none"/>
+    <text x="16" y="124" font-weight="700" font-size="16" text-anchor="start">Rolling upgrade</text>
+    <text x="546" y="124" fill="#6844a2" text-anchor="end">Migration build = 0.12.7-migration-to-0.13</text>
+    <text x="236" y="154" fill="#526c89" font-weight="700" font-size="13">All on migration build</text>
+    <path d="M236 161V294" stroke="#91a8bf" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+    <text x="378" y="154" fill="#526c89" font-weight="700" font-size="13">All on 0.13.0</text>
+    <path d="M378 161V294" stroke="#91a8bf" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+    <text x="16" y="193" font-weight="700" text-anchor="start">Server A</text>
+    <rect x="82" y="171" width="66" height="33" rx="6" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="115" y="193" font-weight="700">0.12.x</text>
+    <rect x="151" y="171" width="105" height="33" rx="6" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.3"/>
+    <text x="203" y="193" fill="#6844a2" font-weight="700">Migration</text>
+    <rect x="259" y="171" width="139" height="33" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="328" y="193" fill="#195ca3" font-weight="700">0.13.0</text>
+    <rect x="401" y="171" width="145" height="33" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="473" y="193" fill="#00786f" font-weight="700">0.13.2</text>
+    <text x="16" y="235" font-weight="700" text-anchor="start">Server B</text>
+    <rect x="82" y="213" width="99" height="33" rx="6" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="131" y="235" font-weight="700">0.12.x</text>
+    <rect x="184" y="213" width="106" height="33" rx="6" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.3"/>
+    <text x="237" y="235" fill="#6844a2" font-weight="700">Migration</text>
+    <rect x="293" y="213" width="142" height="33" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="364" y="235" fill="#195ca3" font-weight="700">0.13.0</text>
+    <rect x="438" y="213" width="108" height="33" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="492" y="235" fill="#00786f" font-weight="700">0.13.2</text>
+    <text x="16" y="277" font-weight="700" text-anchor="start">Server C</text>
+    <rect x="82" y="255" width="132" height="33" rx="6" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="148" y="277" font-weight="700">0.12.x</text>
+    <rect x="217" y="255" width="107" height="33" rx="6" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.3"/>
+    <text x="270" y="277" fill="#6844a2" font-weight="700">Migration</text>
+    <rect x="327" y="255" width="145" height="33" rx="6" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="399" y="277" fill="#195ca3" font-weight="700">0.13.0</text>
+    <rect x="475" y="255" width="71" height="33" rx="6" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="510" y="277" fill="#00786f" font-weight="700">0.13.2</text>
+    <path d="M16 305H546" stroke="#d6e0ed" stroke-width="1.2" fill="none"/>
+    <text x="281" y="335" font-weight="700">The first 0.13.2 server drops factstream_horizon at startup.</text>
+  </g>
+</svg>

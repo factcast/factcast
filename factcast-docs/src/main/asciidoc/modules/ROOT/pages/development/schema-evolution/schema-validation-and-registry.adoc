@@ -7,11 +7,18 @@ Without a registry URL, FactCast skips schema validation.
 
 Follow xref:ROOT:getting-started/create-a-schema-registry.adoc[Create a schema registry] to package a schema in a JAR and verify validation with the test application.
 
-FactCast reads the registry index at startup and checks for updates periodically.
+== Loading a registry over HTTP(S)
 
-The CLI and Maven plugin also build `registry.zip` beside `index.json` in `static/registry`. With
-`factcast.store.schema-registry-zip-enabled=true`, an HTTP(S) registry downloads this ZIP on startup
-and reads its schemas and transformations locally. Scheduled refreshes still use the individual files.
+By default, FactCast requests `index.json` and individual files at startup and on each scheduled refresh.
+The CLI and Maven plugin also build `registry.zip` beside `index.json` in `static/registry`.
+With `factcast.store.schema-registry-zip-enabled=true`, FactCast first tries to download the ZIP at startup and reads its schemas and transformations locally.
+If the ZIP is missing or invalid, FactCast falls back to individual requests. Scheduled refreshes always use the index and individual files.
+
+image::http-registry-refresh.svg["FactCast can request registry.zip at startup. The default startup, fallback and scheduled refresh paths request the index and individual files. FactCast can persist the schemas and transformations in PostgreSQL.",width=700,align=center,role=structural-diagram,link=self]
+
+FactCast persists schemas and transformations in PostgreSQL by default. Set `factcast.store.persistent-registry=false` to keep them in memory.
+
+== Building the registry
 
 The registry must follow a specific directory structure and naming convention.
 Follow the xref:ROOT:development/schema-evolution/index.adoc[UserCreated example] to validate and build a registry with Maven and run it with the Java quickstart.

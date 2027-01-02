@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="626" height="284" viewBox="0 0 626 284" role="img" aria-labelledby="title desc">
+  <title id="title">Redis keys for the UserNames projection</title>
+  <desc id="desc">The projection acquires a writer lock outside the Redisson transaction. The user name map and the last processed stream position commit together in one RTransaction.</desc>
+  <rect x="1" y="1" width="624" height="282" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" fill="#172f4d">
+    <path d="M215 26V257a196 11 0 0 0 392 0V26Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+    <ellipse cx="411" cy="26" rx="196" ry="10" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+    <text x="411" y="56" font-weight="700" font-size="16">Redis</text>
+    <rect x="231" y="67" width="360" height="49" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.5"/>
+    <g fill="#a44412">
+      <text x="411" y="86" font-weight="700">Writer lock</text>
+      <text x="411" y="105" font-family="monospace">org.example.UserNames_1<tspan font-weight="700">_lock</tspan></text>
+    </g>
+    <rect x="231" y="129" width="360" height="120" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="411" y="149" font-weight="700" fill="#00786f">One RTransaction</text>
+    <path d="M244 157H578" stroke="#62b9a9"/>
+    <text x="411" y="175" font-weight="700">User name map</text>
+    <text x="411" y="193" font-family="monospace">org.example.UserNames_1</text>
+    <text x="411" y="219" font-weight="700">Stream position</text>
+    <text x="411" y="237" font-family="monospace">org.example.UserNames_1<tspan font-weight="700">_state_tracking</tspan></text>
+    <rect x="17" y="114" width="146" height="56" rx="8" fill="#e6f0fc" stroke="#a7c7e9" stroke-width="1.5"/>
+    <g fill="#195ca3">
+      <text x="90" y="138" font-weight="700" font-size="16">UserNames</text>
+      <text x="90" y="156">Factus projection</text>
+    </g>
+    <path d="M90 112V92H202" stroke="#a44412" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <path d="M211 92l-9-5v10z" fill="#a44412"/>
+    <text x="147" y="82" fill="#a44412">Acquires lock</text>
+    <path d="M90 172V197H202" stroke="#00786f" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <path d="M211 197l-9-5v10z" fill="#00786f"/>
+    <text x="147" y="216" fill="#00786f">Writes both</text>
+  </g>
+</svg>

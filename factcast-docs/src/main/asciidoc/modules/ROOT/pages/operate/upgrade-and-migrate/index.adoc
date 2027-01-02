@@ -110,6 +110,10 @@ Choose one of these two deployment sequences.
 . *For a rolling upgrade*, first deploy `0.12.7-migration-to-0.13` on all servers. Then roll out 0.13.0 across the entire cluster.
 The migration build can be slow under heavy load. Use it only for this transition.
 
+The following example shows both paths to 0.13.2 for three servers sharing one database.
+
+image::upgrade-0-13-rollout.svg["With downtime, stop all 0.12.x servers before starting 0.13.2. For a rolling upgrade, deploy the migration build on all three servers, then 0.13.0 on all three before starting 0.13.2. The first 0.13.2 server drops the horizon table.",width=700,align=center,role=structural-diagram,link=self]
+
 [WARNING]
 ====
 Do not roll directly from any 0.12.x version, including `0.12.7-migration-to-0.13`, to a version later than 0.13.0.

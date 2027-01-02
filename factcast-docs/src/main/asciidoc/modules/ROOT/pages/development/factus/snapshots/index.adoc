@@ -25,14 +25,16 @@ During long replays, Factus also saves intermediate snapshots at batch boundarie
 
 == Revisions
 
-Use `@ProjectionMetaData(revisionId = "1")` on a projection class to identify a compatible snapshot format.
-The revision ID is a string. You can also use a descriptive value such as `"visit-dates"`.
+Persistent snapshot caches include the projection's `revisionId` in the snapshot key.
+Set the revision on the projection class with `@ProjectionMetaData(revisionId = "1")`.
+You can also use a descriptive value such as `"visit-dates"`.
+
+Changing the revision ID changes the lookup key, so Factus does not attempt to deserialize snapshots from earlier revisions.
+If no snapshot exists under the new key, Factus rebuilds the projection by replaying matching facts from its initial position.
+The stored facts and their event versions stay unchanged.
 
 Choose a new revision ID when older snapshots would restore incorrect state or fail to deserialize.
 For example, a new handler might need to count past events that the previous projection ignored.
-Persistent snapshot caches include the revision ID in the cache key.
-When no snapshot exists for the new revision, Factus replays matching facts from the initial position.
-The stored facts and their event versions stay unchanged.
 
 When migrating from the deprecated numeric `revision`, keep the same value as a string to preserve existing keys.
 See the xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_12_5[revision ID migration guide].
@@ -41,25 +43,19 @@ See the xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upgrading_to_0_12_5[re
 
 === Event versions, projection revisions and fact IDs
 
-Suppose you reschedule the same xref:ROOT:development/factus/petclinic-example.adoc[PetClinic] visit twice. The visit keeps its UUID, and each change produces a new fact.
-
 [cols="1,2,2",options="header"]
 |===
 |Concept |What it identifies |Example from PetClinic
 
 |Event version
 |The payload schema for an event type in a namespace.
-|Both facts use version `1` of `petclinic/VisitRescheduled`.
+|`petclinic/VisitRescheduled` uses event version `1`.
 
 |Projection revision
-|Which snapshots a projection can safely restore.
-|The `Visit` aggregate keeps `revisionId = "5"` across both changes.
+|Which revision's snapshots Factus looks up.
+|The `Visit` aggregate uses `revisionId = "5"` in its snapshot key.
 
 |Fact ID
 |One published fact.
-|Each rescheduling has its own fact UUID, even if the second change restores the original date.
+|Each `VisitRescheduled` fact has its own UUID.
 |===
-
-include::ROOT:partial$petclinic.adoc[]
-
-The {walkthrough}#event-versions-snapshot-revisions-and-fact-ids[PetClinic walkthrough] shows how a form can use the fact ID to detect that the appointment moved and then moved back.

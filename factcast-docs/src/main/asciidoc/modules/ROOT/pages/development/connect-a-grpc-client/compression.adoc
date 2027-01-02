@@ -60,5 +60,8 @@ compress and send as one message. The default maximum message size is 3.5MB, but
 
 See xref:ROOT:reference/grpc-client-properties.adoc#factcast-client-specific[`factcast.grpc.client.max-inbound-message-size`].
 
-In the _follow_ phase, this setting is not important, as you don't want to wait for your batch to fill up before you
-receive the latest publications from the server. Latency is more important than compression efficiency in that case.
+In follow mode, FactCast sends available facts promptly to limit latency.
+In this example, the server sends six historical facts in one message during catch-up.
+The next four facts arrive in three smaller messages. gRPC compresses each message independently.
+
+image::grpc-message-compression.svg["One compressed gRPC message carries facts 1 to 6 during catch-up. In follow mode, three separately compressed messages carry fact 7, facts 8 and 9 together, then fact 10.",width=700,align=center,role=structural-diagram,link=self]
