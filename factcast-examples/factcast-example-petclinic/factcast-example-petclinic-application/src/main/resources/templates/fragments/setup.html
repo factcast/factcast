@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="navigation(active)" class="setup" aria-label="Clinic setup">
+  <a th:href="@{/pettypes}" th:attr="aria-current=${active == 'pettypes' ? 'page' : null}">Pet Types</a>
+  <a th:href="@{/specialties}" th:attr="aria-current=${active == 'specialties' ? 'page' : null}">Specialties</a>
+  <a th:href="@{/users/new}" th:attr="aria-current=${active == 'users' ? 'page' : null}">Create User</a>
+</nav>
+</body>
+</html>

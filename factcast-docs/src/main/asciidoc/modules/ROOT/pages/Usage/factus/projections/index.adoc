@@ -52,14 +52,14 @@ or any other via:
 </div>
 ++++
 
-- AWS DynamoDB
+- xref:ROOT:Usage/factus/projections/example/example-dynamodb.adoc[AWS DynamoDB]
 ++++
 <div style="text-align: center;">
 <img src="../../../_images/logos/dynamo-logo.svg" width="100px" height="100px"/>
 </div>
 ++++
 
-- MongoDB / AWS DocumentDB
+- xref:ROOT:Usage/factus/projections/example/example-mongodb.adoc[MongoDB] / AWS DocumentDB
 ++++
 <div style="text-align: center;">
 <img src="../../../_images/logos/mongodb-logo.svg" width="100px" height="100px" style="padding-right: 15px;"/>

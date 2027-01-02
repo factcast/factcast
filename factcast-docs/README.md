@@ -49,6 +49,20 @@ regenerate `.github/workflows/docs.yaml` after changing it:
 kotlin .github/kts/docs.main.kts
 ```
 
+## Source excerpts from example applications
+
+The [optimistic locking guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/optimistic-locking.adoc),
+[DynamoDB guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/projections/example/example-dynamodb.adoc)
+and [MongoDB guide](src/main/asciidoc/modules/ROOT/pages/Usage/factus/projections/example/example-mongodb.adoc)
+include tagged source through relative symbolic links in
+[`ROOT/examples`](src/main/asciidoc/modules/ROOT/examples).
+Use a checkout that preserves symbolic links. Antora resolves the source in the same branch
+or release tag as the guide. Edit the original source and keep the `tag::name[]` and
+`end::name[]` comments around the lines readers should see.
+When moving an example, update its symlinks and the source path attributes at the top of the guide.
+
+## Blog and search
+
 See the [blog contributor guide](src/main/asciidoc/modules/blog/README.md) for authoring, drafts, pagination,
 RSS, a blog-only preview and validation with `mvn-lite -Ptest-blog verify`.
 

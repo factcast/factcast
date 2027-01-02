@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Visits', 'visits', ~{::main})}">
+<main>
+  <div class="heading"><h1>Visits</h1><a class="button" th:href="@{/visits/new}">＋ Add Visit</a></div>
+  <aside th:replace="~{fragments/projections :: visitIndex}"></aside>
+  <div th:replace="~{fragments/records :: visits(${visits}, true)}"></div>
+  <nav th:replace="~{fragments/records :: pages('/visits')}"></nav>
+</main>
+</html>

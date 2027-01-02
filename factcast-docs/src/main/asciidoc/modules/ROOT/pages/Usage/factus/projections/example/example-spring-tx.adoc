@@ -44,7 +44,7 @@ To configure transaction management, our managed projection exposes the injected
 
 [source,java]
 ----
-@ProjectionMetaData(serial = 1)
+@ProjectionMetaData(revisionId = "1")
 @SpringTransactional
 public class UserNames extends AbstractSpringTxManagedProjection {
 
@@ -115,8 +115,8 @@ public void factStreamPosition(@NonNull UUID factStreamPosition) {
 For convenience, an UPSERT statement (Postgres syntax) is used, which INSERTs the UUID the first time
 and subsequently only UPDATEs the value.
 
-To avoid hard-coding a unique name for the projection, the provided method `getScopedName()` is employed.
-The default implementation makes sure the name is unique and includes the serial of the projection.
+By default, `getScopedName()` combines the projection name with its `revisionId`.
+This lets each revision track its own position in the fact stream.
 
 === Reading the Fact Position
 

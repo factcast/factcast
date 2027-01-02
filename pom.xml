@@ -31,6 +31,7 @@
     </developer>
   </developers>
   <modules>
+    <module>factcast-archetype</module>
     <module>factcast-bom</module>
     <module>factcast-test</module>
     <module>factcast-test-factus</module>

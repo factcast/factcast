@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="owners" class="projection">
+  <strong>Snapshot projection</strong>
+  <p>When you look up an owner, Factus restores the last saved state of <code>OwnerIndex</code>
+    if available, then applies newer events. This lets a search include recent changes
+    without replaying the entire history each time.</p>
+</aside>
+
+<aside th:fragment="pets" class="projection">
+  <strong>Snapshot projection</strong>
+  <p>When you look up a pet, Factus restores the latest available snapshot of
+    <code>PetIndex</code> and applies any newer events. The index resolves each pet’s type
+    by ID, so a single rename updates every pet’s display on the next lookup.</p>
+</aside>
+
+<aside th:fragment="visitIndex" class="projection">
+  <strong>Subscribed projection</strong>
+  <p><code>VisitIndex</code> subscribes to visit events for the whole clinic.
+    Recent changes may take a moment to appear. Reload this page if the list looks
+    out of date, or open a visit to see its current details.</p>
+</aside>
+
+<aside th:fragment="visitHistory" class="projection">
+  <strong>Managed projection · On demand</strong>
+  <p>Each time you open this visit, PetClinic creates a new <code>VisitHistory</code>.
+    Factus replays events matching this visit’s ID, so you can see the latest change
+    even while the visits list catches up.</p>
+</aside>
+
+<aside th:fragment="petHistory" class="projection">
+  <strong>Managed projection · On demand</strong>
+  <p>Each time you open this page, Factus replays events matching this pet’s ID
+    into a new <code>VisitHistory</code>. Visits stay with the pet after a transfer
+    to a new owner.</p>
+</aside>
+
+<aside th:fragment="ownerHistories" th:unless="${histories.isEmpty()}" class="projection">
+  <strong>Managed projection · On demand</strong>
+  <p>Each time you open this page, PetClinic creates one <code>VisitHistory</code>
+    for all this owner’s pets. Factus loads their visits in a single request,
+    including visits recorded under previous owners.</p>
+</aside>
+
+<aside th:fragment="vets" class="projection">
+  <strong>Managed projection · On demand</strong>
+  <p>PetClinic keeps one <code>VetIndex</code> for the life of the application.
+    Factus applies new events to it before each directory lookup and on every
+    optimistic lock attempt, including retries.</p>
+</aside>
+
+<aside th:fragment="catalog" class="projection">
+  <th:block th:if="${catalog == 'pettypes'}">
+    <strong>Managed projection · Scheduled</strong>
+    <p>PetClinic loads one shared <code>PetTypeCatalog</code> at startup.
+      Spring waits <span th:text="${@petTypeRefreshInterval}">30 seconds</span> between
+      updates. Each update picks up where the last one stopped. Reload this page
+      after the next update to see changes.</p>
+  </th:block>
+  <th:block th:if="${catalog == 'specialties'}">
+    <strong>Managed projection · On demand</strong>
+    <p>This catalog and the vet directory reuse the same <code>VetIndex</code> across requests.
+      Factus applies new events before each specialty lookup and on every optimistic lock attempt.
+      If a colleague assigns a specialty while you’re deleting it, the retry sees the
+      assignment and stops the deletion.</p>
+  </th:block>
+</aside>
+
+<aside th:fragment="aggregate(name)" class="projection">
+  <strong>Aggregate · Snapshot projection</strong>
+  <p>When you save an edit, Factus loads the <code th:text="${name}"></code> aggregate
+    for this record’s ID. It applies events since the last snapshot so the command can
+    check the current state before publishing a change.</p>
+</aside>
+</body>
+</html>

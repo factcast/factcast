@@ -104,3 +104,15 @@ Aggregate has a particular role.
 In the above example, without the filter the apply method would receive all
 `UserRecommended` Events, no matter if the role of the current Aggregate was **recommender** or **referral**. You would
 probably need to check within your apply method programmatically to decide to process or skip the event.
+
+[#petclinic-transfer]
+
+==== Matching either owner in a pet transfer
+
+In xref:ROOT:Usage/factus/petclinic.adoc[PetClinic], one transfer identifies the pet, its previous owner and its new owner.
+The `Owner` aggregate needs the event in either owner role.
+Factus discovers one specification from `@FilterByAggIdProperty("previousOwnerId")` on the handler.
+`Owner.postprocess()` adds a second specification for `newOwnerId`.
+The specifications are alternatives, so the handler receives the transfer for both owners while excluding matches on `petId` alone.
+
+https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/use-cases.md#how-one-transfer-updates-three-aggregates[Follow the transfer through all three aggregates and the integration test].

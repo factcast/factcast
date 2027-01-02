@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Visit Record', 'visits', ~{::main})}">
+<main>
+  <section class="narrow" th:with="status=${visit.statusOn(today).name()}, openVisit=${visit.completedOn == null and visit.cancelledOn == null}">
+    <a class="back" th:href="@{/visits}">← Visits</a>
+    <h1>Visit Details</h1>
+    <aside th:replace="~{fragments/projections :: visitHistory}"></aside>
+    <dl class="details">
+      <div><dt>Pet</dt><dd><a th:href="@{/pets/{id}(id=${pet.petId})}" th:text="${pet.details.name}"></a></dd></div>
+      <div><dt>Owner</dt><dd><a th:href="@{/owners/{id}(id=${pet.ownerId})}" th:text="|${owner.firstName} ${owner.lastName}|"></a></dd></div>
+      <div><dt>Visit Date</dt><dd th:text="${visit.visitDate()}"></dd></div>
+      <div><dt>Status</dt><dd><span class="tag status" th:classappend="${status}" th:text="${#strings.toLowerCase(status)}"></span></dd></div>
+      <div class="wide"><dt>Description</dt><dd th:text="${visit.description}"></dd></div>
+      <div class="wide" th:if="${visit.scheduledDates.size() > 1}"><dt>Date History</dt><dd th:text="${#strings.listJoin(visit.scheduledDates, ' → ')}"></dd></div>
+      <div class="wide" th:if="${visit.completedOn != null}"><dt>Completed On</dt><dd th:text="${visit.completedOn}"></dd></div>
+      <div class="wide" th:if="${visit.cancelledOn != null}"><dt>Cancelled On</dt><dd th:text="${visit.cancelledOn}"></dd></div>
+    </dl>
+    <details>
+      <summary>Change Description</summary>
+      <form method="post" class="stack" th:action="@{/visits/{id}/description(id=${visit.visitId})}">
+        <input th:fragment="visitPetId" type="hidden" name="petId" th:value="${visit.petId}">
+        <label for="description">Visit Description</label>
+        <textarea name="description" id="description" rows="3" maxlength="255" required autofocus
+                  th:text="${visit.description}"></textarea>
+        <div><button>Save Description</button></div>
+      </form>
+    </details>
+    <th:block th:if="${openVisit}">
+      <details th:unless="${pet.deceased()}">
+        <summary>Reschedule Visit</summary>
+        <form method="post" th:action="@{/visits/{id}/reschedule(id=${visit.visitId})}">
+          <input th:replace="~{::visitPetId}">
+          <label for="newDate">New Appointment Date</label>
+          <div class="inline">
+            <input type="date" name="newDate" id="newDate" th:min="${today.plusDays(1)}" required>
+            <button>Reschedule</button>
+          </div>
+        </form>
+      </details>
+      <details>
+        <summary>Complete Visit</summary>
+        <form method="post" th:action="@{/visits/{id}/complete(id=${visit.visitId})}">
+          <input th:replace="~{::visitPetId}">
+          <label for="completedOn">Date of Attendance</label>
+          <div class="inline">
+            <input type="date" name="completedOn" id="completedOn" th:min="${pet.details.birthDate}"
+                   th:max="${pet.deceased() ? pet.diedOn : today}" required>
+            <button>Complete Visit</button>
+          </div>
+        </form>
+      </details>
+      <details>
+        <summary>Cancel Visit</summary>
+        <form method="post" th:action="@{/visits/{id}/cancel(id=${visit.visitId})}">
+          <input th:replace="~{::visitPetId}">
+          <p>Keep this visit in the history and mark it as cancelled.</p>
+          <button>Confirm Cancellation</button>
+        </form>
+      </details>
+    </th:block>
+    <details th:replace="~{fragments/fields :: delete(@{/visits/{id}/delete(id=${visit.visitId})}, 'Visit', 'This removes the visit from the pet’s history.', ~{::visitPetId})}"></details>
+  </section>
+</main>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('New Visit', 'visits', ~{::main})}">
+<main>
+  <a class="back" th:href="@{/visits}">← Visits</a>
+  <h1>Choose a Pet for a Visit</h1>
+  <p th:if="${patients.isEmpty()}">No living pets are registered. <a th:href="@{/owners/find}">Find an owner to add a pet</a>.</p>
+  <div class="scroll" th:unless="${patients.isEmpty()}">
+    <table>
+      <thead><tr><th>Pet</th><th>Type</th><th>Owner</th><th>Address</th></tr></thead>
+      <tbody>
+      <tr th:each="patient : ${patients}" th:with="pet=${patient.pet},owner=${patient.owner}">
+        <td><a th:href="@{/owners/{o}/pets/{p}/visits/new(o=${pet.ownerId},p=${pet.petId})}" th:text="${pet.details.name}"></a></td>
+        <td th:text="${pet.petTypeName}"></td>
+        <td th:text="|${owner.firstName} ${owner.lastName}|"></td>
+        <td th:text="|${owner.address}, ${owner.city}|"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Owner', 'owners', ~{::main})}">
+<main>
+  <section class="narrow">
+    <a class="back" th:href="${ownerId == null} ? @{/owners/find} : @{/owners/{id}(id=${ownerId})}">← Back</a>
+    <h1 th:text="${ownerId == null ? 'New Owner' : 'Edit Owner'}"></h1>
+    <th:block th:if="${ownerId != null}">
+      <aside th:replace="~{fragments/projections :: aggregate('Owner')}"></aside>
+    </th:block>
+    <form method="post" th:object="${form}" th:with="focusField='firstName'" id="owner-form" class="stack"
+          th:action="${ownerId == null} ? @{/owners/new} : @{/owners/{id}/edit(id=${ownerId})}">
+      <div class="row">
+        <div th:replace="~{fragments/fields :: field('First Name','firstName','text',30)}"></div>
+        <div th:replace="~{fragments/fields :: field('Last Name','lastName','text',30)}"></div>
+      </div>
+      <div th:replace="~{fragments/fields :: field('Address','address','text',255)}"></div>
+      <div class="row">
+        <div th:replace="~{fragments/fields :: field('City','city','text',80)}"></div>
+        <div th:replace="~{fragments/fields :: field('Telephone','telephone','tel',10)}"></div>
+      </div>
+      <div><button type="submit" th:text="${ownerId == null ? 'Add Owner' : 'Update Owner'}"></button></div>
+    </form>
+  </section>
+</main>
+</html>

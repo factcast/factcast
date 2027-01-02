@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Create User', 'setup', ~{::main})}">
+<main>
+  <section class="narrow">
+    <nav th:replace="~{fragments/setup :: navigation('users')}"></nav>
+    <h1>Create User</h1>
+    <p>This form demonstrates <strong>optimistic locking</strong>. Creating a user does not
+      enable sign-in or grant access to the event store.</p>
+    <aside class="projection">
+      <strong>Snapshot projection · Optimistic locking</strong>
+      <p>Each attempt checks the username against <code>UserIndex</code>, a snapshot of registered
+        names updated with newer events. If another registration finishes before yours is saved,
+        Factus can retry the same submission. If someone else claimed the name, the retry rejects it.</p>
+    </aside>
+    <form class="stack" method="post" th:action="@{/users/new}" th:object="${form}" th:with="focusField='username'">
+      <div th:replace="~{fragments/fields :: field('Username','username','text',80)}"></div>
+      <div><button>Create User</button></div>
+    </form>
+  </section>
+</main>
+</html>

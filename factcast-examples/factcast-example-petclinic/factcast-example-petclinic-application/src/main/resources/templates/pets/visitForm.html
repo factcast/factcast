@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('New Visit', 'owners', ~{::main})}">
+<main>
+  <section class="narrow">
+    <a class="back" th:href="@{/owners/{id}(id=${pet.ownerId})}" th:text="|← ${owner.firstName} ${owner.lastName}|"></a>
+    <h1>New Visit</h1>
+    <p>Add a visit for today, a past date or a future date. Confirm attendance separately on the visit page.</p>
+    <p class="summary" th:text="|${pet.details.name} · ${pet.petTypeName} · Born ${pet.details.birthDate}|"></p>
+    <form method="post" class="stack" id="visit-form" th:object="${form}"
+          th:action="@{/owners/{o}/pets/{p}/visits/new(o=${pet.ownerId},p=${pet.petId})}">
+      <p th:errors="*{global}" class="feedback" role="alert"></p>
+      <p th:if="${ownershipChanged}" th:text="|Confirm the current owner before saving this visit for ${pet.details.name}. The owner is now ${owner.firstName} ${owner.lastName}, ${owner.address}.|"></p>
+      <div th:replace="~{fragments/fields :: visitFields}"></div>
+      <div><button type="submit" th:text="${ownershipChanged} ? 'Confirm Owner and Add Visit' : 'Add Visit'"></button></div>
+    </form>
+    <h2>Previous Visits</h2>
+    <aside th:replace="~{fragments/projections :: petHistory}"></aside>
+    <div th:replace="~{fragments/records :: visits(${visits}, false)}"></div>
+  </section>
+</main>
+</html>

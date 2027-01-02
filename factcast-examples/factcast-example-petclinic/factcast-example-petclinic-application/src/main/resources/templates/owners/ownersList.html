@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Owners', 'owners', ~{::main})}">
+<main>
+  <a class="back" th:href="@{/owners/find}">← Find Owners</a>
+  <div th:replace="~{fragments/records :: owners}"></div>
+  <nav th:replace="~{fragments/records :: pages('/owners')}"></nav>
+</main>
+</html>

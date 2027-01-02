@@ -5,7 +5,7 @@ Imagine the following scenario:
 You have a projection with externalized state (e.g., in a relational database) that processes a large number
 of events and supports a user-facing frontend feature (e.g., a reporting table). If you now want to extend this projection
 or modify how the projection handles its facts, it may become necessary to rebuild the projection from scratch, thus
-reconsume the entire event stream. This is typically triggered by increasing the projection’s revision.
+reconsume the entire event stream. For projections that use a scoped name for storage, you can start a rebuild by choosing a new `revisionId`.
 
 This situation can be addressed by implementing a mechanism to rebuild the read model asynchronously in the background,
 a process we refer to as **bootstrapping**, which is described in this section.
@@ -37,7 +37,7 @@ There are some drawbacks with this approach, though:
 === You May Run Out of Good Names
 
 Renaming the projection is not necessarily what you're looking for. You just want it to be "the new version".
-In order to achieve this, you'd need to provide a non-default name to your new projection & increase the revision.
+To keep the original projection name across both classes, set it explicitly on the new class and choose a new `revisionId`.
 This might not be obvious to everybody looking at the codebase.
 
 === Other Deployments May Interrupt Rebuild
@@ -53,7 +53,7 @@ Taking these considerations into account, we can implement bootstrapping in a wa
 deployments and other projections. This is achieved by deploying a separate instance whose sole purpose is to update the
 projection.
 
-This way, you can keep the name of the projection (just change the revision) and merge it to the default branch after
+This way, you can keep the name of the projection, change its `revisionId` and merge it to the default branch after
 bootstrapping is complete.
 
 Here is a step-by-step outline of the approach:

@@ -262,6 +262,7 @@ The following properties only take effect as long as `factcast.store.internalExc
 |===
 |Property |Description |Default
 |vaadin.production-mode |Should be set to true, otherwise vaadin tries to generate a dev bundle which is not necessary, and probably will fail. |false
+|factcast.ui.demo-mode |Allow `/login?demo=true` to prefill a dedicated `DemoLogin` bean's credentials. Only enable for local demos. |false
 |factcast.ui.report.store.path |The path under which reports are stored. Required if no external ReportStore is configured. |---
 |factcast.ui.report.store.s3 |The name of the S3 Bucket in which the reports are stored by the S3ReportStore. This overrides factcast.ui.report.store.path |---
 |===

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="owners">
+  <div class="heading">
+    <h2>Owners</h2>
+    <a class="button" th:href="@{/owners/new}"><span aria-hidden="true">＋</span> Add Owner</a>
+  </div>
+  <aside th:replace="~{fragments/projections :: owners}"></aside>
+  <div class="scroll" th:unless="${owners.isEmpty()}">
+    <table id="owners">
+      <thead><tr><th>Name</th><th>Address</th><th>City</th><th>Telephone</th><th>Pets</th></tr></thead>
+      <tbody>
+      <tr th:each="owner : ${owners}" th:with="d=${owner.details}">
+        <td><a th:href="@{/owners/{id}(id=${owner.ownerId})}" th:text="|${d.firstName} ${d.lastName}|"></a></td>
+        <td th:text="${d.address}"></td><td th:text="${d.city}"></td><td th:text="${d.telephone}"></td>
+        <td><a th:each="pet : ${owner.pets}" class="tag" th:href="@{/pets/{id}(id=${pet.petId})}" th:text="${pet.details.name}"></a><span th:if="${owner.pets.isEmpty()}">None</span></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+  <p th:if="${owners.isEmpty()}">No owners registered yet.</p>
+</div>
+<nav th:fragment="pages(pagePath)" class="pages" th:if="${pages > 1}" aria-label="Pages">
+  <a th:if="${page > 1}" th:href="@{${pagePath}(page=${page - 1},lastName=${lastName})}">← Previous</a>
+  <span th:text="|Page ${page} of ${pages}|"></span>
+  <a th:if="${page < pages}" th:href="@{${pagePath}(page=${page + 1},lastName=${lastName})}">Next →</a>
+</nav>
+<div th:fragment="visits(rows, showPatient)" class="scroll">
+  <p th:if="${rows.isEmpty()}">No visits recorded.</p>
+  <table class="visit-list" th:unless="${rows.isEmpty()}">
+    <thead><tr><th th:if="${showPatient}">Pet</th><th>Visit Date</th><th>Description</th><th>Status</th></tr></thead>
+    <tbody>
+    <tr th:each="row : ${rows}" th:with="visit=${showPatient ? row.visit : row},status=${visit.statusOn(today).name()}">
+      <td class="patient" th:if="${showPatient}">
+        <a th:href="@{/pets/{id}(id=${row.pet.petId})}" th:text="${row.pet.details.name}"></a>
+        <small th:text="|${row.owner.firstName} ${row.owner.lastName}|"></small>
+      </td>
+      <td><a th:href="@{/visits/{id}(id=${visit.visitId})}"><time th:text="${visit.visitDate()}"></time></a>
+        <small th:if="${visit.scheduledDates.size() > 1}" th:text="|Moved from ${visit.scheduledDates[visit.scheduledDates.size()-2]}|"></small>
+      </td>
+      <td class="reason"><a th:href="@{/visits/{id}(id=${visit.visitId})}" th:text="${visit.description}"></a></td>
+      <td><span class="tag status" th:classappend="${status}" th:text="${#strings.toLowerCase(status)}"></span></td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

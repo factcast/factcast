@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Error', 'error', ~{::main})}">
+<main>
+  <h1>Something went wrong</h1><p>The clinic could not complete this request.</p><a th:href="@{/}">Return home</a>
+</main>
+</html>

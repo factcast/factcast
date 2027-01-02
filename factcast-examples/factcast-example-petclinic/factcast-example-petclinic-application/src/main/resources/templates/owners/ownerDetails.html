@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Owner Information', 'owners', ~{::main})}">
+<main>
+  <a class="back" th:href="@{/owners/find}">← Find Owners</a>
+  <div class="heading">
+    <h1>Owner Information</h1>
+    <a th:href="@{/owners/{id}/edit(id=${owner.ownerId})}" class="button secondary">Edit Owner</a>
+  </div>
+  <aside th:replace="~{fragments/projections :: owners}"></aside>
+  <dl class="details" th:with="d=${owner.details}">
+    <div><dt>Name</dt><dd th:text="|${d.firstName} ${d.lastName}|"></dd></div>
+    <div><dt>Address</dt><dd th:text="${d.address}"></dd></div>
+    <div><dt>City</dt><dd th:text="${d.city}"></dd></div>
+    <div><dt>Telephone</dt><dd><a th:href="|tel:${d.telephone}|" th:text="${d.telephone}"></a></dd></div>
+  </dl>
+  <div class="heading">
+    <h2>Pets and Visits</h2>
+    <a class="button" th:href="@{/owners/{id}/pets/new(id=${owner.ownerId})}">＋ Add New Pet</a>
+  </div>
+  <aside th:replace="~{fragments/projections :: ownerHistories}"></aside>
+  <p th:if="${histories.isEmpty()}">No pets registered yet.</p>
+  <article class="pet" th:each="history : ${histories}" th:with="pet=${history.pet}">
+    <div class="profile">
+      <h3><a th:href="@{/pets/{id}(id=${pet.petId})}" th:text="${pet.details.name}"></a></h3>
+      <p th:text="${pet.petTypeName}" class="type"></p>
+      <small th:text="|Born ${pet.details.birthDate}|"></small>
+      <small th:if="${pet.deceased()}" th:text="|Deceased ${pet.diedOn}|"></small>
+      <div class="inline">
+        <a th:href="@{/owners/{o}/pets/{p}/edit(o=${owner.ownerId},p=${pet.petId})}">Edit Pet</a>
+        <a th:unless="${pet.deceased()}" th:href="@{/owners/{o}/pets/{p}/visits/new(o=${owner.ownerId},p=${pet.petId})}">Add Visit</a>
+      </div>
+    </div>
+    <div th:replace="~{fragments/records :: visits(${history.visits}, false)}"></div>
+  </article>
+  <details th:replace="~{fragments/fields :: delete(@{/owners/{id}/delete(id=${owner.ownerId})}, 'Owner', 'This removes the owner, all their current pets and all visits for those pets.', ~{})}"></details>
+</main>
+</html>

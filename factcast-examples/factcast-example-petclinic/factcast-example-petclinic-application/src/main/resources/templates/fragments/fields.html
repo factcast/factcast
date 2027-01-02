@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="field(label, key, kind, length)">
+  <label th:for="${key}" th:text="${label}"></label>
+  <input th:type="${kind}" th:field="*{__${key}__}" th:maxlength="${length}" th:errorclass="invalid" required
+         th:autofocus="${key == focusField}"
+         th:attr="max=${key == 'birthDate' ? today : null}, pattern=${kind == 'tel' ? '[0-9]{10}' : null}">
+  <small th:if="${kind == 'tel'}">10 digits, without spaces or dashes</small>
+  <p class="feedback" th:errors="*{__${key}__}"></p>
+</div>
+<form th:fragment="search" th:action="@{/owners}" method="get" class="search" id="search-owner-form">
+  <label for="lastName">Last name</label>
+  <div class="inline">
+    <input id="lastName" name="lastName" th:value="${lastName}" maxlength="80" placeholder="Enter a last name" autocomplete="off" autofocus>
+    <button type="submit">Find Owner</button>
+  </div>
+  <small>Leave blank to see all owners.</small>
+</form>
+<div th:fragment="visitFields">
+  <div th:replace="~{fragments/fields :: field('Date','date','date',null)}"></div>
+  <label for="description">Description</label>
+  <textarea th:field="*{description}" rows="3" maxlength="255" th:errorclass="invalid" required autofocus></textarea>
+  <p th:errors="*{description}" class="feedback"></p>
+</div>
+<details th:fragment="delete(action, label, warning, extraFields)" class="danger">
+  <summary th:text="|Delete ${label}|"></summary>
+  <form th:action="${action}" method="post">
+    <th:block th:replace="${extraFields}"></th:block>
+    <p th:text="${warning}"></p>
+    <button type="submit" th:text="|Confirm Delete ${label}|"></button>
+  </form>
+</details>
+</body>
+</html>

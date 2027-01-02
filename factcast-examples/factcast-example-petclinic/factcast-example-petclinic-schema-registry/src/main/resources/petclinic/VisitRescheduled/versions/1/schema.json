@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "VisitRescheduled",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ownerId", "petId", "visitId", "previousVisitDate", "newVisitDate"],
+  "properties": {
+    "ownerId": {"$ref": "#/definitions/uuid"},
+    "petId": {"$ref": "#/definitions/uuid"},
+    "visitId": {"$ref": "#/definitions/uuid"},
+    "previousVisitDate": {"type": "string", "format": "date"},
+    "newVisitDate": {"type": "string", "format": "date"}
+  },
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  }
+}

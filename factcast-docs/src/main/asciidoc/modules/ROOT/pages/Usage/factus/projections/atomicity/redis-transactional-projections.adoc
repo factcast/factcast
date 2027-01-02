@@ -43,7 +43,7 @@ a xref:ROOT:Usage/factus/projections/types/subscribed-projection.adoc[subscribed
 
 - it is annotated with `@RedisTransactional` (optional when using the default values and extending one of Factus' abstract classes mentioned below)
 - it implements `RedisProjection` revealing the `RedisClient` used
-- it provides the revision number of the projection via the `@ProjectionMetaData` annotation
+- it declares the projection's revision ID with `@ProjectionMetaData(revisionId = "1")`
 - the handler methods receive an additional `RTransaction` parameter
 
 [NOTE]

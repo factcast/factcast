@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Pet Record', 'pets', ~{::main})}">
+<main>
+  <a class="back" th:href="@{/pets}">← Pets</a>
+  <div class="heading">
+    <h1 th:text="${pet.details.name}"></h1>
+    <a class="button secondary" th:href="@{/owners/{o}/pets/{p}/edit(o=${pet.ownerId},p=${pet.petId})}">Edit Pet</a>
+  </div>
+  <aside th:replace="~{fragments/projections :: pets}"></aside>
+  <dl class="details">
+    <div><dt>Type</dt><dd th:text="${pet.petTypeName}"></dd></div>
+    <div><dt>Owner</dt><dd><a th:href="@{/owners/{o}(o=${pet.ownerId})}" th:text="|${owner.firstName} ${owner.lastName}|"></a></dd></div>
+    <div><dt>Birth Date</dt><dd th:text="${pet.details.birthDate}"></dd></div>
+    <div th:if="${pet.deceased()}"><dt>Deceased</dt><dd th:text="${pet.diedOn}"></dd></div>
+  </dl>
+  <div class="heading">
+    <h2>Visit History</h2>
+    <a class="button" th:unless="${pet.deceased()}" th:href="@{/owners/{o}/pets/{p}/visits/new(o=${pet.ownerId},p=${pet.petId})}">＋ Add Visit</a>
+  </div>
+  <aside th:replace="~{fragments/projections :: petHistory}"></aside>
+  <div th:replace="~{fragments/records :: visits(${visits}, false)}"></div>
+  <h2>Manage Pet</h2>
+  <th:block th:unless="${pet.deceased()}">
+    <details>
+      <summary>Transfer Ownership</summary>
+      <p>The pet’s visit history will move with them to the new owner.</p>
+      <p th:if="${candidates.isEmpty()}"><a th:href="@{/owners/new}">Register another owner</a> before transferring this pet.</p>
+      <form th:unless="${candidates.isEmpty()}" method="post" th:action="@{/pets/{id}/transfer(id=${pet.petId})}">
+        <input type="hidden" name="previousOwnerId" th:value="${pet.ownerId}">
+        <label for="newOwnerId">New Owner</label>
+        <div class="inline">
+          <select id="newOwnerId" name="newOwnerId" required>
+            <option value="">Select an owner</option>
+            <option th:each="o : ${candidates}" th:value="${o.key}" th:text="|${o.value.firstName} ${o.value.lastName} · ${o.value.address}, ${o.value.city}|"></option>
+          </select>
+          <button>Transfer Ownership</button>
+        </div>
+      </form>
+    </details>
+    <details>
+      <summary>Record Death</summary>
+      <p>This keeps the visit history and prevents new bookings. This action cannot be undone.</p>
+      <form method="post" th:action="@{/pets/{id}/death(id=${pet.petId})}">
+        <label for="diedOn">Date of Death</label>
+        <div class="inline">
+          <input type="date" name="diedOn" id="diedOn" th:min="${pet.details.birthDate}" th:max="${today}" required>
+          <button>Record Death</button>
+        </div>
+      </form>
+    </details>
+  </th:block>
+  <details th:replace="~{fragments/fields :: delete(@{/pets/{id}/delete(id=${pet.petId})}, 'Pet', 'This removes the pet and all their visits from the clinic records.', ~{})}"></details>
+</main>
+</html>

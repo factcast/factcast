@@ -1,0 +1,90 @@
+= Spring PetClinic with Factus
+:examples: https://github.com/factcast/factcast/blob/{page-origin-refname}/factcast-examples/factcast-example-petclinic
+:clinic: {examples}/factcast-example-petclinic-application
+:walkthrough: {clinic}/use-cases.md
+:code: {clinic}/src/main/java/org/factcast/example/petclinic
+:tests: {clinic}/src/test/java/org/factcast/example/petclinic
+
+What happens when you move a checkup to another day?
+In this version of Spring PetClinic, the clinic publishes a `VisitRescheduled` event.
+FactCast stores the fact, and Factus applies it to the views that show the appointment and its date history.
+
+== Try it with the sample clinic
+
+. {clinic}/README.md#run-locally[Start the event store and web application] with JDK 21 and Docker.
+. Open *Maya Ortiz*, choose *Pip* and select *Annual checkup*.
+. Check *Date History*, then choose *Reschedule Visit* and pick a different future date.
+. Look for the new date on the visit page and in the *Visits* list.
+The list follows a background subscription and may take a moment to catch up.
+. {clinic}/README.md#inspect-the-facts[Inspect the facts] in the xref:ROOT:UI/index.adoc[FactCast Server UI] running inside the event store.
+Open *FactCast Server UI* in the PetClinic footer. PetClinic explicitly enables xref:ROOT:UI/properties.adoc[demo mode] to prefill the read-only `viewer` account.
+Click *Log in* and query `VisitRescheduled` in the `petclinic` namespace.
+The xref:ROOT:UI/plugins.adoc#petclinic[pet name plugin] shows *Pip* beside the `petId` in the payload.
+Compare the old and new dates in the payload with Pip's date history.
+
+{tests}/PetClinicSmokeTest.java[PetClinicSmokeTest] starts both packaged applications, finds Pip's checkup and registers an owner through the web form.
+
+== Follow the code
+
+For a step-by-step introduction, start with the {walkthrough}#a-first-tour-through-the-code[application walkthrough].
+To explore a specific Factus feature, pick a question below.
+
+[cols="1,2",options="header"]
+|===
+|Question |Where to look
+
+|Who decides whether a visit can move?
+|Follow `rescheduleVisit` in {code}/service/PetClinicCommands.java[PetClinicCommands] to the {code}/projections/aggregates/Visit.java[Visit aggregate].
+It rejects a closed visit before the service publishes an event.
+
+|Why can two pages show different dates?
+|{walkthrough}#5-compare-projection-types[Compare the projections].
+The visit page builds a managed `VisitHistory` on demand, the list reads a subscribed `VisitIndex`, and the pet lookup fetches a `PetIndex` snapshot.
+
+|Which ID changes when I reschedule a visit twice?
+|xref:ROOT:Usage/factus/projections/snapshots/index.adoc#event-versions-projection-revisions-and-fact-ids[Compare event versions, projection revisions and fact IDs].
+Both changes refer to the same visit, but each produces a new fact.
+
+|How does one transfer update two owners and a pet?
+|xref:ROOT:Usage/factus/projections/filtering.adoc#petclinic-transfer[Follow the owner filters].
+The previous owner removes the pet, the new owner adds it and the pet records its new owner.
+
+|What if two people register the same username?
+|xref:ROOT:Usage/factus/optimistic-locking.adoc[Follow the optimistic lock on UserIndex].
+The {tests}/service/PetClinicUseCasesIntegrationTest.java[use case tests] show how a retry checks the name again.
+
+|What if the second event fails schema validation?
+|<<atomic-publication,Run the atomic publication test>> to see why the first event also stays out of the store.
+
+|Can a vet appear without the requested specialties?
+|{walkthrough}#atomic-publication-when-registering-a-vet[Trace a vet registration].
+FactCast stores the registration and initial assignments together or rejects the whole batch.
+
+|Which attempt runs a callback?
+|xref:ROOT:Usage/factus/optimistic-locking.adoc#on-success[Follow the callback] as {tests}/examples/OnSuccessExampleTest.java[OnSuccessExampleTest] forces a retry and then an abort.
+Only the successful attempt runs its `tx.onSuccess` callback.
+
+|How does the store reject invalid events?
+|The {examples}/factcast-example-petclinic-schema-registry/pom.xml[schema registry build] generates the registry from versioned JSON schemas.
+{examples}/factcast-example-petclinic-event-store/src/test/java/org/factcast/example/petclinic/eventstore/PetClinicEventStoreIntegrationTest.java[The event store tests] submit an invalid payload and an unknown event version directly to the store.
+|===
+
+[#atomic-publication]
+
+== Atomic publication without a lock
+
+What happens if you register an owner and a pet in one call to `factus.publish`?
+This test from {tests}/service/PetClinicUseCasesIntegrationTest.java[PetClinicUseCasesIntegrationTest] pairs a valid owner registration with a pet whose name is blank.
+It constructs the pet event directly so the invalid name reaches the store's schema validator.
+
+[source,java]
+----
+include::example$petclinic/PetClinicUseCasesIntegrationTest.java[tag=atomic-publication,indent=0]
+----
+
+Both events carry the new owner's UUID.
+The test reads the fact stream and finds neither registration because FactCast rejected the entire list.
+Two separate calls to `publish` would have left the owner registered.
+
+The {walkthrough}#atomic-publication-when-registering-a-vet[vet registration example] adds xref:ROOT:Usage/factus/optimistic-locking.adoc[optimistic locking] because another request could delete a selected specialty before publication.
+The lock lets Factus retry the decision if the relevant facts change.

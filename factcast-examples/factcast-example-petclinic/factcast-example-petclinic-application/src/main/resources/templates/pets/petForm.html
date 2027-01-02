@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Pet', 'owners', ~{::main})}">
+<main>
+  <section class="narrow">
+    <a class="back" th:href="@{/owners/{id}(id=${ownerId})}" th:text="|← ${owner.firstName} ${owner.lastName}|"></a>
+    <h1 th:text="${petId == null ? 'New Pet' : 'Edit Pet'}"></h1>
+    <th:block th:if="${petId != null}">
+      <aside th:replace="~{fragments/projections :: aggregate('Pet')}"></aside>
+    </th:block>
+    <form method="post" class="stack" id="pet-form" th:object="${form}" th:with="focusField='name'"
+          th:action="${petId == null} ? @{/owners/{o}/pets/new(o=${ownerId})} : @{/owners/{o}/pets/{p}/edit(o=${ownerId},p=${petId})}">
+      <p th:errors="*{global}" class="feedback" role="alert"></p>
+      <p>The pet type list updates every <span th:text="${@petTypeRefreshInterval}">30 seconds</span>.
+        A recently renamed type may still appear under its previous name.</p>
+      <div th:replace="~{fragments/fields :: field('Name','name','text',30)}"></div>
+      <div class="row">
+        <div th:replace="~{fragments/fields :: field('Birth Date','birthDate','date',null)}"></div>
+        <div>
+          <label for="type">Type</label>
+          <select th:field="*{type}" th:errorclass="invalid" required>
+            <option value="">Select a pet type</option>
+            <option th:each="type : ${types}" th:value="${type.key}" th:text="${type.value}"></option>
+          </select>
+          <p th:errors="*{type}" class="feedback"></p>
+        </div>
+      </div>
+      <div><button type="submit" th:text="${petId == null ? 'Add Pet' : 'Update Pet'}"></button></div>
+    </form>
+  </section>
+</main>
+</html>
