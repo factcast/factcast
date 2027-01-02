@@ -19,6 +19,7 @@ The list follows a background subscription and may take a moment to catch up.
 . {clinic}/README.md#inspect-the-facts[Inspect the facts] in the xref:ROOT:UI/index.adoc[FactCast Server UI] running inside the event store.
 Open *FactCast Server UI* in the PetClinic footer. PetClinic explicitly enables xref:ROOT:UI/properties.adoc[demo mode] to prefill the read-only `viewer` account.
 Click *Log in* and query `VisitRescheduled` in the `petclinic` namespace.
+The xref:ROOT:UI/plugins.adoc#petclinic[pet name plugin] shows *Pip* beside the `petId` in the payload.
 Compare the old and new dates in the payload with Pip's date history.
 
 {tests}/PetClinicSmokeTest.java[PetClinicSmokeTest] starts both packaged applications, finds Pip's checkup and registers an owner through the web form.

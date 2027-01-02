@@ -46,6 +46,8 @@ The [direct Server UI link](http://127.0.0.1:8080/) still offers an ordinary log
 2. Click **Starting Serial**, choose **From scratch** and press **Query**.
 3. Compare `previousVisitDate` and `newVisitDate` in the latest payload with Pip's date history. The header's `aggIds` link the fact to the owner, pet and visit.
 
+The [PetNamePlugin](../factcast-example-petclinic-event-store/src/main/java/org/factcast/example/petclinic/eventstore/PetNamePlugin.java) displays Pip's name beside `petId`. Rename Pip and repeat the query after the subscription catches up. The name changes while the stored visit stays the same.
+
 Stop the web application with Ctrl+C, then stop the event store. Restarting just the web application preserves your changes. Restarting the event store creates a fresh database and restores the sample clinic. Reports you explicitly save in the Server UI remain in `~/.factcast/petclinic/reports`.
 
 ## How the four modules fit together

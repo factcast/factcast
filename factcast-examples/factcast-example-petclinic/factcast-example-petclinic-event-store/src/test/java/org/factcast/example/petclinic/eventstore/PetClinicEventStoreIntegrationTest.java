@@ -17,6 +17,7 @@ package org.factcast.example.petclinic.eventstore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.awaitility.Awaitility.await;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.grpc.ClientInterceptor;
@@ -41,11 +42,15 @@ import org.factcast.core.FactValidationException;
 import org.factcast.core.spec.FactSpec;
 import org.factcast.core.store.FactStore;
 import org.factcast.core.subscription.SubscriptionRequest;
+import org.factcast.core.util.FactCastJson;
+import org.factcast.example.petclinic.events.PetDetailsChangedV1;
 import org.factcast.example.petclinic.events.PetRegisteredV1;
 import org.factcast.example.petclinic.events.VetRegisteredV1;
+import org.factcast.example.petclinic.events.VisitBookedV1;
 import org.factcast.grpc.api.conv.ProtoConverter;
 import org.factcast.grpc.api.gen.RemoteFactStoreGrpc;
 import org.factcast.server.security.auth.FactCastSecretProperties;
+import org.factcast.server.ui.plugins.JsonViewPluginService;
 import org.factcast.store.registry.SchemaRegistry;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -150,6 +155,54 @@ class PetClinicEventStoreIntegrationTest {
       }
     }
     assertThat(typeIds).hasSize(3);
+  }
+
+  // Server UI
+
+  @Test
+  void annotatesHistoricalVisitsEvenForDeletedPets() {
+    var visit =
+        startupFacts.stream()
+            .filter(fact -> "VisitBooked".equals(fact.type()))
+            .filter(fact -> fact.jsonPayload().contains("Beak exam"))
+            .findFirst()
+            .orElseThrow();
+
+    await().untilAsserted(() -> assertThat(petNameAnnotation(visit)).isEqualTo("Sunny"));
+  }
+
+  @Test
+  void updatesThePetIdAnnotationWithoutChangingTheVisitPayload() {
+    var ownerId = UUID.randomUUID();
+    var petId = UUID.randomUUID();
+    var typeId = UUID.randomUUID();
+    var birthDate = LocalDate.of(2020, 1, 1);
+    var visit =
+        Fact.buildFrom(
+                new VisitBookedV1(ownerId, petId, UUID.randomUUID(), LocalDate.now(), "Checkup"))
+            .build();
+    var fc = server.getBean(FactCast.class);
+    assertThat(petNameAnnotation(visit)).isNull();
+
+    fc.publish(
+        Fact.buildFrom(new PetRegisteredV1(ownerId, petId, "Max", birthDate, typeId)).build());
+    await().untilAsserted(() -> assertThat(petNameAnnotation(visit)).isEqualTo("Max"));
+
+    fc.publish(
+        Fact.buildFrom(new PetDetailsChangedV1(ownerId, petId, "Maxi", birthDate, typeId)).build());
+    await().untilAsserted(() -> assertThat(petNameAnnotation(visit)).isEqualTo("Maxi"));
+    var entry = server.getBean(JsonViewPluginService.class).process(visit);
+    assertThat(entry.fact().get("payload"))
+        .isEqualTo(FactCastJson.toObjectNode(visit.jsonPayload()));
+  }
+
+  private String petNameAnnotation(Fact fact) {
+    var entries = server.getBean(JsonViewPluginService.class).process(List.of(fact));
+    return FactCastJson.toObjectNode(entries.meta())
+        .path("annotations")
+        .path("$.[0].payload.$.petId")
+        .path(0)
+        .textValue();
   }
 
   // Schema registry and validation
