@@ -12,17 +12,6 @@ You can trace a change from a web form through the business rules in an aggregat
 Factus projections turn those events into the views that clinic staff use.
 The example also shows how snapshots reduce replay work and how optimistic locking handles concurrent changes.
 
-== Rescheduling a visit
-
-This example shows how two projections can use the same event to answer different questions and update at different times.
-The visit page shows the appointment's date history, while the clinic-wide *Visits* list shows its current date.
-
-When a staff member moves a checkup, the `Visit` aggregate requires an open visit and a different date in the future.
-If the checks pass, PetClinic publishes a `VisitRescheduled` event with the previous and new dates.
-Factus rebuilds `VisitHistory` when someone opens the visit page and updates `VisitIndex` in the background, so the list can briefly show the previous date.
-
-image::petclinic-visit-rescheduled.svg["PetClinic checks the new date with the Visit aggregate and publishes VisitRescheduled. VisitHistory replays matching facts on request. VisitIndex follows the same facts in the background.",width=700,align=center,role=structural-diagram]
-
 == Try it with the sample clinic
 
 . Follow the {clinic}/README.md#run-locally[local startup instructions] with JDK 21, Docker and two terminals.
@@ -96,7 +85,7 @@ The previous owner removes the pet, the new owner adds it and the pet records it
 The {tests}/service/PetClinicUseCasesIntegrationTest.java[use case tests] show how a retry checks the name again.
 
 |What if the second event fails schema validation?
-|<<atomic-publication,Run the atomic publication test>> to see why the first event also stays out of the store.
+|xref:ROOT:stage-orphaned-content/atomic-publication-without-a-lock.adoc[Run the atomic publication test] to see why the first event also stays out of the store.
 
 |Can a vet appear without the requested specialties?
 |{walkthrough}#atomic-publication-when-registering-a-vet[Trace a vet registration].
@@ -111,25 +100,13 @@ Only the successful attempt runs its `tx.onSuccess` callback.
 {examples}/factcast-example-petclinic-event-store/src/test/java/org/factcast/example/petclinic/eventstore/PetClinicEventStoreIntegrationTest.java[The event store tests] submit an invalid payload and an unknown event version directly to the store.
 |===
 
-[#atomic-publication]
+== Example: rescheduling a visit
 
-== Atomic publication without a lock
+This example shows how two projections can use the same event to answer different questions and update at different times.
+The visit page shows the appointment's date history, while the clinic-wide *Visits* list shows its current date.
 
-When you register an owner and a pet in one call to `factus.publish`, FactCast stores both registrations or neither.
-With separate calls, the owner registration can commit before the pet registration fails.
+When a staff member moves a checkup, the `Visit` aggregate requires an open visit and a different date in the future.
+If the checks pass, PetClinic publishes a `VisitRescheduled` event with the previous and new dates.
+Factus rebuilds `VisitHistory` when someone opens the visit page and updates `VisitIndex` in the background, so the list can briefly show the previous date.
 
-image::petclinic-atomic-publication.svg["A blank pet name causes FactCast to reject both registrations in a single publication. With two separate publications, the owner registration remains in the fact log.",width=700,align=center,role=structural-diagram,link=self]
-
-This test from {tests}/service/PetClinicUseCasesIntegrationTest.java[PetClinicUseCasesIntegrationTest] pairs a valid owner registration with a pet whose name is blank.
-It constructs the pet event directly so the invalid name reaches the store's schema validator.
-
-[source,java]
-----
-include::example$petclinic/PetClinicUseCasesIntegrationTest.java[tag=atomic-publication,indent=0]
-----
-
-Both events carry the new owner's UUID.
-The test reads the fact stream and finds neither registration because FactCast rejected the entire list.
-
-The {walkthrough}#atomic-publication-when-registering-a-vet[vet registration example] adds xref:ROOT:development/factus/optimistic-locking.adoc[optimistic locking] because another request could delete a selected specialty before publication.
-The lock lets Factus retry the decision if the relevant facts change.
+image::petclinic-visit-rescheduled.svg["PetClinic checks the new date with the Visit aggregate and publishes VisitRescheduled. VisitHistory replays matching facts on request. VisitIndex follows the same facts in the background.",width=700,align=center,role=structural-diagram]

@@ -48,7 +48,7 @@ As you can see, you can either call a void method, or pass a function that trans
 
 == Batches
 
-Use `factus.publish(events)` to publish a complete list of events xref:ROOT:development/factus/petclinic-example.adoc#atomic-publication[atomically].
+Use `factus.publish(events)` to publish a complete list of events xref:ROOT:stage-orphaned-content/atomic-publication-without-a-lock.adoc[atomically].
 When several methods contribute events or facts, create a `PublishBatch` with `factus.batch()` and pass it to each method.
 Each call to `add` queues an item. Factus converts the events to facts at execution time and submits one list in insertion order.
 

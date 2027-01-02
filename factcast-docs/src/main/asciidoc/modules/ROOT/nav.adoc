@@ -126,3 +126,4 @@
 ** xref:stage-orphaned-content/measuring-publication-throughput.adoc[Measuring publication throughput]
 ** xref:stage-orphaned-content/subscriptions-and-catch-up.adoc[Subscriptions and catch-up]
 ** xref:stage-orphaned-content/database-notifications.adoc[Database notifications]
+** xref:stage-orphaned-content/atomic-publication-without-a-lock.adoc[Atomic publication without a lock]

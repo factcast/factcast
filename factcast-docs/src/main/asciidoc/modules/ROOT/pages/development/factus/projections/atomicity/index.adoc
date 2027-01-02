@@ -2,7 +2,7 @@
 :icons: font
 
 This page covers how a projection saves its state and fact stream position together.
-For atomicity when publishing several events, see the xref:ROOT:development/factus/petclinic-example.adoc#atomic-publication[PetClinic integration test].
+For atomicity when publishing several events, see the xref:ROOT:stage-orphaned-content/atomic-publication-without-a-lock.adoc[PetClinic integration test].
 
 [NOTE]
 ====

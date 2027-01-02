@@ -9,7 +9,7 @@ See xref:ROOT:concepts/fact-stream-design.adoc[fact stream design] for examples 
 
 With `FactCast` you can _publish_ `Facts` which will be written into a log. You can publish a single `Fact` as well as a
 list of `Facts` atomically (all-or-none).
-The xref:ROOT:development/factus/petclinic-example.adoc#atomic-publication[PetClinic integration test] shows how a blank pet name prevents both the pet and its owner from being registered in a single publication.
+The xref:ROOT:stage-orphaned-content/atomic-publication-without-a-lock.adoc[PetClinic integration test] shows how a blank pet name prevents both the pet and its owner from being registered in a single publication.
 
 With optimistic locking you can use conditional publishing, which is based upon aggregates that do not change during the
 lifecycle of the lock (see xref:ROOT:development/factcast-client/java/optimistic-locking.adoc[optimistic locking]).
