@@ -5,8 +5,8 @@ Each xref:ROOT:development/factus/projections/index.adoc#projections-in-general[
 You can add as many optional <<_common_handler_parameters,common handler parameters>> as you need.
 Factus supplies each argument by type and annotation, so parameter order is flexible.
 
-* `@Handler` requires exactly one parameter whose type implements `EventObject`. Factus finds it in any position. In `void apply(PetRegisteredV1 event, UUID factId)`, only `event` is required.
-* `@HandlerFor` specifies which facts to handle in the annotation. Use `void apply(Fact fact, UUID factId)` to receive the full fact and its ID, or `void apply(UUID factId)` if you only need the ID.
+* `@Handler` requires exactly one parameter whose type implements `EventObject`. By convention, put the event first, followed by any optional parameters, as in `void apply(PetRegisteredV1 event, UUID factId)`.
+* `@HandlerFor` specifies which facts to handle in the annotation. By convention, put the `Fact` parameter first when you include it, as in `void apply(Fact fact, UUID factId)`. If you only need the ID, `void apply(UUID factId)` is sufficient.
 
 In the diagram below, the `UUID` parameter identifies the xref:ROOT:concepts/anatomy-of-a-fact.adoc[registration fact].
 Use `event.petId()` to identify the pet and `event.ownerId()` to identify its owner.
