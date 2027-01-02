@@ -25,10 +25,10 @@ If an older consumer requires an exact set of fields, supply a script for each s
 == Upcast
 
 An upcast converts an older fact to a newer version requested by the consumer.
-In the xref:ROOT:development/schema-evolution/index.adoc#_directory_upgrades_first[registration example], the directory requests version 3 of `UserCreated`.
-When it replays a version 1 fact, FactCast runs `1-2` to set `salutation` to `"NA"`, then `2-3` to build `displayName` from `firstName` and `lastName`.
+In this example, reader A requests version 3 of `UserCreated` in a separate subscription.
+When replaying a version 1 fact, FactCast runs `1-2` to set `salutation` to `"NA"`, then `2-3` to build `displayName` from `firstName` and `lastName`.
 
-image::user-created-upcast.svg["FactCast adds salutation with the value NA to produce v2, then adds displayName to deliver v3 to the directory. The stored UserCreated v1 payload stays unchanged.",width=700,align=center,role=structural-diagram,link=self]
+image::user-created-upcast.svg["FactCast adds salutation with the value NA to produce v2, then adds displayName to deliver v3 to reader A. The stored UserCreated v1 payload stays unchanged.",width=700,align=center,role=structural-diagram,link=self]
 
 FactCast needs a transformation path to that version.
 If no path exists or a transformation fails, FactCast throws an exception.
