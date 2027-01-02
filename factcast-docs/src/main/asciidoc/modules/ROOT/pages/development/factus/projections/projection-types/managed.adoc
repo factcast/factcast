@@ -1,7 +1,8 @@
 = Managed Projection
 :icons: font
+:page-role: projection-type
 
-image::ph_m.png[, align="center"]
+image::projection-types-managed.svg["ManagedProjection is an interface that extends Projection. LocalManagedProjection implements it for process-local state.",width=720,align=center,role=structural-diagram,link=self]
 
 As we have learnt, SnapshotProjections are created from scratch or from Snapshots, whenever you fetch them.
 If you look at it from another angle, you could call them unmanaged in a sense, that the application has no
@@ -19,17 +20,18 @@ by catching up with the fact stream, there is a problem we did not have with Sna
 
 == Definition
 
-A ManagedProjection is a projection that is managed by the Application. Factus can be used to lock/update/release
-a Managed Projection in order to make sure it processes facts in the correct order and uniquely.
+The application controls when a `ManagedProjection` catches up by calling `factus.update(projection)`.
+Factus acquires the projection's writer token before reading its saved stream position.
+It holds the token while it applies matching facts and saves progress, then releases it.
 
-Factus needs to make sure only one thread will change the Projection by catching up with the latest facts.
-Also, when Factus has no control over the Projection, the Projection implementation itself needs to ensure
-that proper concurrency handling is implemented in the place the Projection is being queried from, while being updated.
-Depending on the implementation strategy used by you, this might be something you don't need to worry about (for
-instance when using a transactional datastore).
+image::managed-projection-writer.svg["Service A holds the writer token while it applies facts from FactCast and saves the shared projection state and position. Services B and C query the same model.",width=700,align=center,role=structural-diagram,link=self]
 
-`ManagedProjection` extends `FactStreamPositionAware` to track the last position and `WriterTokenAware` to coordinate writers.
-Each update must hold the writer token while it reads the position, applies events and saves progress.
+In this example, three instances of the same service share a projection database.
+Only the instance holding the token can update the projection.
+The projection implementation and the database determine what concurrent readers can see.
+
+`ManagedProjection` extends `WriterTokenAware` to coordinate writers and `FactStreamPositionAware` to track progress.
+To commit the model and its position together, use an xref:ROOT:development/factus/projections/atomicity/index.adoc[atomic projection].
 
 == Flexible Update
 

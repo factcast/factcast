@@ -1,7 +1,7 @@
 = Projection Types
 :icons: font
 
-image::ph_p.png[, align="center"]
+image::projection-types.svg["SnapshotProjection, ManagedProjection and SubscribedProjection extend Projection. Aggregate, LocalManagedProjection and LocalSubscribedProjection implement the respective interfaces.",width=720,align=center,role=structural-diagram,link=self]
 
 Factus supports snapshot, managed and subscribed projections.
 An aggregate is a snapshot projection scoped to one aggregate ID.

@@ -1,7 +1,8 @@
 = Aggregate
 :icons: font
+:page-role: projection-type
 
-image::ph_a.png[, align="center"]
+image::projection-types-aggregate.svg["Aggregate is an abstract class that implements SnapshotProjection for one aggregate ID.",width=720,align=center,role=structural-diagram,link=self]
 
 An aggregate is a xref:ROOT:development/factus/projections/projection-types/snapshot.adoc[snapshot projection] scoped to one aggregate ID.
 For example, the `UserNames` projection tracks the names of all users.
@@ -44,31 +45,19 @@ lifecycle (see SnapshotProjection)
 
 == Aggregate Caching
 
-Most of the time, especially when needing a consistent view of the system,
-you will want find/fetch aggregates as explained before. While every call to find/fetch will create you a fresh instance
-of the aggregate, it will be restored from a snapshot, so that it should be reasonably fast. What we need to remember is
-that both calls will need to execute the following steps in order to get a fully consistent view of the aggregate:
+Calling `factus.find(User.class, id)` or `factus.fetch(User.class, id)` loads a fresh aggregate.
+Factus restores a xref:ROOT:development/factus/snapshots/index.adoc[snapshot] if one is available and applies the remaining matching facts.
 
-- talk to the snapshotcache to get the aggregate snapshot to restore from
-- deserialize it into the aggregate instance (if found)
-- query the factstore for fact that happened regarding this aggregate, since the snapshot was taken
+If your application can tolerate stale reads, pass an `AggregateCache<User>` in place of `User.class`.
+The cache holds aggregate instances in the local process.
 
-Even if all these steps are carefully tuned, there is network and lots of message passing involved, so that it will take
-some time.
+image::aggregate-cache.svg["A hit returns the cached aggregate. On a miss, Factus loads the aggregate from a snapshot and matching facts or by replay alone. A follow subscription invalidates entries by aggregate ID.",width=700,align=center,role=structural-diagram,link=self]
 
-In high throughput situations, you might also find yourself in a situation where you _don't need strict_ consistency on
-a particular aggregate and can accept a change on that aggregate arriving with some latency. This is where aggregate
-caches can help.
+* *Cache hit* — Factus returns the cached instance without contacting the snapshot store or FactCast.
+* *Cache miss* — Factus loads the aggregate as it would for a class-based lookup and caches it if found.
+* *Invalidation* — A separate follow subscription receives facts matching the aggregate type. For each fact, it removes cached entries whose IDs appear in the fact header's `aggIds`. The next lookup reloads the aggregate.
 
-An aggregate cache is a local cache of aggregate instances that Factus will maintain for you.
-When you request an aggregate via find/fetch, Factus will first check the cache if there is a "fresh enough" instance of
-the aggregate available.
-If so, it will return that instance instead of going to the factstore to restore a fresh instance.
-The point of this cache is, that it subscribes to all facts that could potentially change the state of an aggregate of
-its type, and will invalidate the respective cache entries if any of those facts arrive.
-
-In essence, when using find/fetch with a typed aggregate cache, you will get a (potentially) slightly stale instance of
-the aggregate, but you will avoid the latency added by the 3 steps mentioned above.
+Between publication and invalidation, a cache hit can still return the previous state.
 
 To enable aggregate caching, you simply need to register a typed cache for your aggregate type using the `AggregateCacheFactory`:
 

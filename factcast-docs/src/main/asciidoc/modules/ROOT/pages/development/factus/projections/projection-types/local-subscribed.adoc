@@ -1,9 +1,19 @@
 = Subscribed (Local) Projection
 :icons: font
+:page-role: projection-type
 
-image::ph_ls.png[, align="center"]
+image::projection-types-local-subscribed.svg["LocalSubscribedProjection is an abstract class that implements SubscribedProjection and keeps state in one process.",width=720,align=center,role=structural-diagram,link=self]
 
-As a specialization of the `SubscribedProjection`, a `LocalSubscribedProjection` is local to one VM (just like a `LocalManagedProjection`).
-This leads to the same problem already discussed in relation to `LocalManagedProjection`: A possible inconsistency between nodes.
+A `LocalSubscribedProjection` keeps its state and fact stream position in the application process.
+Like any xref:ROOT:development/factus/projections/projection-types/subscribed.adoc[subscribed projection], it processes matching facts in the background.
 
-A `LocalSubscribedProjection` is providing locking (trivial) and state awareness, so it is very easy to use/extend.
+== Background updates
+
+Extend `LocalSubscribedProjection` to let Factus coordinate writers and track the stream position.
+After the initial catch-up, the subscription stays in follow mode.
+
+== Consistency across instances
+
+Each service instance has its own subscription and processes facts at its own pace.
+Two instances can temporarily return different results for the same query.
+After a restart, the projection rebuilds its state from its xref:ROOT:development/factus/projections/initial-position.adoc[initial position] when the application subscribes again.

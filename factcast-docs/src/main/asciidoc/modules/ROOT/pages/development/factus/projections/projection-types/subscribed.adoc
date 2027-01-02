@@ -1,7 +1,8 @@
 = Subscribed Projection
 :icons: font
+:page-role: projection-type
 
-image::ph_s.png[, align="center"]
+image::projection-types-subscribed.svg["SubscribedProjection extends Projection. LocalSubscribedProjection implements it for process-local state.",width=720,align=center,role=structural-diagram,link=self]
 
 The `SnapshotProjection` and `ManagedProjection` have one thing in common:
 The application actively controls the frequency and time of updates by actively calling a method. While this gives the

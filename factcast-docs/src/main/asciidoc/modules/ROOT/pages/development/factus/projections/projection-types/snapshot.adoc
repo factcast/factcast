@@ -1,7 +1,8 @@
 = Snapshot Projection
 :icons: font
+:page-role: projection-type
 
-image::ph_sp.png[, align="center"]
+image::projection-types-snapshot.svg["SnapshotProjection extends Projection. Aggregate implements SnapshotProjection for one aggregate ID.",width=720,align=center,role=structural-diagram,link=self]
 
 A `SnapshotProjection` handles events and can be restored from a snapshot.
 Configure a xref:ROOT:development/factus/snapshots/storage-backends/index.adoc[storage backend] before fetching it.

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="303" viewBox="0 0 720 303" role="img" aria-labelledby="title desc">
+  <title id="title">Factus projection types · ManagedProjection</title>
+  <desc id="desc">ManagedProjection is an interface that extends Projection. LocalManagedProjection implements it for process-local state.</desc>
+  <defs>
+    <marker id="uml-triangle" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto">
+      <path d="M2 1.5L13 8 2 14.5Z" fill="#fff" stroke="#526c89" stroke-width="1.7" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="718" height="301" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <g fill="none" stroke="#526c89" stroke-width="1.8" marker-end="url(#uml-triangle)">
+      <path d="M126 106V98Q126 91 133 91H279Q286 91 286 84V69"/>
+      <path d="M360 106V69"/>
+      <path d="M594 106V98Q594 91 587 91H441Q434 91 434 84V69"/>
+      <g stroke-dasharray="4 3">
+        <path d="M126 211V183"/>
+        <path d="M360 211V183"/>
+        <path d="M594 211V183"/>
+      </g>
+    </g>
+    <rect x="250" y="16" width="220" height="52" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="360" y="34" font-size="13" fill="#526c89">Interface</text>
+    <text x="360" y="55" font-size="16" font-weight="700">Projection</text>
+    <rect x="16" y="106" width="220" height="76" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="126" y="124" font-size="13" fill="#526c89">Interface</text>
+    <text x="126" y="145" font-size="16" font-weight="700">SnapshotProjection</text>
+    <text x="126" y="167" font-size="14" fill="#526c89">Restore on demand</text>
+    <rect x="250" y="106" width="220" height="76" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="2"/>
+    <path d="M252 117v54" fill="none" stroke="#195ca3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="360" y="124" font-size="13" fill="#195ca3">Interface</text>
+    <text x="360" y="145" font-size="16" font-weight="700" fill="#195ca3">ManagedProjection</text>
+    <text x="360" y="167" font-size="14" fill="#526c89">Update on request</text>
+    <rect x="484" y="106" width="220" height="76" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="594" y="124" font-size="13" fill="#526c89">Interface</text>
+    <text x="594" y="145" font-size="16" font-weight="700">SubscribedProjection</text>
+    <text x="594" y="167" font-size="14" fill="#526c89">Update automatically</text>
+    <rect x="16" y="211" width="220" height="76" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="126" y="229" font-size="13" fill="#526c89">Abstract class</text>
+    <text x="126" y="250" font-weight="700">Aggregate</text>
+    <text x="126" y="272" font-size="14" fill="#526c89">One aggregate ID</text>
+    <rect x="250" y="211" width="220" height="76" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="360" y="229" font-size="13" fill="#526c89">Abstract class</text>
+    <text x="360" y="250" font-weight="700">LocalManagedProjection</text>
+    <text x="360" y="272" font-size="14" fill="#526c89">Process-local state</text>
+    <rect x="484" y="211" width="220" height="76" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="594" y="229" font-size="13" fill="#526c89">Abstract class</text>
+    <text x="594" y="250" font-weight="700">LocalSubscribedProjection</text>
+    <text x="594" y="272" font-size="14" fill="#526c89">Process-local state</text>
+  </g>
+</svg>

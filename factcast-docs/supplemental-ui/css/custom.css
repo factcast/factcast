@@ -207,6 +207,41 @@ body.landing .doc h1.page {
     font-weight: 700;
 }
 
+/* Keep the hierarchy aligned when switching between projection types. */
+html:has(body.projection-type) {
+    scrollbar-gutter: stable;
+}
+
+.projection-type .doc {
+    container-type: inline-size;
+}
+
+.projection-type .doc > h1.page:first-child {
+    font-size: min(2rem, 7cqi);
+}
+
+/* On narrow screens the inline contents list varies in height. Place it below the hierarchy. */
+@media screen and (width < 1024px) {
+    .projection-type .doc {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .projection-type #preamble,
+    .projection-type #preamble > .sectionbody {
+        display: contents;
+    }
+
+    .projection-type #preamble > .sectionbody > .structural-diagram:first-child {
+        grid-row: 2;
+        margin-top: 0;
+    }
+
+    .projection-type .doc > h1.page:first-child + aside.toc.embedded {
+        margin-top: 1rem;
+    }
+}
+
 /* Maximize main content column width and align TOC to the right */
 @media screen and (min-width: 1024px) {
     /* Start the footer after the sidebar so its version selector stays accessible. */

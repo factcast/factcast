@@ -13,6 +13,8 @@ The Java code, Maven dependencies and xref:ROOT:reference/ports-and-addresses.ad
 
 == Prepare the certificates
 
+image::grpc-tls.svg["For the local test, the server keeps server.key and presents server.crt. The client trusts a copy of server.crt, checks the target address and sends Basic credentials over the encrypted gRPC connection.",width=700,align=center,role=structural-diagram,link=self]
+
 Stop the server with Ctrl+C. Keep the environment variables from the previous steps in both terminals.
 The commands below use the default address `127.0.0.1:9090`. If you selected another port, keep it on both sides.
 For a local test, run https://docs.openssl.org/3.5/man1/openssl-req/[OpenSSL 3] in the server shell to create a self-signed certificate valid for seven days.

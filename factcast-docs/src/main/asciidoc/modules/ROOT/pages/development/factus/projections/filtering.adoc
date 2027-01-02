@@ -65,6 +65,12 @@ Factus discovers one specification from `@FilterByAggIdProperty("previousOwnerId
 `Owner.postprocess()` adds a second specification for `newOwnerId`.
 The specifications are alternatives, so the handler receives the transfer for both owners while excluding matches on `petId` alone.
 
+When John transfers Max to Peter, PetClinic publishes one fact.
+The header contains all three aggregate IDs. The payload fields identify which ID belongs to each role.
+Each aggregate applies the same fact when it catches up.
+
+image::petclinic-ownership-transfer.svg["John’s Owner aggregate removes Max, Peter’s Owner aggregate adds Max and Max’s Pet aggregate records Peter as the new owner. All three changes come from one PetOwnershipTransferred fact.",width=700,align=center,role=structural-diagram,link=self]
+
 {walkthrough}#how-one-transfer-updates-three-aggregates[Follow the transfer through all three aggregates and the integration test].
 
 == Filtering by metadata

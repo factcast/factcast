@@ -1,13 +1,16 @@
 = Managed (Local) Projection
 :icons: font
+:page-role: projection-type
 
-image::ph_lm.png[, align="center"]
+image::projection-types-local-managed.svg["LocalManagedProjection is an abstract class that implements ManagedProjection and keeps state in one process.",width=720,align=center,role=structural-diagram,link=self]
 
-As a specialization of ManagedProjection, a LocalManagedProjection lives within the application
-process and **does not use shared external databases** to maintain its state.
-Relying on the locality, locking and keeping track of the state (position in the event stream) is
-just a matter of synchronization and an additional field, all being implemented in the abstract
-class `LocalManagedProjection` that you are expected to extend.
+A `LocalManagedProjection` keeps its state and fact stream position in the application process.
+Like any xref:ROOT:development/factus/projections/projection-types/managed.adoc[managed projection], it catches up when the application calls `factus.update(projection)`.
+
+== Count users in memory
+
+Extend `LocalManagedProjection` to let Factus coordinate writers and track the stream position.
+The handlers only need to maintain the count.
 
 [source,java]
 ----
@@ -32,8 +35,8 @@ public class UserCount extends LocalManagedProjection {
 }
 ----
 
-As you can see, handling the `WriterToken` and the state management are taken care of for you, so that you can just
-focus on the implementation of the projection.
+== Consistency across instances
 
-Due to the simplicity of use, this kind of implementation would be attractive for starting
-with for non-aggregates, assuming the data held by the Projection is not huge.
+Each service instance maintains its own count.
+If one instance calls `factus.update` more often than another, the two can return different counts.
+After a restart, the projection rebuilds its state from its xref:ROOT:development/factus/projections/initial-position.adoc[initial position] on the first update.

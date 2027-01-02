@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="636" height="250" viewBox="0 0 636 250" role="img" aria-labelledby="title desc">
+  <title id="title">One-way TLS and Basic authentication on localhost</title>
+  <desc id="desc">The server keeps its private key and presents its self-signed certificate. The client trusts a copy of that certificate and checks the target address. The client sends Basic credentials inside the encrypted gRPC connection.</desc>
+  <rect x="1" y="1" width="634" height="248" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <rect x="16" y="16" width="207" height="218" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <g transform="translate(40 41) scale(0.84)" fill="none" stroke="#6844a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="134" y="47" font-size="17" font-weight="700" fill="#6844a2">test-application</text>
+    <rect x="28" y="66" width="183" height="71" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="119.5" y="88" font-weight="700" fill="#6844a2">Trust certificate</text>
+    <text x="119.5" y="108">server.crt</text>
+    <text x="119.5" y="126" font-size="14" fill="#526c89">Check 127.0.0.1</text>
+    <rect x="28" y="149" width="183" height="71" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="119.5" y="177" font-weight="700" fill="#6844a2">Client credentials</text>
+    <text x="119.5" y="200" font-size="14">Account and password</text>
+    <rect x="413" y="16" width="207" height="218" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(438 41) scale(0.84)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="531" y="47" font-size="17" font-weight="700" fill="#195ca3">test-server</text>
+    <rect x="425" y="66" width="183" height="71" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="516.5" y="88" font-weight="700" fill="#195ca3">Server identity</text>
+    <text x="516.5" y="108">server.crt</text>
+    <text x="516.5" y="126" font-size="14" fill="#526c89">server.key stays here</text>
+    <rect x="425" y="149" width="183" height="71" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="516.5" y="177" font-weight="700" fill="#195ca3">Check credentials</text>
+    <text x="516.5" y="200" font-size="14">Account and secret</text>
+    <path d="M410 91H234" fill="none" stroke="#195ca3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(226 91) rotate(180)" d="M0 0l-9-5v10z" fill="#195ca3"/>
+    <text x="318" y="62" font-weight="700" fill="#195ca3">1. Server</text>
+    <text x="318" y="81" font-weight="700" fill="#195ca3">certificate</text>
+    <rect x="239" y="111" width="158" height="39" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <g transform="translate(260 129) scale(0.72)" fill="none" stroke="#00786f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-10" y="-2" width="20" height="15" rx="3"/><path d="M-6-2v-5a6 6 0 0 1 12 0v5M0 4v3"/></g>
+    <text x="330" y="136" font-weight="700" fill="#00786f">gRPC over TLS</text>
+    <path d="M226 200H402" fill="none" stroke="#6844a2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(410 200) rotate(0)" d="M0 0l-9-5v10z" fill="#6844a2"/>
+    <text x="318" y="171" font-weight="700" fill="#6844a2">2. Basic</text>
+    <text x="318" y="190" font-weight="700" fill="#6844a2">authentication</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="612" height="318" viewBox="0 0 612 318" role="img" aria-labelledby="title desc">
+  <title id="title">One writer for a shared managed projection</title>
+  <desc id="desc">Service A holds the writer token, catches up from FactCast and writes the shared model and its stream position. Services B and C query the same model. Only the token holder can update it.</desc>
+  <rect x="1" y="1" width="610" height="316" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <rect x="393" y="96" width="203" height="204" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <rect x="16" y="16" width="180" height="132" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <g transform="translate(46 43) scale(0.89)" fill="none" stroke="#6844a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="122" y="49" font-size="17" font-weight="700" fill="#6844a2">Service A</text>
+    <rect x="28" y="66" width="156" height="35" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(45 82) scale(0.69)" fill="none" stroke="#6844a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-10" y="-2" width="20" height="15" rx="3"/><path d="M-6-2v-5a6 6 0 0 1 12 0v5M0 4v3"/></g>
+    <text x="116" y="88" font-weight="700" fill="#6844a2">Writer token</text>
+    <text x="106" y="128">factus.update(view)</text>
+    <rect x="16" y="166" width="180" height="60" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(46 196) scale(0.89)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="122" y="202" font-size="17" font-weight="700">Service B</text>
+    <path d="M199 196H337Q345 196 345 188V169Q345 161 353 161H396" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="273" y="186" font-weight="700" fill="#526c89">Query model</text>
+    <path transform="translate(404 161) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="16" y="240" width="180" height="60" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(46 270) scale(0.89)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="122" y="276" font-size="17" font-weight="700">Service C</text>
+    <path d="M199 270H357Q365 270 365 262V201Q365 193 373 193H396" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="273" y="260" font-weight="700" fill="#526c89">Query model</text>
+    <path transform="translate(404 193) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="393" y="16" width="203" height="62" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(427 47) scale(0.94)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="509" y="53" font-size="17" font-weight="700" fill="#195ca3">FactCast</text>
+    <path d="M390 47H207" fill="none" stroke="#195ca3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(199 47) rotate(180)" d="M0 0l-9-5v10z" fill="#195ca3"/>
+    <text x="294" y="37" font-weight="700" fill="#195ca3">Matching facts</text>
+    <g transform="translate(418 122) scale(0.88)" fill="none" stroke="#00786f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M-12-8V8a12 4 0 0 0 24 0V-8M-12 0a12 4 0 0 0 24 0"/><ellipse cy="-8" rx="12" ry="4"/></g>
+    <text x="510" y="128" font-size="16" font-weight="700" fill="#00786f">Shared database</text>
+    <rect x="407" y="143" width="175" height="63" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="494.5" y="180" font-size="16" font-weight="700">Projection state</text>
+    <rect x="407" y="219" width="175" height="65" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="494.5" y="246" font-size="16" font-weight="700">Stream position</text>
+    <text x="494.5" y="268" font-size="14" fill="#526c89">Fact ID and serial</text>
+    <path d="M199 127H382" fill="none" stroke="#6844a2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(390 127) rotate(0)" d="M0 0l-9-5v10z" fill="#6844a2"/>
+    <text x="294" y="98" font-weight="700" fill="#6844a2">Write state</text>
+    <text x="294" y="117" font-weight="700" fill="#6844a2">and position</text>
+  </g>
+</svg>
