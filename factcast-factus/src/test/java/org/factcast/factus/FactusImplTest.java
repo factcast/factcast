@@ -105,9 +105,9 @@ class FactusImplTest {
     }
 
     @Test
-    void subscribedProjectionCanStartFromNow() {
+    void subscribedProjectionCanStartFromNowOn() {
       var projection = mock(SubscribedProjection.class);
-      when(projection.initialPosition()).thenReturn(InitialPosition.fromNow());
+      when(projection.initialPosition()).thenReturn(InitialPosition.fromNowOn());
 
       var request = subscribeRequest(projection);
 
@@ -152,9 +152,9 @@ class FactusImplTest {
     }
 
     @Test
-    void catchupCanStartFromNow() {
+    void catchupCanStartFromNowOn() {
       var projection = mock(Projection.class);
-      when(projection.initialPosition()).thenReturn(InitialPosition.fromNow());
+      when(projection.initialPosition()).thenReturn(InitialPosition.fromNowOn());
 
       var request = catchupRequest(projection, null);
 

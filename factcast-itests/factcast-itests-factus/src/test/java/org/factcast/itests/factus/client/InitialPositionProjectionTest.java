@@ -37,11 +37,11 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
   @Autowired FactCast fc;
 
   @Nested
-  class FromNow {
+  class FromNowOn {
     @SneakyThrows
     @Test
-    void subscribedProjectionFromNow() {
-      var proj = new InitialPositionSubscribedProjection(InitialPosition.fromNow());
+    void subscribedProjectionFromNowOn() {
+      var proj = new InitialPositionSubscribedProjection(InitialPosition.fromNowOn());
       var u1 = new UserCreated(UUID.randomUUID(), "tommy.goodman");
       var u2 = new UserCreated(UUID.randomUUID(), "stan.goodman");
       var e1Id = factus.publish(u1, Fact::id);
@@ -56,8 +56,8 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
 
     @SneakyThrows
     @Test
-    void subscribedProjectionFromNowAfterFastForward() {
-      var proj = new InitialPositionSubscribedProjection(InitialPosition.fromNow());
+    void subscribedProjectionFromNowOnAfterFastForward() {
+      var proj = new InitialPositionSubscribedProjection(InitialPosition.fromNowOn());
       var eId =
           factus.publish(
               List.of(new UserBored(), new UserBored(), new UserBored(), new UserBored()),
@@ -73,8 +73,8 @@ class InitialPositionProjectionTest extends AbstractFactCastIntegrationTest {
 
     @SneakyThrows
     @Test
-    void managedProjectionFromNow() {
-      var proj = new InitialPositionManagedProjection(InitialPosition.fromNow());
+    void managedProjectionFromNowOn() {
+      var proj = new InitialPositionManagedProjection(InitialPosition.fromNowOn());
       var u1 = new UserCreated(UUID.randomUUID(), "tommy.goodman");
       var u2 = new UserCreated(UUID.randomUUID(), "stan.goodman");
       var e1Id = factus.publish(u1, Fact::id);

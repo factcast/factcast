@@ -187,8 +187,8 @@ class SubscriptionReconnectionITest extends AbstractFactCastIntegrationTest {
 
   @Test
   @SneakyThrows
-  void fromNowProjectionResumesOnReconnect() {
-    FromNowCounter projection = new FromNowCounter();
+  void fromNowOnProjectionResumesOnReconnect() {
+    FromNowOnCounter projection = new FromNowOnCounter();
     try (var sub = factus.subscribeAndBlock(projection)) {
       sub.awaitCatchup(10000);
       assertThat(projection.count.get()).isZero();
@@ -221,7 +221,7 @@ class SubscriptionReconnectionITest extends AbstractFactCastIntegrationTest {
     }
   }
 
-  static class FromNowCounter extends LocalSubscribedProjection {
+  static class FromNowOnCounter extends LocalSubscribedProjection {
     final AtomicInteger count = new AtomicInteger();
     final AtomicInteger initialPositionCalls = new AtomicInteger();
 
@@ -229,7 +229,7 @@ class SubscriptionReconnectionITest extends AbstractFactCastIntegrationTest {
     @NonNull
     public InitialPosition initialPosition() {
       initialPositionCalls.incrementAndGet();
-      return InitialPosition.fromNow();
+      return InitialPosition.fromNowOn();
     }
 
     @HandlerFor(ns = "ns", type = "type")

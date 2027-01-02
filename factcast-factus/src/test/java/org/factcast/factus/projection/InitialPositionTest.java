@@ -32,8 +32,8 @@ class InitialPositionTest {
   }
 
   @Test
-  void fromNow() {
-    InitialPosition position = InitialPosition.fromNow();
+  void fromNowOn() {
+    InitialPosition position = InitialPosition.fromNowOn();
 
     assertThat(position.mode()).isEqualTo(InitialPosition.Mode.FROM_NOW);
     assertThat(position.factId()).isNull();

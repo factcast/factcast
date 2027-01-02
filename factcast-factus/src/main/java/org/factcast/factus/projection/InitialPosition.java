@@ -40,7 +40,7 @@ public class InitialPosition {
    * up to it (if supported). Without a saved FactStreamPosition, each new initialization starts
    * from the new latest serial and can skip intervening events.
    */
-  public static InitialPosition fromNow() {
+  public static InitialPosition fromNowOn() {
     return new InitialPosition(Mode.FROM_NOW, null);
   }
 
