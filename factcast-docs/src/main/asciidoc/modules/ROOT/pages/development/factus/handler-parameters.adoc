@@ -1,6 +1,8 @@
 = Handler Parameters
 :icons: font
 
+include::ROOT:partial$petclinic.adoc[]
+
 Each xref:ROOT:development/factus/projections/index.adoc#projections-in-general[handler method] must declare at least one parameter.
 You can add as many optional <<_common_handler_parameters,common handler parameters>> as you need.
 Factus supplies each argument by type and annotation, so parameter order is flexible.
@@ -15,6 +17,8 @@ image::handler-argument-sources.svg["For a PetRegisteredV1 handler, Factus deser
 
 == Common Handler Parameters
 
+The metadata examples use `source`, an xref:ROOT:development/factus/projections/filtering.adoc#_filtering_by_metadata[arbitrary key chosen by the publisher].
+
 [cols="1,1,1,1", options="header"]
 |===
 |Parameter type and annotation |Description |`@Handler` |`@HandlerFor`
@@ -23,8 +27,8 @@ image::handler-argument-sources.svg["For a PetRegisteredV1 handler, Factus deser
 |`FactHeader` |The xref:ROOT:concepts/anatomy-of-a-fact.adoc#the-header[fact header], including namespace, type, version and metadata. |Optional |Optional
 |`UUID` |The fact ID from the header. |Optional |Optional
 |`FactStreamPosition` |The fact's position in the global fact stream. |Optional |Optional
-|`@Nullable @Meta("foo") String` |The value of the metadata key `foo`, or `null` if absent. |Optional |Optional
-|`@Meta("foo") Optional<String>` |The value of the metadata key `foo` wrapped in an `Optional`, or `Optional.empty()` if absent. |Optional |Optional
+|`@Nullable @Meta("source") String` |The value of the metadata key `source`, or `null` if absent. |Optional |Optional
+|`@Meta("source") Optional<String>` |The value of the metadata key `source` wrapped in an `Optional`, or `Optional.empty()` if absent. |Optional |Optional
 |===
 
 == Extras on Redis Atomic Projections
@@ -40,70 +44,41 @@ For instance handler methods on @RedisTransactional projections that should use:
 
 == Examples
 
+The following handlers process the same xref:ROOT:development/factus/petclinic-example.adoc[PetClinic] registration in separate projections.
+
 === @Handler
 
-Here are some examples:
+The {code}/projections/aggregates/Owner.java[Owner] aggregate needs only the event to add the pet to the owner's set of pets.
+Factus reads the namespace (`petclinic`), type (`PetRegistered`) and version (`1`) from the xref:ROOT:development/factus/introduction.adoc#eventobjects[`@Specification` on `PetRegisteredV1`].
+The xref:ROOT:development/factus/projections/filtering.adoc#_filterbyaggidproperty[`@FilterByAggIdProperty` filter] selects registrations for this owner.
 
 [source,java]
 ----
-// handle the "SomeThingStarted" event.
-// deserialization happened automatically
-@Handler
-void apply(SomethingStarted event) {
-    var someValue = event.getSomeProperty();
-    ...
-}
-
-// handle the "SomethingChanged" event.
-// additionally use information from the Fact header
-@Handler
-void apply(SomethingChanged event, FactHeader header) {
-    int eventVersion = header.version();
-    String someMetaDataValue = header.meta().get("some-metadata-key");
-    ...
-}
-
-// use multiple parameters
-@Handler
-void apply(SomethingReactivated event,
-           FactHeader factHeader,
-           UUID factId,
-           Fact fact) {
-    ...
-}
+include::example$petclinic/Owner.java[tag=owner-pet-registered,indent=0]
 ----
 
-These examples were all based on handling events which
+The registration index in the PetClinic example test uses the signature shown in the diagram.
+It maps each pet ID to the ID and serial number of its registration fact.
+Use the fact ID to reference the registration and the serial number to compare its order with other registrations.
 
-- xref:ROOT:development/factus/introduction.adoc#eventobjects[implement the `EventObject` interface] and
-- provide their specification details via xref:ROOT:development/factus/introduction.adoc#eventobjects[the `@Specification` annotation].
-
-The next section introduces a more direct alternative.
+[source,java]
+----
+include::example$petclinic/HandlerParametersExampleTest.java[tag=registration-index,indent=0]
+----
 
 === @HandlerFor
 
-With `@HandlerFor`, you can read the header or raw JSON payload directly.
-If you declare an event object parameter, Factus deserializes the payload into that type. Choose a type compatible with every fact the annotation matches.
+The second projection in the test stores the JSON payload of each registration under its fact ID.
+`@HandlerFor` specifies the same namespace, type and version explicitly, so the handler can read the payload without deserializing it into a `PetRegisteredV1`.
 
 [source,java]
 ----
-// handle "SomethingAdded" events in their version 1
-// living in the "test" namespace
-@HandlerFor(ns = "test", type = "SomethingAdded", version = 1)
-void applySomethingAdded(Fact fact) {
-    String payload = fact.jsonPayload();
-    ...
-}
-
-// also here, multiple parameters can be used
-@HandlerFor(ns = "test", type = "SomethingRemoved", version = 2)
-void applySomethingRemoved(Fact fact, FactHeader factHeader, UUID factId) {
-    ...
-}
+include::example$petclinic/HandlerParametersExampleTest.java[tag=registration-payloads,indent=0]
 ----
+
+If you also declare an event object parameter, Factus deserializes the payload into that type.
+Choose a type compatible with every fact the annotation matches.
 
 === Full Example
 
-include::ROOT:partial$example-ref.adoc[]
-
-See https://github.com/factcast/factcast/blob/{example-ref}/factcast-itests/factcast-itests-factus/src/test/java/org/factcast/itests/factus/client/FactusVariousHandlerParametersDemoITest.java[FactusVariousHandlerParametersDemoITest] for the full example.
+xref:ROOT:attachment$petclinic/HandlerParametersExampleTest.java[HandlerParametersExampleTest.java] applies one registration fact to both projections and verifies that the fact ID recorded for the pet identifies the stored JSON payload.
