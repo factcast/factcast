@@ -10,7 +10,7 @@ Compare an incident with a similar traffic period and separate clients replaying
 
 image::publication-delivery-metrics.svg["Check queue, transaction and lock times for publication. The server counts facts sent. In follow mode, Factus measures latency when it receives a fact, before the projection handler runs.",width=700,align=center,role=structural-diagram]
 
-. xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[Publication timers] distinguish queue delays from transaction time. Transaction time already includes lock acquisition.
+. xref:ROOT:stage-orphaned-content/measuring-publication-throughput.adoc#publication-metrics[Publication timers] distinguish queue delays from transaction time. Transaction time already includes lock acquisition.
 . xref:ROOT:reference/server-metrics.adoc#_server_calls[Server delivery] counts facts sent to subscribers. A rising count confirms outbound traffic, but does not confirm that a projection applied the facts.
 . After catch-up, Factus records xref:ROOT:reference/factus-metrics.adoc#_timed[event processing latency] from the fact's timestamp to its arrival in Factus, before the handler runs. For a batch, Factus uses the timestamp of the oldest fact.
 
@@ -35,7 +35,7 @@ When upgrading, review the xref:ROOT:operate/upgrade-and-migrate/index.adoc#_upg
 
 == Publishing slows down or fails
 
-Compare the time a producer spends in `publish` with the xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[publication metrics].
+Compare the time a producer spends in `publish` with the xref:ROOT:stage-orphaned-content/measuring-publication-throughput.adoc#publication-metrics[publication metrics].
 Check whether the workload uses the publication queue before interpreting queue counters.
 
 [cols="2,3",options="header"]

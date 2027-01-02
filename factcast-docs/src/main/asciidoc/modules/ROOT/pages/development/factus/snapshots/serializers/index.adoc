@@ -68,4 +68,8 @@ Verify that a serialized projection restores the same state and produces the sam
 
 Factus stores the serializer ID alongside the bytes but uses the serializer currently selected for the projection to read them.
 When changing the format or compression, assign a new xref:ROOT:development/factus/snapshots/index.adoc#serials[projection revision] if the new reader cannot restore existing snapshots.
-This lets old and new application versions use separate entries in a shared store during deployment.
+
+During a rolling deployment, both versions of the application can read the same facts while using separate entries in a shared snapshot store.
+In this example, the new instance rebuilds `PetIndex` from the fact log if no revision 2 snapshot exists.
+
+image::snapshot-format-rollout.svg["Two application versions read the same fact log. The old instance reads and writes PetIndex revision 1 as Jackson JSON. The new instance uses revision 2 with Jackson binary in the same snapshot store.",width=700,align=center,role=structural-diagram,link=self]

@@ -141,8 +141,11 @@ private void apply(PetRegisteredV1 event) {
 }
 ----
 
-The database query selects `PetRegistered` facts in the `petclinic` namespace.
-FactCast sends a registration to this projection only if the xref:ROOT:concepts/fact-specifications.adoc#_post_query_filtering_scripted_predicates[JavaScript predicate] returns `true`.
+In this example, 50 of 1,000 facts match the namespace `petclinic` and type `PetRegistered`.
+PostgreSQL returns those 50 facts to the FactCast server, which runs the xref:ROOT:concepts/fact-specifications.adoc#_post_query_filtering_scripted_predicates[JavaScript predicate] on each one.
+Only the 12 registrations for pets born in 2020 are sent to the application and reach the handler.
+
+image::script-filtering.svg["PostgreSQL returns 50 of 1,000 facts to the FactCast server. The server checks each birth date in JavaScript and sends the 12 matches to the application for processing by the handler.",width=700,align=center,role=structural-diagram,link=self]
 
 == Choosing a filter
 

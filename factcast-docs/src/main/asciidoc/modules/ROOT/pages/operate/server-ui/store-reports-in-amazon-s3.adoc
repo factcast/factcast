@@ -100,6 +100,11 @@ Use the server's IAM role or a local AWS profile. Keep credentials out of the ap
 
 == 4. Generate and download a report
 
+The embedded Server UI reads matching facts through FactCast and writes the JSON report to S3.
+When you select *Download*, the UI supplies a https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html[presigned URL] so the browser can retrieve the file directly from S3.
+
+image::s3-report-download.svg["The browser requests a report from the embedded Server UI. FactCast reads from PostgreSQL, and the UI stores the JSON report in S3. The browser uses a presigned URL supplied by the UI to download the report from the private bucket.",width=700,align=center,role=structural-diagram,link=self]
+
 . Start the application with the same database settings you used for the generated server.
 . Open http://127.0.0.1:8080/login[the login page] and sign in.
   With the archetype's local security setting, use any username and the password `security_disabled`.
@@ -111,7 +116,6 @@ Use the server's IAM role or a local AWS profile. Keep credentials out of the ap
   the same account, so the object key is `GODMODE/first-report.json`.
 . Click *Delete* for the test report and then *Refresh* to confirm it disappears.
 
-Downloads use https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html[presigned URLs].
 The browser must be able to reach the S3 endpoint. Anyone with a valid link can use it, so keep it private.
 
 [[localstack]]

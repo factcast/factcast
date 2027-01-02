@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="346" viewBox="0 0 600 346" role="img" aria-labelledby="title desc">
+  <title id="title">Testing a UserAdded handler with and without FactCast</title>
+  <desc id="desc">The unit test calls the projection handler directly. The integration test publishes the event to FactCast backed by PostgreSQL, then calls factus.update to deliver it to the projection. Both check the email set.</desc>
+  <rect x="1" y="1" width="598" height="344" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <path d="M260 16V330" fill="none" stroke="#d6e0ed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="130" y="30" font-size="17" font-weight="700">Unit test</text>
+    <rect x="55" y="44" width="150" height="35" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <text x="130" y="67" fill="#6844a2" font-size="16" font-weight="700">UserAdded</text>
+    <rect x="28" y="240" width="204" height="44" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="130" y="268" font-size="16" font-weight="700">UserEmailsProjection</text>
+    <path d="M130 287V301" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(130 308) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="130" y="328" fill="#00786f" font-weight="700">Check getEmails()</text>
+    <text x="430" y="30" font-size="17" font-weight="700">Integration test</text>
+    <rect x="355" y="44" width="150" height="35" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <text x="430" y="67" fill="#6844a2" font-size="16" font-weight="700">UserAdded</text>
+    <rect x="328" y="240" width="204" height="44" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="430" y="268" font-size="16" font-weight="700">UserEmailsProjection</text>
+    <path d="M430 287V301" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(430 308) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="430" y="328" fill="#00786f" font-weight="700">Check getEmails()</text>
+    <path d="M130 82V125" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(130 132) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M130 187V229" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(130 236) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="32" y="136" width="196" height="48" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="130" y="156" font-weight="700">Call the handler</text>
+    <text x="130" y="175" fill="#526c89" font-size="14">apply(event)</text>
+    <path d="M430 82V109" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(430 116) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="444" y="104" text-anchor="start" fill="#526c89" font-size="14" font-weight="700">factus.publish</text>
+    <rect x="277" y="119" width="306" height="81" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="430" y="139" fill="#195ca3" font-size="14" font-weight="700">Testcontainers</text>
+    <g transform="translate(300 168) scale(0.83)" stroke="#195ca3" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/>
+    </g>
+    <text x="348" y="174" fill="#195ca3" font-weight="700">FactCast</text>
+    <path d="M385 168H420" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(427 168) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <g transform="translate(448 168) scale(0.85)" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-15-10V10a15 4 0 0 0 30 0V-10Z" fill="white"/><ellipse cy="-10" rx="15" ry="4" fill="#e1eaf4"/><path d="M-15 0a15 4 0 0 0 30 0"/>
+    </g>
+    <text x="519" y="174" font-weight="700">PostgreSQL</text>
+    <path d="M430 203V229" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(430 236) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="444" y="225" text-anchor="start" fill="#526c89" font-size="14" font-weight="700">factus.update</text>
+  </g>
+</svg>

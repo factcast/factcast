@@ -43,6 +43,8 @@ See xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[monitoring and trouble
 
 === Database notifications
 
+xref:ROOT:stage-orphaned-content/database-notifications.adoc[Database notifications] explains how FactCast uses PostgreSQL nudges and safety polls to detect new facts in follow mode.
+
 [cols="1,1,1",options="header"]
 |===
 |Property |Description |Default
@@ -57,15 +59,17 @@ See xref:ROOT:operate/monitor-and-troubleshoot/index.adoc[monitoring and trouble
 
 === Subscriptions and catch-up
 
+See xref:ROOT:stage-orphaned-content/subscriptions-and-catch-up.adoc[Subscriptions and catch-up] for an illustrated comparison of `CURSOR` and `CHUNKED_WITH_HOLD`.
+
 [cols="1,1,1",options="header"]
 |===
 |Property |Description |Default
-|factcast.store.page-size |How many facts to fetch from the database in one go. Higher values mean more memory usage. This setting will be respected by all catchup strategies. Must be positive. |50
-|factcast.store.chunk-size |Size of a chunk, that is used to fetch events from the store during CHUNKED_WITH_HOLD catchup strategy. The page-size will still define how many rows will be loaded into memory. |10000
+|factcast.store.page-size |JDBC fetch size in rows for both strategies. Must be positive. Larger pages use more memory. |50
+|factcast.store.chunk-size |Maximum matching serial numbers per chunk for `CHUNKED_WITH_HOLD`. Accepts values from 1,000 to 1,000,000. |10000
 |factcast.store.size-of-thread-pool-for-subscriptions |This is the number of threads we create for handling new subscriptions requests. It's implemented via a fixed thread pool. As soon as the subscription request finishes or enters phase 3 (follow) the thread is freed up again. In earlier versions we used the common FJP which limits the parallelism to the number of cores - 1. If you ever encounter too much database load or too high waiting time for subscriptions this can be an option. |100
 |factcast.store.size-of-thread-pool-for-buffered-transformations |This is the number of threads we create for handling buffered transformations. It's implemented via work stealing thread pool. In early versions we used the common FJP which limits the parallelism to the number of cores - 1. |25
 |factcast.store.auto-flush-delay |When catching up, if production of a full notification of facts takes longer than this value (in milliseconds), an additional flush is inserted into the pipeline in order to send the notification as is to the client. This is done in order to balance parallelization vs. network/compression efficiency. |10000
-|factcast.store.catchup-strategy |Available: CURSOR and CHUNKED_WITH_HOLD. Cursor does the catchup query in one go and keeps the cursor open until the facts are sent to the client. CHUNKED_WITH_HOLD first partitions serials into chunks and then fetches each chunk in a single query. Note that page-size still applies. |CURSOR
+|factcast.store.catchup-strategy |Selects `CURSOR` or `CHUNKED_WITH_HOLD` for the first catch-up phase. |CURSOR
 |factcast.store.catchup-async-fetch |If true, fetching from the database happens async by splitting the page size in half and keep fetching one page ahead |false
 |===
 

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="326" viewBox="0 0 600 326" role="img" aria-labelledby="title desc">
+  <title id="title">Report generation and direct download from Amazon S3</title>
+  <desc id="desc">The browser requests a report from the embedded Server UI. FactCast reads from PostgreSQL, and the UI stores the JSON report in S3. The UI supplies a presigned URL. The browser uses that URL to download the report directly from S3.</desc>
+  <rect x="1" y="1" width="598" height="324" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <rect x="202" y="16" width="184" height="179" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(237 44) scale(0.95)" stroke="#195ca3" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/>
+    </g>
+    <text x="309" y="49" fill="#195ca3" font-size="17" font-weight="700">FactCast</text>
+    <rect x="216" y="88" width="156" height="90" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(294 114) scale(0.76)" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-20" y="-15" width="40" height="30" rx="4" fill="white"/><path d="M-20-6h40M-10-6v21M-15-10.5h1m4 0h1m4 0h1M-4 1h17M-4 7H7"/>
+    </g>
+    <text x="294" y="151" font-size="16" font-weight="700">Server UI</text>
+    <text x="294" y="169" fill="#526c89" font-size="14">Embedded</text>
+    <path d="M294 85V68" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(294 62) rotate(-90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <g transform="translate(522 45)" stroke="#526c89" stroke-width="1.6">
+      <path d="M-62-19v37a62 10 0 0 0 124 0v-37Z" fill="#fff"/><ellipse cy="-19" rx="62" ry="9" fill="#e1eaf4"/>
+    </g>
+    <text x="522" y="56" font-weight="700">PostgreSQL</text>
+    <path d="M390 45H449" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(456 45) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <circle cx="402" cy="26" r="11" fill="#195ca3"/>
+    <text x="402" y="31" fill="white" font-size="14" font-weight="700">2</text>
+    <text x="435" y="31" fill="#526c89" font-size="14" font-weight="700">Read</text>
+    <g transform="translate(59 117) scale(1.18)" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-20" y="-15" width="40" height="30" rx="4" fill="white"/><path d="M-20-6h40M-10-6v21M-15-10.5h1m4 0h1m4 0h1M-4 1h17M-4 7H7"/>
+    </g>
+    <text x="59" y="162" font-weight="700">Browser</text>
+    <path d="M86 105H205" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(212 105) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <circle cx="107" cy="85" r="11" fill="#195ca3"/>
+    <text x="107" y="90" fill="white" font-size="14" font-weight="700">1</text>
+    <text x="157" y="90" fill="#526c89" font-size="14" font-weight="700">Generate</text>
+    <path d="M212 154H113" fill="none" stroke="#6844a2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(106 154) rotate(180)" d="M0 0l-9-5v10z" fill="#6844a2"/>
+    <circle cx="71" cy="184" r="11" fill="#6844a2"/>
+    <text x="71" y="189" fill="white" font-size="14" font-weight="700">4</text>
+    <text x="140" y="189" fill="#6844a2" font-size="14" font-weight="700">Presigned URL</text>
+    <rect x="453" y="152" width="132" height="151" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <g transform="translate(519 183) scale(1)" stroke="#00786f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-20-12L-16 13Q0 21 16 13L20-12Z" fill="#fff"/><ellipse cy="-12" rx="20" ry="5" fill="#dff4ef"/><path d="M-19-4Q0 16 19-4"/>
+    </g>
+    <text x="519" y="233" fill="#00786f" font-size="16" font-weight="700">Amazon S3</text>
+    <text x="519" y="257" font-size="14">Private bucket</text>
+    <path d="M376 124H421Q431 124 431 134V183Q431 190 438 190H442" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(449 190) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <circle cx="405" cy="99" r="11" fill="#195ca3"/>
+    <text x="405" y="104" fill="white" font-size="14" font-weight="700">3</text>
+    <text x="464" y="104" fill="#526c89" font-size="14" font-weight="700">Save JSON</text>
+    <path d="M59 169V238Q59 248 69 248H442" fill="none" stroke="#00786f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(449 248) rotate(0)" d="M0 0l-9-5v10z" fill="#00786f"/>
+    <circle cx="131" cy="227" r="11" fill="#00786f"/>
+    <text x="131" y="232" fill="white" font-size="14" font-weight="700">5</text>
+    <text x="258" y="232" fill="#00786f" font-weight="700">GET with presigned URL</text>
+    <path d="M449 293H44Q34 293 34 283V176" fill="none" stroke="#00786f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(34 169) rotate(-90)" d="M0 0l-9-5v10z" fill="#00786f"/>
+    <text x="258" y="282" fill="#00786f" font-weight="700">JSON report</text>
+  </g>
+</svg>

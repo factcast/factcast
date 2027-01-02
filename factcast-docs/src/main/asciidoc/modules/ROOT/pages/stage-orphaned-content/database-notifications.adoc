@@ -1,0 +1,12 @@
+= Database notifications
+
+In follow mode, a PostgreSQL notification on the `nudge` channel prompts FactCast to poll the `notification` table.
+FactCast uses the changed namespaces and types to identify subscriptions that may have new facts.
+It then queries the fact log for matching facts.
+
+image::follow-notification-polling.svg["After a publication commits, either a database nudge or a safety poll leads FactCast to check the notification table, query the fact log and deliver a matching fact to the subscriber.",width=700,align=center,role=structural-diagram,link=self]
+
+After a nudge, FactCast also schedules follow-up polls at the interval set by `factcast.store.fact-notification-poll-latency-in-millis`.
+If the time since the last poll exceeds `factcast.store.fact-notification-safety-poll-latency-in-millis`, a periodic check triggers a safety poll even without another nudge.
+
+See xref:ROOT:reference/server-properties.adoc#notifications[Server properties] for notification settings and their defaults.

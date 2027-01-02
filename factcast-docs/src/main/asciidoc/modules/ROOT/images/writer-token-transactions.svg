@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="242" viewBox="0 0 600 242" role="img" aria-labelledby="title desc">
+  <title id="title">One writer token across two Spring transactions</title>
+  <desc id="desc">A writer acquires a shared lock before reading position A. It commits changes for B and C with position C, then for D and E with position E. It holds the lock between transactions and releases it after the update.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5 0 10Z" fill="#526c89"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="598" height="240" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <text x="300" y="31" font-size="17" font-weight="700">One call to factus.update(projection)</text>
+    <path d="M30 64V207M570 64V207" stroke="#b29bdd" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <rect x="21" y="46" width="558" height="36" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <g fill="#6844a2" font-weight="700">
+      <circle cx="34" cy="64" r="4"/>
+      <text x="46" y="69" text-anchor="start">Acquire</text>
+      <text x="300" y="69" font-size="16">Writer token held</text>
+      <text x="554" y="69" text-anchor="end">Release</text>
+      <circle cx="566" cy="64" r="4"/>
+    </g>
+    <rect x="46" y="103" width="110" height="87" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="101" y="140">Read saved</text>
+    <text x="101" y="161" font-weight="700">position A</text>
+    <g fill="none" stroke="#526c89" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M159 146H183"/>
+      <path d="M355 146H383"/>
+      <path d="M22 208H578"/>
+    </g>
+    <g fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5">
+      <rect x="186" y="103" width="166" height="87" rx="8"/>
+      <rect x="386" y="103" width="166" height="87" rx="8"/>
+    </g>
+    <g fill="#195ca3" font-size="16" font-weight="700">
+      <text x="269" y="126">Transaction 1</text>
+      <text x="469" y="126">Transaction 2</text>
+    </g>
+    <text x="269" y="147">Apply B and C</text>
+    <text x="469" y="147">Apply D and E</text>
+    <g fill="#dff4ef" stroke="#62b9a9" stroke-width="1.2">
+      <rect x="195" y="156" width="148" height="26" rx="6"/>
+      <rect x="395" y="156" width="148" height="26" rx="6"/>
+    </g>
+    <g fill="#00786f" font-size="14" font-weight="700">
+      <text x="269" y="174">Save C and commit</text>
+      <text x="469" y="174">Save E and commit</text>
+    </g>
+    <text x="300" y="229" fill="#526c89" font-size="14">Time</text>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="309" viewBox="0 0 620 309" role="img" aria-labelledby="title desc">
+  <title id="title">Database transactions during the first catch-up phase</title>
+  <desc id="desc">Both strategies read 2,500 matching facts in five pages of 500 rows. CURSOR reads all five pages in one transaction. With a chunk size of 1,000, CHUNKED_WITH_HOLD reads two pages, two pages and one page in three separate transactions.</desc>
+  <rect x="1" y="1" width="618" height="307" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <text x="20" y="29" text-anchor="start" font-size="17" font-weight="700">2,500 matching facts</text>
+    <text x="600" y="29" text-anchor="end" fill="#526c89">500 rows per page</text>
+    <path d="M20 43H600M20 159H600" stroke="#d6e0ed" stroke-width="1.4"/>
+
+    <text x="20" y="68" text-anchor="start" font-size="16" font-weight="700" fill="#195ca3">CURSOR</text>
+    <text x="600" y="68" text-anchor="end" fill="#526c89">One query for all pages</text>
+    <rect x="22" y="78" width="576" height="68" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="310" y="100" font-weight="700" fill="#195ca3">One transaction</text>
+    <g id="pages" font-size="14" font-weight="700">
+      <g fill="#fff" stroke="#c8d6e5" stroke-width="1.2">
+        <rect x="30" y="108" width="96" height="30" rx="5"/>
+        <rect x="146" y="108" width="96" height="30" rx="5"/>
+        <rect x="262" y="108" width="96" height="30" rx="5"/>
+        <rect x="378" y="108" width="96" height="30" rx="5"/>
+        <rect x="494" y="108" width="96" height="30" rx="5"/>
+      </g>
+      <text x="78" y="128">Page 1</text>
+      <text x="194" y="128">Page 2</text>
+      <text x="310" y="128">Page 3</text>
+      <text x="426" y="128">Page 4</text>
+      <text x="542" y="128">Page 5</text>
+    </g>
+
+    <text x="20" y="185" text-anchor="start" font-size="16" font-weight="700" fill="#00786f">CHUNKED_WITH_HOLD</text>
+    <text x="600" y="185" text-anchor="end" fill="#526c89">Up to 1,000 rows per chunk</text>
+    <g fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5">
+      <rect x="22" y="196" width="226" height="68" rx="8"/>
+      <rect x="256" y="196" width="224" height="68" rx="8"/>
+      <rect x="488" y="196" width="110" height="68" rx="8"/>
+    </g>
+    <g font-weight="700" fill="#00786f">
+      <text x="136" y="218">Transaction 1</text>
+      <text x="368" y="218">Transaction 2</text>
+      <text x="542" y="218">Transaction 3</text>
+    </g>
+    <use href="#pages" y="118"/>
+    <g fill="#526c89" font-size="14">
+      <text x="136" y="287">Chunk 1 · 1,000 rows</text>
+      <text x="368" y="287">Chunk 2 · 1,000 rows</text>
+      <text x="542" y="287">Chunk 3 · 500 rows</text>
+    </g>
+  </g>
+</svg>

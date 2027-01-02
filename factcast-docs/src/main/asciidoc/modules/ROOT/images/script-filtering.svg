@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="226" viewBox="0 0 680 226" role="img" aria-labelledby="title desc">
+  <title id="title">Filtering pet registrations in PostgreSQL and on the FactCast server</title>
+  <desc id="desc">The application subscribes with a script. PostgreSQL selects 50 of 1,000 facts by namespace and type and returns them to FactCast. The server runs bornIn2020() on each candidate and sends 12 matches to the application's handler.</desc>
+  <rect x="1" y="1" width="678" height="224" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <rect x="16" y="16" width="166" height="194" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <g transform="translate(43 41)" fill="none" stroke="#6844a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-13" y="-10" width="26" height="18" rx="3" fill="#fff"/>
+      <path d="M-5 12h10M0 8v4M-7-5l4 4-4 4M1 3h6"/>
+    </g>
+    <text x="116" y="47" fill="#6844a2" font-size="17" font-weight="700">Application</text>
+    <rect x="26" y="62" width="146" height="54" rx="7" fill="#fff" stroke="#c8d6e5" stroke-width="1.3"/>
+    <text x="99" y="84" font-weight="700">Factus</text>
+    <text x="99" y="104">@FilterByScript</text>
+    <rect x="26" y="136" width="146" height="62" rx="7" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.3"/>
+    <text x="99" y="161" fill="#00786f" font-weight="700">@Handler</text>
+    <text x="99" y="182">12 registrations</text>
+
+    <rect x="258" y="16" width="174" height="194" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(280 41)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round">
+      <rect x="-10" y="-11" width="20" height="9" rx="2"/>
+      <rect x="-10" y="2" width="20" height="9" rx="2"/>
+      <path d="M-6-6h4M-6 7h4"/>
+    </g>
+    <text x="359" y="47" fill="#195ca3" font-size="16" font-weight="700">FactCast server</text>
+    <text x="345" y="84" font-weight="700">Build query</text>
+    <text x="345" y="104">Namespace and type</text>
+    <rect x="268" y="136" width="154" height="62" rx="7" fill="#fff" stroke="#80aadd" stroke-width="1.3"/>
+    <text x="345" y="161" fill="#195ca3" font-weight="700">bornIn2020()</text>
+    <text x="345" y="182">50 script calls</text>
+
+    <g stroke="#526c89" stroke-width="1.6">
+      <path d="M510 31V195a77 14 0 0 0 154 0V31Z" fill="#fff"/>
+      <ellipse cx="587" cy="31" rx="77" ry="14" fill="#e1eaf4"/>
+    </g>
+    <text x="587" y="72" font-size="17" font-weight="700">PostgreSQL</text>
+    <text x="587" y="98">1,000 facts in the log</text>
+    <path d="M522 115H652" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="587" y="139" font-weight="700">SQL filter</text>
+    <text x="587" y="161">petclinic</text>
+    <text x="587" y="182">PetRegistered</text>
+
+    <g font-size="14" font-weight="700" fill="#526c89">
+      <text x="220" y="79">Subscribe</text>
+      <text x="471" y="79">Query</text>
+      <path d="M184 90H247M434 90H499" stroke="#526c89" stroke-width="2"/>
+      <path d="M255 90l-9-5v10zM507 90l-9-5v10z"/>
+    </g>
+    <g font-size="16" font-weight="700">
+      <text x="471" y="157" fill="#195ca3">50 facts</text>
+      <path d="M508 168H443" stroke="#195ca3" stroke-width="2.5"/>
+      <path d="M435 168l9-5v10z" fill="#195ca3"/>
+      <text x="220" y="157" fill="#00786f">12 facts</text>
+      <path d="M256 168H193" stroke="#00786f" stroke-width="2.5"/>
+      <path d="M185 168l9-5v10z" fill="#00786f"/>
+    </g>
+  </g>
+</svg>

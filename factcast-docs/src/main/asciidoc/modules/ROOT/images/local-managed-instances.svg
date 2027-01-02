@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="286" viewBox="0 0 600 286" role="img" aria-labelledby="title desc">
+  <title id="title">One fact log and three local user counts</title>
+  <desc id="desc">Three instances update at different times. A has processed one creation, B has processed three, and C has also processed a deletion. Querying the local count returns 1, 3 or 2 respectively.</desc>
+  <rect x="1" y="1" width="598" height="284" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <text x="18" y="29" text-anchor="start" font-size="16" font-weight="700">Shared fact log</text>
+    <path d="M160 24H447" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(454 24) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="526" y="29" fill="#526c89" font-size="14">Publication order</text>
+    <rect x="18" y="43" width="135" height="51" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="85.5" y="64" fill="#195ca3" font-weight="700">UserCreated</text>
+    <text x="85.5" y="83" font-size="14">Fact 1 · User A</text>
+    <rect x="161" y="43" width="135" height="51" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="228.5" y="64" fill="#195ca3" font-weight="700">UserCreated</text>
+    <text x="228.5" y="83" font-size="14">Fact 2 · User B</text>
+    <rect x="304" y="43" width="135" height="51" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="371.5" y="64" fill="#195ca3" font-weight="700">UserCreated</text>
+    <text x="371.5" y="83" font-size="14">Fact 3 · User C</text>
+    <rect x="447" y="43" width="135" height="51" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.5"/>
+    <text x="514.5" y="64" fill="#a44412" font-weight="700">UserDeleted</text>
+    <text x="514.5" y="83" font-size="14">Fact 4 · User B</text>
+    <text x="18" y="121" text-anchor="start" font-size="16" font-weight="700">Local UserCount</text>
+    <text x="303" y="121" fill="#526c89" font-size="14" font-weight="700">Facts applied</text>
+    <text x="535" y="121" fill="#526c89" font-size="14" font-weight="700">count()</text>
+    <rect x="18" y="130" width="564" height="40" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(43 149) scale(0.85)" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+    </g>
+    <text x="70" y="155" text-anchor="start" font-weight="700">Instance 1</text>
+    <rect x="185" y="136" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="212.5" y="155" fill="#195ca3" font-size="14" font-weight="700">1</text>
+    <rect x="245" y="136" width="55" height="28" rx="5" stroke="#c8d6e5" stroke-width="1.5" stroke-dasharray="4 3" fill="#f9fbfe"/>
+    <rect x="305" y="136" width="55" height="28" rx="5" stroke="#c8d6e5" stroke-width="1.5" stroke-dasharray="4 3" fill="#f9fbfe"/>
+    <rect x="365" y="136" width="55" height="28" rx="5" stroke="#c8d6e5" stroke-width="1.5" stroke-dasharray="4 3" fill="#f9fbfe"/>
+    <path d="M437 150H482" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(489 150) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="535" y="156" fill="#00786f" font-size="18" font-weight="700">1</text>
+    <rect x="18" y="179" width="564" height="40" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(43 198) scale(0.85)" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+    </g>
+    <text x="70" y="204" text-anchor="start" font-weight="700">Instance 2</text>
+    <rect x="185" y="185" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="212.5" y="204" fill="#195ca3" font-size="14" font-weight="700">1</text>
+    <rect x="245" y="185" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="272.5" y="204" fill="#195ca3" font-size="14" font-weight="700">2</text>
+    <rect x="305" y="185" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="332.5" y="204" fill="#195ca3" font-size="14" font-weight="700">3</text>
+    <rect x="365" y="185" width="55" height="28" rx="5" stroke="#c8d6e5" stroke-width="1.5" stroke-dasharray="4 3" fill="#f9fbfe"/>
+    <path d="M437 199H482" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(489 199) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="535" y="205" fill="#00786f" font-size="18" font-weight="700">3</text>
+    <rect x="18" y="228" width="564" height="40" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(43 247) scale(0.85)" stroke="#526c89" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+    </g>
+    <text x="70" y="253" text-anchor="start" font-weight="700">Instance 3</text>
+    <rect x="185" y="234" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="212.5" y="253" fill="#195ca3" font-size="14" font-weight="700">1</text>
+    <rect x="245" y="234" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="272.5" y="253" fill="#195ca3" font-size="14" font-weight="700">2</text>
+    <rect x="305" y="234" width="55" height="28" rx="5" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="332.5" y="253" fill="#195ca3" font-size="14" font-weight="700">3</text>
+    <rect x="365" y="234" width="55" height="28" rx="5" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.5"/>
+    <text x="392.5" y="253" fill="#a44412" font-size="14" font-weight="700">4</text>
+    <path d="M437 248H482" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(489 248) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="535" y="254" fill="#00786f" font-size="18" font-weight="700">2</text>
+  </g>
+</svg>

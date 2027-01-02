@@ -1,0 +1,16 @@
+= Subscriptions and catch-up
+
+During catch-up, FactCast reads historical facts that match the xref:ROOT:concepts/index.adoc#read-subscribe[subscription].
+The server setting `factcast.store.catchup-strategy` controls how PostgreSQL transactions group these reads.
+
+During the first catch-up phase, `CURSOR` reads matching facts in one database transaction.
+`CHUNKED_WITH_HOLD` groups matching serial numbers into chunks and keeps the cursor open across commits.
+FactCast fetches the facts for each chunk in a separate transaction.
+The second phase reads any remaining matches and always uses `CURSOR`.
+
+The example shows 2,500 matching facts with `page-size=500`, `chunk-size=1000` and asynchronous fetching disabled.
+Both strategies read the same five pages in the same order.
+
+image::catchup-strategies.svg["CURSOR reads five pages in one transaction. CHUNKED_WITH_HOLD reads the same pages in three transactions, one for each chunk of 1,000, 1,000 and 500 facts.",width=700,align=center,role=structural-diagram,link=self]
+
+See xref:ROOT:reference/server-properties.adoc#catchup[Server properties] for the catch-up settings and their defaults.

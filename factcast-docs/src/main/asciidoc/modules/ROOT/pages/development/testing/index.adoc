@@ -252,8 +252,10 @@ For details of the FactCast low-level API please refer to xref:ROOT:development/
 The xref:ROOT:stage-orphaned-content/build-an-email-directory-with-factus.adoc[email directory tutorial] shows how to run this scenario in the repository.
 There the projection is called `UserEmailsFactusProjection` and the test also checks that a user can only be removed once.
 
-Factus builds up on the low-level FactCast API and provides a higher level of abstraction. To see Factus in action we
-use the same scenario as before, an `UserEmailsProjection` which we will ask for a set of user emails.
+Both tests check the email addresses in `UserEmailsProjection`.
+The unit test calls the handler directly. The integration test publishes the event to FactCast and calls `factus.update` to catch up the projection.
+
+image::factus-test-scope.svg["The unit test passes UserAdded directly to the handler. The integration test publishes it to FactCast backed by PostgreSQL in Testcontainers and updates the projection through Factus. Both tests check getEmails().",width=700,align=center,role=structural-diagram,link=self]
 
 These are the events we need to handle:
 

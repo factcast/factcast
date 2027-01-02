@@ -154,6 +154,13 @@ It acquires no lock and closing the token does nothing. This works only because 
 If two writers read the same position, both can try to apply the same events.
 Use a lock shared by all writers of the view. Acquire it before reading the position, respect `maxWait`, and release it when Factus closes the token.
 Keep the lock for the entire update, which may span several database transactions.
+
+The diagram shows a shared projection with a locking writer token and two batches of two facts each.
+Each transaction commits its changes to `users` and the corresponding position in `fact_stream_positions` together.
+The first commit advances the position to C while the same writer still holds the token.
+
+image::writer-token-transactions.svg["One writer holds the token from the initial read at position A through both transactions. The first commits projection updates for B and C with position C. The second commits updates for D and E with position E.",width=700,align=center,role=structural-diagram,link=self]
+
 See xref:ROOT:development/factus/projections/add-a-datastore.adoc[datastore integration] for the writer token contract.
 
 === Applying Facts

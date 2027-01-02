@@ -38,5 +38,9 @@ public class UserCount extends LocalManagedProjection {
 == Consistency across instances
 
 Each service instance maintains its own count.
-If one instance calls `factus.update` more often than another, the two can return different counts.
+In this example, three instances last called `factus.update` after facts 1, 3 and 4 respectively.
+The third instance has already processed the deletion of user B, so it reports fewer users than the second.
+
+image::local-managed-instances.svg["Three users are created and user B is deleted. Instances that have applied the first one, three and four facts return counts of 1, 3 and 2 respectively.",width=700,align=center,role=structural-diagram,link=self]
+
 After a restart, the projection rebuilds its state from its xref:ROOT:development/factus/projections/initial-position.adoc[initial position] on the first update.

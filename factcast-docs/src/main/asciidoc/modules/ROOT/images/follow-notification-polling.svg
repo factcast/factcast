@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="432" viewBox="0 0 600 432" role="img" aria-labelledby="title desc">
+  <title id="title">How a subscription in follow mode receives a new fact</title>
+  <desc id="desc">PostgreSQL commits a fact and its notification entry. A database nudge prompts FactCast to poll the notification table. A safety poll can discover the entry even without a nudge. FactCast checks the affected subscription against the fact log and delivers the matching fact.</desc>
+  <defs>
+    <marker id="request" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5 0 10Z" fill="#195ca3"/>
+    </marker>
+    <marker id="reply" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5 0 10Z" fill="#526c89"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="598" height="430" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <g stroke-width="1.5">
+      <path d="M84 52V416M276 52V416M508 52V416" stroke="#91a8bf" stroke-dasharray="4 4"/>
+      <rect x="16" y="15" width="136" height="38" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <rect x="208" y="15" width="136" height="38" rx="8" fill="#e6f0fc" stroke="#80aadd"/>
+      <rect x="432" y="15" width="152" height="38" rx="8" fill="#fff" stroke="#c8d6e5"/>
+    </g>
+    <g font-size="16" font-weight="700">
+      <text x="84" y="40" fill="#00786f">Subscriber</text>
+      <text x="276" y="40" fill="#195ca3">FactCast</text>
+      <text x="508" y="40">PostgreSQL</text>
+    </g>
+    <rect x="402" y="67" width="182" height="50" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.4"/>
+    <text x="493" y="88" font-weight="700">Commit publication</text>
+    <text x="493" y="107">Fact and notification</text>
+
+    <rect x="165" y="130" width="419" height="104" rx="8" fill="none" stroke="#a2b3c6" stroke-width="1.4"/>
+    <text x="392" y="151" fill="#526c89" font-weight="700">Database nudge</text>
+    <path d="M505 159H280" stroke="#526c89" stroke-width="2" marker-end="url(#reply)"/>
+    <path d="M165 178H584" stroke="#a2b3c6" stroke-width="1.3" stroke-dasharray="4 4"/>
+    <rect x="178" y="166" width="37" height="24" rx="6" fill="#f9fbfe"/>
+    <text x="196" y="183" fill="#526c89" font-weight="700">or</text>
+    <rect x="187" y="193" width="293" height="31" rx="7" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.3"/>
+    <text x="333.5" y="214" fill="#6844a2" font-weight="700">Safety poll after idle interval</text>
+
+    <g stroke-width="2">
+      <path d="M279 267H504" stroke="#195ca3" marker-end="url(#request)"/>
+      <path d="M505 301H280" stroke="#526c89" marker-end="url(#reply)"/>
+      <path d="M279 335H504" stroke="#195ca3" marker-end="url(#request)"/>
+      <path d="M505 369H280" stroke="#526c89" marker-end="url(#reply)"/>
+      <path d="M273 403H88" stroke="#195ca3" marker-end="url(#request)"/>
+    </g>
+    <g font-weight="700">
+      <text x="392" y="259" fill="#195ca3">Poll notification table</text>
+      <text x="392" y="293" fill="#526c89">Namespace and type</text>
+      <text x="392" y="327" fill="#195ca3">Query fact log</text>
+      <text x="392" y="361" fill="#526c89">Matching fact</text>
+      <text x="180" y="395" fill="#195ca3">Deliver fact</text>
+    </g>
+  </g>
+</svg>

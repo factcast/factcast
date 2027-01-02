@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360" role="img" aria-labelledby="title desc">
+  <title id="title">One queue batch, four transaction attempts</title>
+  <desc id="desc">Publisher A submits two facts together. B submits a duplicate and C submits one new fact. The combined transaction rolls back. The queue retries each publication in order. A commits both facts, B fails, and C commits one fact.</desc>
+  <defs>
+    <g id="publisher" stroke="#526c89" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/>
+      <path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/>
+    </g>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5 0 10Z" fill="#526c89"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="598" height="358" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <g stroke="#c8d6e5" stroke-width="1.4" fill="#fff">
+      <rect x="18" y="15" width="172" height="58" rx="8"/>
+      <rect x="214" y="15" width="172" height="58" rx="8"/>
+      <rect x="410" y="15" width="172" height="58" rx="8"/>
+    </g>
+    <use href="#publisher" x="46" y="42"/>
+    <use href="#publisher" x="242" y="42"/>
+    <use href="#publisher" x="438" y="42"/>
+    <g font-weight="700">
+      <text x="124" y="39">Publisher A</text>
+      <text x="320" y="39">Publisher B</text>
+      <text x="516" y="39">Publisher C</text>
+    </g>
+    <text x="124" y="59">A1 and A2</text>
+    <text x="320" y="59" fill="#a44412">B1 (duplicate)</text>
+    <text x="516" y="59">C1</text>
+    <g stroke="#526c89" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M104 75V96"/>
+      <path d="M300 75V96"/>
+      <path d="M496 75V96"/>
+      <path d="M300 142V162"/>
+      <path d="M104 218V255"/>
+      <path d="M192 286H212"/>
+      <path d="M388 286H408"/>
+    </g>
+    <rect x="18" y="99" width="564" height="41" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="300" y="125" fill="#195ca3" font-size="16"><tspan font-weight="700">FactCast publication queue</tspan> · 3 publications, 4 facts</text>
+    <rect x="18" y="165" width="564" height="51" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.5"/>
+    <text x="300" y="187" font-size="16" fill="#a44412" font-weight="700">Combined transaction rolls back</text>
+    <text x="300" y="206">B1 has an existing fact ID</text>
+    <text x="300" y="244" fill="#526c89" font-weight="700">Retry each publication in queue order</text>
+    <g stroke-width="1.5">
+      <rect x="18" y="258" width="172" height="56" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+      <rect x="214" y="258" width="172" height="56" rx="8" fill="#fff1e6" stroke="#dcaa88"/>
+      <rect x="410" y="258" width="172" height="56" rx="8" fill="#dff4ef" stroke="#62b9a9"/>
+    </g>
+    <g font-size="16" font-weight="700">
+      <text x="104" y="281" fill="#00786f">A commits</text>
+      <text x="300" y="281" fill="#a44412">B fails</text>
+      <text x="496" y="281" fill="#00786f">C commits</text>
+    </g>
+    <text x="104" y="301">A1 and A2 together</text>
+    <text x="300" y="301">Duplicate ID</text>
+    <text x="496" y="301">C1</text>
+    <text x="300" y="341" font-weight="700">1 fallback · 2 publications committed · 3 facts committed</text>
+  </g>
+</svg>

@@ -123,3 +123,6 @@
 ** xref:stage-orphaned-content/java-quickstart.adoc[Java quickstart]
 ** xref:stage-orphaned-content/build-an-email-directory-with-factus.adoc[Build an email directory with Factus]
 ** xref:stage-orphaned-content/tail-index.adoc[Tail index]
+** xref:stage-orphaned-content/measuring-publication-throughput.adoc[Measuring publication throughput]
+** xref:stage-orphaned-content/subscriptions-and-catch-up.adoc[Subscriptions and catch-up]
+** xref:stage-orphaned-content/database-notifications.adoc[Database notifications]

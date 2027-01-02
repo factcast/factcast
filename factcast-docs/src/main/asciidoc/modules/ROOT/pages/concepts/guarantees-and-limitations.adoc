@@ -73,5 +73,5 @@ The standard xref:ROOT:operate/installation-and-deployment/deployment-options.ad
 All writers share the publication order and the capacity of that database.
 Independent writable primaries in multiple regions have no built-in mechanism to establish a single FactCast order.
 
-For a write-heavy workload, xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[measure publication throughput] with representative payloads, concurrency and batch sizes.
+For a write-heavy workload, xref:ROOT:stage-orphaned-content/measuring-publication-throughput.adoc[measure publication throughput] with representative payloads, concurrency and batch sizes.
 Check end-to-end latency as well as committed facts per second.

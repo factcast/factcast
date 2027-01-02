@@ -1,7 +1,8 @@
 = Getting Started
 
 For a quick local test, xref:ROOT:getting-started/local-test-server.adoc[start FactCast and PostgreSQL in Docker].
-This gives you a temporary gRPC endpoint for your client without building a server.
+To follow the guides for authentication, TLS and schema validation, xref:ROOT:getting-started/set-up-a-server.adoc[generate a Spring Boot server] with the Maven archetype.
+The same xref:ROOT:getting-started/set-up-a-client.adoc[Java client] can connect to either server.
 
 FactCast supports single-node deployments, clusters of servers sharing a database and additional read-only instances.
 This guide uses one server on your local machine.
