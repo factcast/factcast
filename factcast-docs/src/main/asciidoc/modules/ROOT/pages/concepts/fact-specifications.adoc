@@ -71,6 +71,8 @@ function (header, payload) {
 }
 ----
 
+The xref:ROOT:development/factus/projections/filtering.adoc#_filtering_by_script[Factus filtering guide] shows how to use `@FilterByScript` to select pet registrations by date of birth.
+
 Please be aware, that using this feature increases load on the FactCast Server considerably. Also make sure, that the rest of the FactSpec is detailed enough to prefilter non-matching facts at the database-level.
 
 To say it again: **ONLY MATCH IN A SCRIPT, WHAT CANNOT BE FILTERED ON OTHERWISE**

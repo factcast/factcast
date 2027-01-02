@@ -22,10 +22,11 @@ Before diving into how to implement bootstrapping at the projection level, there
 
 == High-Level Concept
 
-We want to rebuild the projection asynchronously, while its predecessor is still being used.
-When the projection is caught up it can be tested, maybe compared to its predecessor and when validated,
-it can be used for querying. This in general can be elegantly controlled with a feature-flag, if you want to switch at
-runtime.
+Keep serving queries from revision A while revision B replays the same fact stream into separate storage.
+Once revision B has caught up, compare the results of both revisions.
+Switch queries to revision B only after validation, for example by changing a feature flag.
+
+image::projection-rebuild.svg["Revision A serves queries while revision B replays the same log in separate storage. Queries switch to revision B only after it has caught up and passed validation.",width=700,align=center,role=structural-diagram]
 
 == Single Deployment Approach
 

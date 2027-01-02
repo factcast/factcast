@@ -5,6 +5,8 @@ One runs PostgreSQL and the other runs FactCast.
 You need Docker, a shell and OpenSSL to generate a temporary database password.
 You can start both containers without a FactCast checkout, JDK or Maven.
 
+image::local-test-network.svg["The Java client connects to 127.0.0.1:9090 on the host. Docker forwards the port to factcast-server, which uses JDBC to reach factcast-db:5432 inside the factcast-test network.",width=700,align=center,role=structural-diagram]
+
 If you already have a test database, follow xref:ROOT:operate/installation-and-deployment/docker-for-testing.adoc[Docker for testing] to connect the FactCast container to it.
 
 [WARNING]

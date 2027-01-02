@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="490" viewBox="0 0 562 490" role="img" aria-labelledby="title desc">
+  <title id="title">Rebuild a projection while serving queries</title>
+  <desc id="desc">Revision A serves queries while revision B replays the same log in separate storage. Queries switch to revision B only after it has caught up and passed validation.</desc>
+  <rect x="1" y="1" width="560" height="488" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <circle cx="28" cy="27" r="11" fill="#195ca3"/>
+    <text x="28" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="white">1</text>
+    <text x="48" y="32" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Serve the current revision</text>
+    <rect x="16" y="68" width="107" height="66" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(69.5 90) scale(0.8)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="69.5" y="120" text-anchor="middle" font-size="15" font-weight="700" fill="#195ca3">FactCast</text>
+    <g transform="translate(493 91) scale(1)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="493" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Queries</text>
+    <rect x="203" y="48" width="156" height="48" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="281" y="69" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">Revision A</text>
+    <text x="281" y="88" text-anchor="middle" font-size="14" font-weight="400" fill="#00786f">Serving queries</text>
+    <path d="M126 101H146Q154 101 154 93V80Q154 72 162 72H192" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(199 72) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M459 101H415Q407 101 407 93V80Q407 72 399 72H370" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(363 72) rotate(180)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M16 165H546" fill="none" stroke="#d6e0ed" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28" cy="186" r="11" fill="#195ca3"/>
+    <text x="28" y="191" text-anchor="middle" font-size="14" font-weight="700" fill="white">2</text>
+    <text x="48" y="191" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Rebuild alongside the current revision</text>
+    <rect x="16" y="227" width="107" height="66" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(69.5 249) scale(0.8)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="69.5" y="279" text-anchor="middle" font-size="15" font-weight="700" fill="#195ca3">FactCast</text>
+    <g transform="translate(493 250) scale(1)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="493" y="281" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Queries</text>
+    <rect x="203" y="207" width="156" height="48" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="281" y="228" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">Revision A</text>
+    <text x="281" y="247" text-anchor="middle" font-size="14" font-weight="400" fill="#00786f">Serving queries</text>
+    <path d="M126 260H146Q154 260 154 252V239Q154 231 162 231H192" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(199 231) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M459 260H415Q407 260 407 252V239Q407 231 399 231H370" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(363 231) rotate(180)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="203" y="265" width="156" height="48" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <text x="281" y="286" text-anchor="middle" font-size="15" font-weight="700" fill="#6844a2">Revision B</text>
+    <text x="281" y="305" text-anchor="middle" font-size="14" font-weight="400" fill="#6844a2">Catching up</text>
+    <path d="M126 260H146Q154 260 154 268V281Q154 289 162 289H192" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(199 289) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M16 324H546" fill="none" stroke="#d6e0ed" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28" cy="345" r="11" fill="#195ca3"/>
+    <text x="28" y="350" text-anchor="middle" font-size="14" font-weight="700" fill="white">3</text>
+    <text x="48" y="350" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Switch queries after validation</text>
+    <rect x="16" y="386" width="107" height="66" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(69.5 408) scale(0.8)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="69.5" y="438" text-anchor="middle" font-size="15" font-weight="700" fill="#195ca3">FactCast</text>
+    <g transform="translate(493 409) scale(1)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="493" y="440" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Queries</text>
+    <rect x="203" y="424" width="156" height="48" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="281" y="445" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">Revision B</text>
+    <text x="281" y="464" text-anchor="middle" font-size="14" font-weight="400" fill="#00786f">Serving queries</text>
+    <path d="M126 419H146Q154 419 154 427V440Q154 448 162 448H192" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(199 448) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path d="M459 419H415Q407 419 407 427V440Q407 448 399 448H370" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(363 448) rotate(180)" d="M0 0l-9-5v10z" fill="#526c89"/>
+  </g>
+</svg>

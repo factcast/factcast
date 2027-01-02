@@ -17,49 +17,45 @@ In case you encounter such a situation, please open a GitHub issue explaining yo
 
 == Factus as a Higher Level of Abstraction
 
-Factus replaces FactCast as a central interface. Rather than with _facts_, Factus primarily deals with _EventObjects_ deserialized from facts.
-using an _EventSerializer_. Factus ships with a default one that uses Jackson, but you're free to use any library of your taste to accomplish this (like Gson, or whatever is popular with you).
+include::ROOT:partial$petclinic.adoc[]
+
+When xref:ROOT:development/factus/petclinic-example.adoc[PetClinic] registers a pet, it publishes a single `PetRegistered` fact.
+The `Pet` aggregate uses that fact to initialize the pet's details.
+The `Owner` aggregate uses the same fact to add the pet to the owner's list.
+
+image::factus-event-mapping.svg["Factus builds the header with the owner, pet and pet type IDs and uses EventSerializer to serialize PetRegisteredV1 into JSON. On delivery, EventSerializer reconstructs PetRegisteredV1 for the Owner handler.",width=828,align=center,role=structural-diagram,link=self]
 
 [#eventobjects]
-Concrete events will implement `EventObject` in order to be able to contribute to fact headers when serialized, and they are expected to be annotated with `@Specification` in order to declare what the specifics of the `FactHeader` (namespace, type and version) are.
+
+=== From a Java event to a fact
+
+{code}/projections/aggregates/Pet.java[Pet.register] creates a `PetRegisteredV1` record that implements `EventObject`.
+When {code}/service/PetClinicCommands.java[PetClinicCommands] publishes the event, Factus builds the fact header and calls `EventSerializer.serialize()` to produce the JSON payload.
 
 [source,java]
 ----
-import com.google.common.collect.Sets;
-
-/**
- * EventObjects are expected to be annotated with @{@link Specification}.
- */
-public interface EventObject {
-
-  default Map<String, String> additionalFactHeaders() {
-    return Collections.emptyMap();
-  }
-
-  Set<UUID> aggregateIds();
-
-}
-
-/**
- * Example EventObject based event containing one property
- */
-@Specification(ns = "user", type = "UserCreated", version = 1)
-class UserCreated implements EventObject {
-
-  // getters & setters or builders omitted
-  private UUID userId;
-  private String name;
-
-  @Override
-  public Set<UUID> aggregateIds() {
-    return Sets.newHashSet(userId);
-  }
-}
+include::example$petclinic/PetRegisteredV1.java[tag=pet-registered]
 ----
 
-Now the payload of a fact created from your events will be, as you'd expect, the json-serialized form of the event which is created by the `EventSerializer`.
+The `@Specification` annotation supplies the namespace (`petclinic`), type (`PetRegistered`) and version (`1`) for the header.
+Factus adds the three IDs returned by `aggregateIds()` to the header's `aggIds` set.
+A subscription can therefore find the registration by owner, pet or pet type ID.
+An event can also contribute header metadata through `additionalMeta()`.
 
-Factus ships with a default serializer for `EventObject`. It uses Jackson and builds on a predefined ObjectMapper, if defined (otherwise just uses the internal FactCast-configured ObjectMapper).
-If, for some reason, you want to redefine this, you can use/ provide your own EventSerializer.
+=== From a fact to a handler
+
+The header stores the three UUIDs as a set. The JSON payload identifies which UUID belongs to the owner, the pet and the pet type.
+For example, the {code}/projections/aggregates/Owner.java[Owner] aggregate uses xref:ROOT:development/factus/projections/filtering.adoc#_filterbyaggidproperty[`@FilterByAggIdProperty("ownerId")`] to select registrations where `ownerId` matches its own ID.
+
+[source,java]
+----
+include::example$petclinic/Owner.java[tag=owner-pet-registered,indent=0]
+----
+
+When FactCast delivers a matching fact, Factus selects the `@Handler` method by namespace, type and version.
+It calls `EventSerializer.deserialize()` to reconstruct a `PetRegisteredV1` from the JSON payload and passes it to `apply`.
+The handler adds `e.petId()` to the owner's set of pet IDs.
+
+The default event serializer uses Jackson. You can supply a custom `EventSerializer` if needed.
 
 Refer to xref:ROOT:development/factus/setup.adoc[Factus Setup] to learn how you can integrate Factus with your project.

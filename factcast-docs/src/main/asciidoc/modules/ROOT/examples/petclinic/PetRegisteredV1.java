@@ -1,0 +1,1 @@
+../../../../../../../../factcast-examples/factcast-example-petclinic/factcast-example-petclinic-events/src/main/java/org/factcast/example/petclinic/events/PetRegisteredV1.java

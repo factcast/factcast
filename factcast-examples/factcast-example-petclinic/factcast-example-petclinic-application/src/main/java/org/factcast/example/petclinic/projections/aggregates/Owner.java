@@ -79,11 +79,14 @@ public final class Owner extends ClinicAggregate {
     details = new OwnerDetails(e.firstName(), e.lastName(), e.address(), e.city(), e.telephone());
   }
 
+  // tag::owner-pet-registered[]
   @Handler
   @FilterByAggIdProperty("ownerId")
   private void apply(PetRegisteredV1 e) {
     petIds.add(e.petId());
   }
+
+  // end::owner-pet-registered[]
 
   /**
    * Factus discovers the filter for {@code previousOwnerId} on the transfer handler. A separate

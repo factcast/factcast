@@ -14,7 +14,7 @@ Keep the registry versions, server configuration and access settings needed to r
 Keep production clients, outbound integrations and shared projection stores disconnected.
 . Start a compatible server against the restored database. Verify that a client can fetch the known fact and replay its stream.
 . Check that each restored projection and its saved position describe the same point in the restored log.
-If a projection is ahead of the log or its position is uncertain, xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuild it] in separate storage and compare the result before switching readers.
+If a projection is ahead of the log or its position is uncertain, xref:ROOT:development/factus/projections/projection-bootstrapping.adoc[rebuild it] in separate storage and compare the result before switching readers.
 . Record how much history you recovered and how long recovery took, including replay.
 Review any external effects after the restore point before resuming processing. Restoring facts cannot undo those effects.
 

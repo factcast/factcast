@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="341" viewBox="0 0 562 341" role="img" aria-labelledby="title desc">
+  <title id="title">Build the registry and validate a publication</title>
+  <desc id="desc">The Maven plugin builds the registry from schemas, examples and optional transformations. FactCast loads the registry from the classpath or over HTTP(S) and validates TestEvent before writing to PostgreSQL. It rejects invalid facts.</desc>
+  <rect x="1" y="1" width="560" height="339" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <circle cx="28" cy="27" r="11" fill="#195ca3"/>
+    <text x="28" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="white">1</text>
+    <text x="48" y="32" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Build the registry</text>
+    <rect x="16" y="54" width="151" height="94" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <text x="91.5" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Schema</text>
+    <text x="91.5" y="96" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">Example payload</text>
+    <text x="91.5" y="118" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">Transformations</text>
+    <text x="91.5" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">(optional)</text>
+    <path d="M170 101H190" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(197 101) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="201" y="72" width="151" height="58" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+    <text x="276.5" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#6844a2">Maven plugin</text>
+    <text x="276.5" y="117" text-anchor="middle" font-size="14" font-weight="400" fill="#6844a2">Check and build</text>
+    <path d="M355 101H375" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(382 101) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="386" y="54" width="160" height="94" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(466 76) scale(0.76)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-10" y="-12" width="20" height="24" rx="3" fill="white"/><path d="M-5-6h10M-5 0h10M-5 6h7"/></g>
+    <text x="466" y="107" text-anchor="middle" font-size="15" font-weight="700" fill="#195ca3">Registry</text>
+    <text x="466" y="129" text-anchor="middle" font-size="14" font-weight="400" fill="#172f4d">Index and schemas</text>
+    <path d="M16 161H546" fill="none" stroke="#d6e0ed" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28" cy="194" r="11" fill="#195ca3"/>
+    <text x="28" y="199" text-anchor="middle" font-size="14" font-weight="700" fill="white">2</text>
+    <text x="48" y="199" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Validate each publication</text>
+    <path d="M466 151V183Q466 191 458 191H288.5Q280.5 191 280.5 199V215" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(280.5 222) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="373.25" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">Classpath / HTTP(S)</text>
+    <g transform="translate(70 252) scale(1)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="70" y="283" text-anchor="middle" font-size="14" font-weight="700" fill="#172f4d">Test application</text>
+    <path d="M123 265H201" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(208 265) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="165.5" y="256" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">TestEvent</text>
+    <rect x="212" y="226" width="137" height="78" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="280.5" y="247" text-anchor="middle" font-size="16" font-weight="700" fill="#195ca3">FactCast</text>
+    <text x="280.5" y="271" text-anchor="middle" font-size="14" font-weight="400" fill="#172f4d">Validate</text>
+    <text x="280.5" y="289" text-anchor="middle" font-size="14" font-weight="400" fill="#172f4d">test / TestEvent / 1</text>
+    <path d="M352 265H369M417 226H376q-7 0-7 7V297q0 7 7 7H417" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(424 226) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <path transform="translate(424 304) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="396" y="217" text-anchor="middle" font-size="14" font-weight="700" fill="#00786f">Valid</text>
+    <text x="396" y="295" text-anchor="middle" font-size="14" font-weight="700" fill="#a44412">Invalid</text>
+    <g transform="translate(487 226)">
+      <path d="M-57-22v41a57 10 0 0 0 114 0v-41Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+      <ellipse cy="-22" rx="57" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+    <text x="0" y="2" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">PostgreSQL</text>
+    <text x="0" y="19" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">Store fact</text>
+    </g>
+    <rect x="428" y="284" width="118" height="40" rx="8" fill="#fff1e6" stroke="#dcaa88" stroke-width="1.5"/>
+    <text x="487" y="309" text-anchor="middle" font-size="15" font-weight="700" fill="#a44412">Reject</text>
+  </g>
+</svg>

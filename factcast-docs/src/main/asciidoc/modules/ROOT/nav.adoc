@@ -46,7 +46,7 @@
 ***** xref:development/factus/projections/atomicity/spring-transactions.adoc[Spring transactions]
 ***** xref:development/factus/projections/atomicity/redis-transactions.adoc[Redis transactions]
 **** xref:development/factus/projections/read-after-write-consistency.adoc[Read-after-write consistency]
-**** xref:development/factus/projections/rebuild-a-projection.adoc[Rebuild a projection]
+**** xref:development/factus/projections/projection-bootstrapping.adoc[Projection Bootstrapping]
 **** xref:development/factus/projections/add-a-datastore.adoc[Add a datastore]
 *** xref:development/factus/snapshots/index.adoc[Snapshots]
 **** xref:development/factus/snapshots/storage-backends/index.adoc[Storage backends]

@@ -18,7 +18,7 @@ Depending on the projection, xref:ROOT:development/factus/projections/read-after
 == Change a running application
 
 * xref:ROOT:development/schema-evolution/index.adoc[How do I change an event while older consumers still run?]
-* xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[How do I rebuild a projection while the old one still serves queries?]
+* xref:ROOT:development/factus/projections/projection-bootstrapping.adoc[How do I rebuild a projection while the old one still serves queries?]
 
 == Test publishers and projections
 

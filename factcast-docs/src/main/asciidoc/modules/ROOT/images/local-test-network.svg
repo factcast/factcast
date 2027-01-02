@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="195" viewBox="0 0 562 195" role="img" aria-labelledby="title desc">
+  <title id="title">Local test server and Docker network</title>
+  <desc id="desc">The Java client connects to 127.0.0.1:9090 on the host. Docker forwards the port to factcast-server, which uses JDBC to reach factcast-db:5432 inside the factcast-test network.</desc>
+  <rect x="1" y="1" width="560" height="193" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="18" y="30" text-anchor="start" font-size="15" font-weight="700" fill="#172f4d">Development machine</text>
+    <rect x="189" y="44" width="356" height="135" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <text x="204" y="68" text-anchor="start" font-size="15" font-weight="700" fill="#195ca3">Docker network</text>
+    <text x="529" y="68" text-anchor="end" font-size="14" font-weight="700" fill="#195ca3">factcast-test</text>
+    <g transform="translate(73 83) scale(1.15)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="73" y="119" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Java client</text>
+    <path d="M121 98H194" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(201 98) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="161" y="89" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">gRPC</text>
+    <text x="99" y="151" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">127.0.0.1:9090</text>
+    <rect x="205" y="80" width="134" height="85" rx="8" fill="#fff" stroke="#c8d6e5" stroke-width="1.5"/>
+    <g transform="translate(272 99) scale(0.78)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="272" y="128" text-anchor="middle" font-size="15" font-weight="700" fill="#195ca3">factcast-server</text>
+    <text x="272" y="149" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">Port 9090</text>
+    <path d="M342 121H390" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(397 121) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="369.5" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">JDBC</text>
+    <g transform="translate(465 120)">
+      <path d="M-63-22v41a63 10 0 0 0 126 0v-41Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+      <ellipse cy="-22" rx="63" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+    <text x="0" y="2" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">PostgreSQL</text>
+    <text x="0" y="19" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">factcast-db</text>
+    </g>
+    <text x="465" y="164" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">Port 5432</text>
+  </g>
+</svg>

@@ -4,6 +4,16 @@ Collect xref:ROOT:reference/server-metrics.adoc[server metrics] and xref:ROOT:re
 Record normal publish latency, committed facts per second, catch-up duration and live processing latency for your workload.
 Compare an incident with a similar traffic period and separate clients replaying history from those following live events.
 
+[#measurement-points]
+
+== Where to measure latency
+
+image::publication-delivery-metrics.svg["Check queue, transaction and lock times for publication. The server counts facts sent. Factus measures live latency at receipt, before the projection handler runs.",width=700,align=center,role=structural-diagram]
+
+. xref:ROOT:reference/server-metrics.adoc#_measuring_publication_throughput[Publication timers] distinguish queue delays from transaction time. Transaction time already includes lock acquisition.
+. xref:ROOT:reference/server-metrics.adoc#_server_calls[Server delivery] counts facts sent to subscribers. A rising count confirms outbound traffic, but does not confirm that a projection applied the facts.
+. After catch-up, Factus records xref:ROOT:reference/factus-metrics.adoc#_timed[event processing latency] from the fact's timestamp to its arrival in Factus, before the handler runs. For a batch, Factus uses the timestamp of the oldest fact.
+
 For application recovery steps, see how to xref:ROOT:development/failure-handling-and-recovery.adoc#publish[check a publication],
 xref:ROOT:development/failure-handling-and-recovery.adoc#database[recover after a database outage] or
 xref:ROOT:development/failure-handling-and-recovery.adoc#lag[bring a projection up to date].

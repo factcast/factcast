@@ -144,7 +144,7 @@ The broken transformation produces a `TransformationException` during a managed 
 . If conversion fails, check the xref:ROOT:development/schema-evolution/index.adoc[transformation path] and deploy the corrected registry files. If conversion succeeds, test deserialization and the handler with that result.
 . If the original payload lacks a field the handler assumes is present, teach the reader how to interpret that historical case. A later correction event cannot help a reader that stops before reaching it.
 . Verify the fix with the failing fact and the next matching fact. Resume from the last consistent position.
-If earlier facts produced incorrect state, xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuild a separate view] and compare it with expected results before switching readers.
+If earlier facts produced incorrect state, xref:ROOT:development/factus/projections/projection-bootstrapping.adoc[rebuild a separate view] and compare it with expected results before switching readers.
 
 WARNING: Advancing the position by hand skips history. xref:ROOT:concepts/fact-exclusion.adoc[Excluding a fact] affects other consumers too and leaves previous effects in place.
 

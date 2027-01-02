@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="828" height="360" viewBox="0 0 828 360" role="img" aria-labelledby="title desc">
+  <title id="title">Publishing and handling a PetRegistered fact in PetClinic</title>
+  <desc id="desc">The header contains the owner, pet and pet type IDs. EventSerializer writes all five PetRegisteredV1 fields to the JSON payload. On delivery, it reads the payload into a PetRegisteredV1 object for the Owner handler.</desc>
+  <defs>
+    <g id="arrow" fill="#526c89">
+      <path d="M0 0h22" stroke="#526c89" stroke-width="2" stroke-linecap="round"/>
+      <path d="M29 0l-9-5v10z"/>
+    </g>
+    <g id="event">
+      <rect width="126" height="94" rx="8" fill="#f1edfc" stroke="#b29bdd" stroke-width="1.5"/>
+      <text x="63" y="23" fill="#6844a2" font-size="14" font-weight="700">PetRegisteredV1</text>
+      <text x="63" y="44" font-size="14">ownerId, petId</text>
+      <text x="63" y="63" font-size="14">name, birthDate</text>
+      <text x="63" y="82" font-size="14">petTypeId</text>
+    </g>
+    <g id="serializer">
+      <rect width="142" height="64" rx="8" fill="white" stroke="#c8d6e5" stroke-width="1.5"/>
+      <text x="71" y="27" font-weight="700">EventSerializer</text>
+    </g>
+    <g id="fact">
+      <rect width="134" height="150" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+      <text x="67" y="20" font-weight="700" fill="#195ca3">Fact header</text>
+      <text x="67" y="39" font-size="14" fill="#195ca3">3 aggregate IDs</text>
+      <rect x="7" y="49" width="120" height="94" rx="5" fill="white" stroke="#a7c7e9"/>
+      <text x="67" y="72" font-weight="700" fill="#195ca3">JSON payload</text>
+      <text x="67" y="93" font-size="14">ownerId, petId</text>
+      <text x="67" y="112" font-size="14">name, birthDate</text>
+      <text x="67" y="131" font-size="14">petTypeId</text>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="826" height="358" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" fill="#172f4d">
+    <path d="M16 180H649" stroke="#d6e0ed" stroke-width="1.5"/>
+    <g transform="translate(0 15)">
+      <rect x="16" y="64" width="120" height="64" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+      <text x="76" y="91" font-weight="700" fill="#00786f">PetClinic</text>
+      <text x="76" y="112" font-size="14">tx.publish(event)</text>
+      <use href="#arrow" x="140" y="96"/>
+      <use href="#event" x="173" y="49"/>
+      <use href="#arrow" x="303" y="96"/>
+      <use href="#serializer" x="336" y="64"/>
+      <text x="407" y="112" font-size="14" fill="#526c89">serialize()</text>
+      <use href="#arrow" x="482" y="96"/>
+      <use href="#fact" x="515"/>
+      <path d="M236 45V35Q236 29 242 29H505" stroke="#526c89" fill="none" stroke-width="2" stroke-linecap="round"/>
+      <path d="M511 29l-9-5v10z" fill="#526c89"/>
+      <text x="373" y="20" font-size="14" fill="#526c89">@Specification, aggregateIds()</text>
+      <text x="407" y="49" font-size="14" fill="#526c89">ownerId, petId, petTypeId</text>
+      <path d="M653 75H711" stroke="#526c89" stroke-width="2" stroke-linecap="round"/>
+      <path d="M718 75l-9-5v10z" fill="#526c89"/>
+      <text x="686" y="64" font-weight="700" font-size="14" fill="#526c89">Publish</text>
+    </g>
+    <g transform="translate(0 195)">
+      <text x="686" y="64" font-weight="700" font-size="14" fill="#526c89">Deliver</text>
+      <path d="M718 75H660" stroke="#526c89" stroke-width="2" stroke-linecap="round"/>
+      <path d="M653 75l9-5v10z" fill="#526c89"/>
+      <use href="#fact" x="515"/>
+      <path d="M511 29H82Q76 29 76 35V54" stroke="#526c89" fill="none" stroke-width="2" stroke-linecap="round"/>
+      <path d="M76 60l-5-9h10z" fill="#526c89"/>
+      <text x="294" y="20" font-size="14" fill="#526c89">Select handler by namespace, type and version</text>
+      <use href="#arrow" transform="translate(511 96) rotate(180)"/>
+      <use href="#serializer" x="336" y="64"/>
+      <text x="407" y="112" font-size="14" fill="#526c89">deserialize()</text>
+      <use href="#arrow" transform="translate(332 96) rotate(180)"/>
+      <use href="#event" x="173" y="49"/>
+      <use href="#arrow" transform="translate(169 96) rotate(180)"/>
+      <rect x="16" y="64" width="120" height="64" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+      <text x="76" y="91" font-weight="700" fill="#00786f">@Handler</text>
+      <text x="76" y="112" font-size="14">Owner.apply(e)</text>
+    </g>
+    <rect x="722" y="54" width="90" height="252" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(767 164)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round">
+      <rect x="-12" y="-12" width="24" height="10" rx="2"/>
+      <rect x="-12" y="2" width="24" height="10" rx="2"/>
+      <path d="M-8-7h4M-8 7h4"/>
+    </g>
+    <text x="767" y="198" font-size="16" font-weight="700" fill="#195ca3">FactCast</text>
+  </g>
+</svg>

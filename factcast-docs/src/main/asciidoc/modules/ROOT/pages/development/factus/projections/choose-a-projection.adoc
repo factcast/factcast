@@ -160,7 +160,7 @@ Preface: considering a Managed Projection that has its state externalized in a s
   xref:ROOT:development/factus/optimistic-locking.adoc[Optimistic Locking] section for further details.
 
 - **Maintainability**: if a change requires replay, give the new revision its own state and stream position.
-  The next update builds the new view. See xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuilding a projection] for how to keep serving the previous view during replay.
+  The next update builds the new view. See xref:ROOT:development/factus/projections/projection-bootstrapping.adoc[rebuilding a projection] for how to keep serving the previous view during replay.
 
 === Local Managed Projection
 

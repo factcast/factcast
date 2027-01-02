@@ -13,6 +13,17 @@ The test application publishes a `TestEvent` with a single field, `message`.
 Package its schema as a JAR and load it from the server's classpath.
 This setup requires no separate registry service.
 
+image::schema-registry-build.svg["The Maven plugin builds the registry from schemas, examples and optional transformations. FactCast loads the registry from the classpath or over HTTP(S) and validates TestEvent before writing to PostgreSQL. It rejects invalid facts.",width=700,align=center,role=structural-diagram]
+
+[NOTE]
+====
+You can also publish the generated registry directory over HTTP or HTTPS.
+Set `factcast.store.schema-registry-url` to the base URL of the directory containing `index.json`.
+FactCast checks for updates every minute by default and loads new schema versions without a server restart.
+To change the schedule, set `factcast.store.schema-store-refresh-cron`.
+See xref:ROOT:reference/server-properties.adoc#_schema_registry[Schema registry settings] for both properties.
+====
+
 == Create the registry project
 
 Stop the xref:ROOT:getting-started/tls-for-grpc.adoc[local server] and keep the database, credentials and TLS settings from the previous steps.

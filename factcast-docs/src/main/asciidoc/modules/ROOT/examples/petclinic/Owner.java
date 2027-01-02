@@ -1,0 +1,1 @@
+../../../../../../../../factcast-examples/factcast-example-petclinic/factcast-example-petclinic-application/src/main/java/org/factcast/example/petclinic/projections/aggregates/Owner.java

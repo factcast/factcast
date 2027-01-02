@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="562" height="348" viewBox="0 0 562 348" role="img" aria-labelledby="title desc">
+  <title id="title">Where to measure publication and live delivery</title>
+  <desc id="desc">Check queue, transaction and lock times for publication. The server counts facts sent. Factus measures live latency at receipt, before the projection handler runs.</desc>
+  <rect x="1" y="1" width="560" height="346" rx="12" fill="#f9fbfe" stroke="#d6e0ed" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g transform="translate(70 50) scale(1)" fill="none" stroke="#526c89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="19" rx="3" fill="white"/><path d="M-5 13h10M0 9v4M-7-4l4 4-4 4M1 4h6"/></g>
+    <text x="70" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">Publisher</text>
+    <path d="M116 56H193" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(200 56) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="158" y="47" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">publish</text>
+    <rect x="204" y="20" width="150" height="72" rx="8" fill="#e6f0fc" stroke="#80aadd" stroke-width="1.5"/>
+    <g transform="translate(230 56) scale(0.85)" fill="none" stroke="#195ca3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-12" y="-12" width="24" height="10" rx="2"/><rect x="-12" y="2" width="24" height="10" rx="2"/><path d="M-8-7h4M-8 7h4"/></g>
+    <text x="300" y="52" text-anchor="middle" font-size="16" font-weight="700" fill="#195ca3">FactCast</text>
+    <text x="300" y="71" text-anchor="middle" font-size="14" font-weight="400" fill="#195ca3">server</text>
+    <path d="M358 56H413" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(420 56) rotate(0)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="389" y="47" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">JDBC</text>
+    <g transform="translate(485 56)">
+      <path d="M-61-22v41a61 10 0 0 0 122 0v-41Z" fill="#fff" stroke="#526c89" stroke-width="1.6"/>
+      <ellipse cy="-22" rx="61" ry="8" fill="#e1eaf4" stroke="#526c89" stroke-width="1.6"/>
+    <text x="0" y="2" text-anchor="middle" font-size="15" font-weight="700" fill="#172f4d">PostgreSQL</text>
+    <text x="0" y="19" text-anchor="middle" font-size="14" font-weight="400" fill="#526c89">Fact log</text>
+    </g>
+    <circle cx="350" cy="25" r="11" fill="#195ca3"/>
+    <text x="350" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="white">1</text>
+    <path d="M279 95V120Q279 128 271 128H168Q160 128 160 136V154" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(160 161) rotate(90)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <text x="210" y="119" text-anchor="middle" font-size="14" font-weight="700" fill="#526c89">Facts</text>
+    <circle cx="279" cy="115" r="11" fill="#195ca3"/>
+    <text x="279" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="white">2</text>
+    <rect x="88" y="165" width="144" height="54" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="160" y="189" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">Subscriber</text>
+    <text x="160" y="208" text-anchor="middle" font-size="14" fill="#00786f">Factus</text>
+    <circle cx="230" cy="167" r="11" fill="#00786f"/>
+    <text x="230" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="white">3</text>
+    <path d="M236 192H319" fill="none" stroke="#526c89" stroke-width="2" stroke-linecap="round"/>
+    <path transform="translate(326 192)" d="M0 0l-9-5v10z" fill="#526c89"/>
+    <rect x="330" y="165" width="144" height="54" rx="8" fill="#dff4ef" stroke="#62b9a9" stroke-width="1.5"/>
+    <text x="402" y="189" text-anchor="middle" font-size="15" font-weight="700" fill="#00786f">Projection</text>
+    <text x="402" y="208" text-anchor="middle" font-size="14" fill="#00786f">Handler</text>
+
+    <path d="M16 236H546" stroke="#d6e0ed" stroke-width="1.2" stroke-linecap="round"/>
+    <g font-size="14" fill="#526c89">
+      <g transform="translate(18 260)">
+        <circle cx="11" r="11" fill="#195ca3"/>
+        <text x="11" y="5" text-anchor="middle" font-weight="700" fill="white">1</text>
+        <text x="30" y="5" font-size="15" font-weight="700" fill="#172f4d">Publication</text>
+        <text y="28">publicationQueueWait</text>
+        <text y="49">publicationTransaction</text>
+        <text y="70">publicationLock</text>
+      </g>
+      <g transform="translate(203 260)">
+        <circle cx="11" r="11" fill="#195ca3"/>
+        <text x="11" y="5" text-anchor="middle" font-weight="700" fill="white">2</text>
+        <text x="30" y="5" font-size="15" font-weight="700" fill="#172f4d">Server delivery</text>
+        <text y="28">factsSent</text>
+      </g>
+      <g transform="translate(373 260)">
+        <circle cx="11" r="11" fill="#00786f"/>
+        <text x="11" y="5" text-anchor="middle" font-weight="700" fill="white">3</text>
+        <text x="30" y="5" font-size="15" font-weight="700" fill="#172f4d">Event processing</text>
+        <text y="28">event_processing_latency</text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,120 +1,153 @@
 = Filtering
 :icons: font
 
-When implementing a Projection, you would add handler methods
-(xref:ROOT:development/factus/handler-parameters.adoc[methods annotated with either `@Handler` or `@HandlerFor`])
-in order to express, what the projection is interested in.
+include::ROOT:partial$petclinic.adoc[]
 
-Factus will look at these methods in order to discover xref:ROOT:concepts/fact-specifications.adoc#specification[fact specifications].
-These fact specifications form a query which is sent to the FactCast server to create a fact stream suited for this
-projection.
-In detail, for each handler method, a Projector inspects the method's annotations and parameter types
-including their annotations to build a
-https://github.com/factcast/factcast/blob/main/factcast-core/src/main/java/org/factcast/core/spec/FactSpec.java[
-`FactSpec`]
-object.
-This object contains at least the `ns`, `type` properties. Optionally the `version` property is set.
+Factus inspects the annotations and parameter types of a projection's xref:ROOT:development/factus/handler-parameters.adoc[handler methods] (`@Handler` or `@HandlerFor`) to build xref:ROOT:concepts/fact-specifications.adoc#specification[fact specifications].
+The projection can refine these specifications in xref:ROOT:development/factus/projections/callbacks.adoc#postprocess[`postprocess()`] before Factus sends the subscription request to FactCast.
+The server returns facts that match at least one specification.
 
-If you look at a `FactSpec` however, sometimes it makes sense to use additional filtering possibilities like
+== Filtering by aggregate ID
 
-- aggregateId
-- meta key/value pair (one or more) or even
-- JavaScript acting as a predicate.
+The xref:ROOT:development/factus/introduction.adoc#eventobjects[`PetRegisteredV1` event] in PetClinic identifies the owner, the pet and the pet type.
+All three UUIDs appear in the fact header's `aggIds` set.
 
-If for a projection these filters are known in advance, you can use additional annotations to declare them:
+=== FilterByAggId
 
-- `@FilterByAggId`
-- `@FilterByAggIdProperty` (can only be used on aggregates)
-- `@FilterByScript`
-- `@FilterByMeta` (can be used repeatedly)
-- `@FilterByMetaExists` (can be used repeatedly)
-- `@FilterByMetaDoesNotExist` (can be used repeatedly)
-
-[NOTE]
-====
-If your filter is dynamic and hence can not be declared statically via these annotations,
-use the xref:ROOT:development/factus/projections/callbacks.adoc#postprocess[`postprocess`] callback instead.
-====
-
-== Some Examples
-
-=== FilterByMeta
-
-Let's say, you only want to receive events that have a meta pair "priority":"urgent" in their headers.
-Here, you would use code like:
+Use `@FilterByAggId` when you know the UUID at compile time.
+For example, a projection can count registrations for a particular pet type by specifying its UUID.
 
 [source,java]
 ----
+private int registrations;
+
 @Handler
-@FilterByMeta(key = "priority", value = "urgent")
-protected void apply(UserCreated created) {
-    // ...
+@FilterByAggId("1010a955-04a2-417b-9904-f92f88fdb67d")
+private void apply(PetRegisteredV1 event) {
+    registrations++;
 }
 ----
 
-This will add the additional filter defined by the `@FilterByMeta` annotation to `FactSpec`.
-As a result, the filtering now takes place at the server side instead of
-wasteful client side filtering (like in the body of the `apply` method).
-Only those facts will be returned, that have a meta key-value-pair with a key of `priority` and a value of `urgent`.
-
-=== FilterByMetaExists
-
-[source,java]
-----
-@Handler
-@FilterByMetaExists("priority")
-protected void apply(UserCreated created) {
-    // ...
-}
-----
-
-This will add the additional filter defined by the `@FilterByMetaExists` annotation to `FactSpec`.
-Only those facts will be returned, that have a meta key-value-pair with a key of `priority` no matter what the value is.
-`FilterByMetaDoesNotExist` works the opposite way, of course.
+FactCast checks whether `aggIds` contains the specified UUID.
+If you supply several UUIDs in one `@FilterByAggId` annotation, the header must contain all of them.
+The filter does not check which payload field supplied each ID.
 
 === FilterByAggIdProperty
 
+The {code}/projections/aggregates/Owner.java[Owner] aggregate needs registrations where its ID appears specifically as `ownerId` in the JSON payload.
+
 [source,java]
 ----
-@Handler
-@FilterByAggIdProperty("recommendedByUserId")
-protected void apply(UserRecommended event) {
-    // ...
-}
+include::example$petclinic/Owner.java[tag=owner-pet-registered,indent=0]
 ----
 
-This will add the additional filter defined by the `@FilterByAggIdProperty` annotation to `FactSpec`.
-Only those facts will be returned, that have a payload that contains a path 'recommendedByUserId' that has a UUID value
-which
-matches the current Aggregate's ID. This is the reason, this kind of filter is only valid on Aggregate projections.
-Note that you could also define a dot-separated path like 'references.recommendedByUserId' if that matches your
-EventObject.
-The use of Array expressions is not allowed here.
+When Factus loads owner B, it uses the owner's UUID for both checks.
+FactCast returns a `PetRegistered` fact only if `aggIds` contains that UUID and `ownerId` equals it.
+In the diagram, A, B and C stand for owner UUIDs. Only registration 2 matches owner B.
 
-The path is matched against the fact's JSON payload on the server. On the client, it is validated against the
-properties serialized by Jackson for the handler's `EventObject` parameter when the aggregate is first fetched.
-An invalid path therefore fails early instead of silently matching no events.
+image::factus-subscription-filter.svg["Factus builds a specification for the Owner handler. Of three PetRegistered facts, only fact 2 contains B in the header's aggregate IDs and has ownerId equal to B in the payload.",width=700,align=center,role=structural-diagram,link=self]
 
-Combining `@FilterByAggIdProperty` with `@HandlerFor` throws an exception, because there is no `EventObject` against
-which the path can be validated. Use a typed `@Handler` for this filter.
+The `Pet` aggregate handles the same event with `@FilterByAggIdProperty("petId")`.
+Each aggregate receives the registrations that match its role.
 
-This filter is particularly useful, if you want to process events that reference your Aggregate, but only if your
-Aggregate has a particular role.
-
-In the above example, without the filter the apply method would receive all
-`UserRecommended` Events, no matter if the role of the current Aggregate was **recommender** or **referral**. You would
-probably need to check within your apply method programmatically to decide to process or skip the event.
+Use `@FilterByAggIdProperty` on a typed `@Handler` in an aggregate.
+Factus validates the path against the Jackson properties of the handler's `EventObject` parameter when it first inspects the aggregate.
+The path must identify a UUID. Nested properties use dot notation. Array expressions are unsupported.
+Combining this annotation with `@HandlerFor` raises an exception because Factus needs the event type to validate the path.
 
 [#petclinic-transfer]
 
 ==== Matching either owner in a pet transfer
 
-In xref:ROOT:development/factus/petclinic-example.adoc[PetClinic], one transfer identifies the pet, its previous owner and its new owner.
+A `PetOwnershipTransferred` fact identifies the pet, its previous owner and its new owner.
 The `Owner` aggregate needs the event in either owner role.
 Factus discovers one specification from `@FilterByAggIdProperty("previousOwnerId")` on the handler.
 `Owner.postprocess()` adds a second specification for `newOwnerId`.
 The specifications are alternatives, so the handler receives the transfer for both owners while excluding matches on `petId` alone.
 
-include::ROOT:partial$petclinic.adoc[]
-
 {walkthrough}#how-one-transfer-updates-three-aggregates[Follow the transfer through all three aggregates and the integration test].
+
+== Filtering by metadata
+
+Override `EventObject.additionalMeta()` to add custom key-value pairs to the fact header's metadata when you publish an event.
+
+For example, a publisher could mark imported pet registrations with `source=import`.
+The publisher chooses both the key (`source`) and the value (`import`). Neither has any special meaning to FactCast.
+The PetClinic application itself does not add this metadata.
+
+=== FilterByMeta
+
+Use `@FilterByMeta` to match a metadata key and value.
+This filter selects only `PetRegistered` facts whose metadata contains `source=import`.
+
+[source,java]
+----
+@Handler
+@FilterByMeta(key = "source", value = "import")
+private void apply(PetRegisteredV1 event) {
+    // ...
+}
+----
+
+=== FilterByMetaExists
+
+Use `@FilterByMetaExists` to select registrations whose metadata contains the key `source`, regardless of its value.
+
+[source,java]
+----
+@Handler
+@FilterByMetaExists("source")
+private void apply(PetRegisteredV1 event) {
+    // ...
+}
+----
+
+Use `@FilterByMetaDoesNotExist("source")` to select registrations without that key.
+
+== Filtering by script
+
+[WARNING]
+====
+*Use `@FilterByScript` only as a last resort.*
+FactCast can translate the other filters into SQL so PostgreSQL can narrow the result set.
+For each remaining candidate, the FactCast server must parse the header and payload and run the JavaScript predicate.
+This can add substantial processing overhead, especially during replay.
+
+Apply the other filters first. Reserve the script for conditions those filters cannot express.
+====
+
+This projection counts registrations for pets born in 2020.
+PetClinic stores `birthDate` in the JSON payload as an ISO date (`YYYY-MM-DD`), so the script can compare the date strings directly.
+
+[source,java]
+----
+private int registrations;
+
+@Handler
+@FilterByScript("""
+    function bornIn2020(header, payload) {
+        return payload.birthDate >= '2020-01-01'
+            && payload.birthDate < '2021-01-01';
+    }
+    """)
+private void apply(PetRegisteredV1 event) {
+    registrations++;
+}
+----
+
+The database query selects `PetRegistered` facts in the `petclinic` namespace.
+FactCast sends a registration to this projection only if the xref:ROOT:concepts/fact-specifications.adoc#_post_query_filtering_scripted_predicates[JavaScript predicate] returns `true`.
+
+== Choosing a filter
+
+In addition to namespace, type and version, a `FactSpec` can filter by aggregate ID, metadata or a JavaScript predicate.
+Use these annotations for filters known at compile time.
+
+- `@FilterByAggId`
+- `@FilterByAggIdProperty` (aggregates only)
+- `@FilterByScript`
+- `@FilterByMeta` (repeatable)
+- `@FilterByMetaExists` (repeatable)
+- `@FilterByMetaDoesNotExist` (repeatable)
+
+For dynamic filters, adjust the specifications in the xref:ROOT:development/factus/projections/callbacks.adoc#postprocess[`postprocess()`] callback.

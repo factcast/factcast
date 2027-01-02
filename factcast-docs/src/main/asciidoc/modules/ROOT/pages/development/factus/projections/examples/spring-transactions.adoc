@@ -118,7 +118,7 @@ and subsequently only UPDATEs the value.
 
 By default, `getScopedName()` combines the projection name with its `revisionId`.
 This lets each revision track its own position in the fact stream.
-If you change the revision, plan a xref:ROOT:development/factus/projections/rebuild-a-projection.adoc[rebuild] with separate storage for the new view.
+If you change the revision, plan a xref:ROOT:development/factus/projections/projection-bootstrapping.adoc[rebuild] with separate storage for the new view.
 The example's `users` table is shared across revisions, so a new position key alone would replay inserts into existing rows.
 
 === Reading the Fact Position

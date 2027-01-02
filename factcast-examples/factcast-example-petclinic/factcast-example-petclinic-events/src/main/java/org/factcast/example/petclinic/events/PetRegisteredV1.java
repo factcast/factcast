@@ -27,6 +27,7 @@ import org.factcast.factus.event.Specification;
  * The clinic has registered a pet for the first time under an existing owner. If a pet already on
  * file changes owners, publish {@link PetOwnershipTransferredV1} instead.
  */
+// tag::pet-registered[]
 @Specification(ns = "petclinic", type = "PetRegistered", version = 1)
 @Builder
 public record PetRegisteredV1(
@@ -41,3 +42,4 @@ public record PetRegisteredV1(
     return Set.of(ownerId, petId, petTypeId);
   }
 }
+// end::pet-registered[]
